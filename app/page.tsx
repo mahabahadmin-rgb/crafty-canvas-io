@@ -1,6 +1,7 @@
 import { HeroSection } from "@/components/sections/hero-section";
 import { AssetsCarousel } from "@/components/sections/assets-carousel";
 import { ContributionsShowcase } from "@/components/sections/contributions-showcase";
+import { AboutHighlights } from "@/components/sections/about-highlights";
 import { RealEstateServices } from "@/components/sections/real-estate-services";
 import { MediaCenter } from "@/components/sections/media-center";
 import { KnowledgeLibrary } from "@/components/sections/knowledge-library";
@@ -12,6 +13,7 @@ export default function HomePage() {
       <HeroSection />
       <AssetsCarousel />
       <ContributionsShowcase />
+      <AboutHighlights />
       <RealEstateServices />
       <MediaCenter />
       <KnowledgeLibrary />

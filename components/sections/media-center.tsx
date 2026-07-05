@@ -19,6 +19,7 @@ function NewsStripCard({ article }: { article: Article }) {
       </div>
       <div className="relative min-h-[108px] overflow-hidden rounded-md bg-[#f3eee8]">
         <Image src={article.image} alt="" fill className="object-cover grayscale-[18%] sepia-[12%] transition duration-700 ease-out group-hover:scale-105" sizes="132px" />
+        <div className="absolute inset-y-0 right-0 w-6 bg-gradient-to-r from-white/74 to-transparent" />
       </div>
     </Link>
   );
@@ -26,7 +27,7 @@ function NewsStripCard({ article }: { article: Article }) {
 
 export async function MediaCenter() {
   const result = await getPublicNewsArticles();
-  const articles = result.data.slice(0, 3);
+  const articles = result.data.slice(0, 2);
 
   return (
     <section className="py-3" id="media">
@@ -38,11 +39,7 @@ export async function MediaCenter() {
             عرض جميع الأخبار
           </Link>
           <div className="text-center">
-            <h2 className="gold-divider justify-center font-display text-3xl font-extrabold text-[#1D1916]">المركز الإعلامي</h2>
-            <div className="mt-2 flex items-center justify-center gap-7 text-sm font-extrabold">
-              <span className="border-b-2 border-[#A7815E] pb-1 text-[#1D1916]">الأخبار</span>
-              <span className="pb-1 text-muted">المدونة</span>
-            </div>
+            <h2 className="gold-divider justify-center font-display text-3xl font-extrabold text-[#1D1916]">الأخبار</h2>
           </div>
           <div />
         </div>

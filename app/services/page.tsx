@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, BriefcaseBusiness, ChevronDown, Handshake, Search, ShieldCheck, Star } from "lucide-react";
 import type { ServiceItem } from "@/lib/data/services";
+import { providerSpecializations } from "@/lib/data/services";
 import { getServices } from "@/lib/supabase/mahabah";
 import { FinalCTA } from "@/components/sections/final-cta";
 
@@ -18,7 +19,7 @@ const reasons = [
 ];
 const journey = ["اختيار الخدمة", "إدخال البيانات", "مراجعة الطلب", "إسناد الخدمة", "بدء التنفيذ"];
 const providers = ["شركة التقييم المتقدم", "مكتب الهندسة الحديثة", "شركة المستشارين القانونية", "شركة التسويق العقاري"];
-const serviceTypes = ["استشارة", "دراسة", "تقييم", "هندسية", "تسويق", "تمويل", "قانونية", "توثيق", "تسجيل"];
+const serviceTypes = ["استشارة", "دراسة", "تقييم", "هندسية", "تسويق", "تمويل", "قانونية", "توثيق", "تسجيل", ...providerSpecializations.map((specialization) => specialization.value)];
 
 type ListingSearchParams = Record<string, string | string[] | undefined>;
 
@@ -31,16 +32,12 @@ function normalized(value: string | number | undefined) {
   return String(value ?? "").toLocaleLowerCase("ar-SA").replace(/\s+/g, " ").trim();
 }
 
-function uniqueValues(values: Array<string | undefined>) {
-  return Array.from(new Set(values.filter((value): value is string => Boolean(value)))).sort((a, b) => a.localeCompare(b, "ar-SA"));
-}
-
-function matchesService(service: ServiceItem, filters: { type: string; level: string }) {
+function matchesService(service: ServiceItem, filters: { type: string }) {
   const haystack = normalized(`${service.titleAr} ${service.descriptionAr} ${service.outputsAr} ${service.levelAr}`);
-  return (
-    (!filters.type || haystack.includes(normalized(filters.type))) &&
-    (!filters.level || service.levelAr === filters.level)
-  );
+  const specialization = providerSpecializations.find((item) => item.value === filters.type);
+  return !filters.type
+    || haystack.includes(normalized(filters.type))
+    || (specialization ? specialization.keywords.some((keyword) => haystack.includes(normalized(keyword))) : false);
 }
 
 function ServiceSelect({ label, name, value, options }: { label: string; name: string; value: string; options: string[] }) {
@@ -59,9 +56,8 @@ function ServiceSelect({ label, name, value, options }: { label: string; name: s
 export default async function ServicesPage({ searchParams }: { searchParams?: Promise<ListingSearchParams> }) {
   const resolvedSearchParams = searchParams ? await searchParams : {};
   const type = firstParam(resolvedSearchParams, "type").trim();
-  const level = firstParam(resolvedSearchParams, "level").trim();
   const servicesResult = await getServices();
-  const services = servicesResult.data.filter((service) => matchesService(service, { type, level }));
+  const services = servicesResult.data.filter((service) => matchesService(service, { type }));
 
   return (
     <>
@@ -77,9 +73,8 @@ export default async function ServicesPage({ searchParams }: { searchParams?: Pr
               <p className="mt-4 max-w-xl text-sm font-bold leading-8 text-muted">نوفر منظومة متكاملة من الخدمات العقارية والقانونية والهندسية والاستشارية من خلال نخبة من المتخصصين والشركاء.</p>
             </div>
           </div>
-          <form action="/services" className="mt-6 grid gap-3 rounded-lg border border-line bg-white/82 p-4 lg:grid-cols-[1fr_1fr_150px]">
+          <form action="/services" className="mt-6 grid gap-3 rounded-lg border border-line bg-white/82 p-4 lg:grid-cols-[1fr_150px]">
             <ServiceSelect label="نوع الخدمة - جميع الأنواع" name="type" value={type} options={serviceTypes} />
-            <ServiceSelect label="مستوى الخدمة - جميع المستويات" name="level" value={level} options={uniqueValues(servicesResult.data.map((service) => service.levelAr))} />
             <button type="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#A7815E] text-sm font-extrabold text-white">بحث <Search className="h-4 w-4" /></button>
           </form>
           {servicesResult.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل الخدمات الحية من Supabase، وتم عرض بيانات احتياطية.</p> : null}

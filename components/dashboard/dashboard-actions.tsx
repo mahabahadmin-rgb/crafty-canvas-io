@@ -484,6 +484,7 @@ export function AdminManagementActionButton({
   status,
   payload,
   collectFormValues = true,
+  confirmMessage,
   className,
   style,
   children,
@@ -495,6 +496,7 @@ export function AdminManagementActionButton({
   status?: AdminManagementStatus;
   payload?: Record<string, AdminManagementPayloadValue>;
   collectFormValues?: boolean;
+  confirmMessage?: string;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
@@ -505,6 +507,7 @@ export function AdminManagementActionButton({
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   async function handleClick() {
+    if (confirmMessage && !window.confirm(confirmMessage)) return;
     const container = dashboardPayloadContainer(buttonRef.current);
     if (collectFormValues && !reportDashboardContainerValidity(container)) return;
 

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Building2, ChevronDown, Factory, Handshake, Home, MapPin, Search, Store, Target, TrendingUp } from "lucide-react";
 import type { Asset } from "@/lib/types";
 import { formatArea } from "@/lib/utils";
 import { getAssets } from "@/lib/supabase/mahabah";
+import { getMahabahAuthContextFromCookieHeader } from "@/lib/supabase/auth";
 import { FinalCTA } from "@/components/sections/final-cta";
 import { InterestActionButton } from "@/components/dashboard/dashboard-actions";
 
@@ -13,6 +15,7 @@ export const metadata: Metadata = {
   description: "استعرض الأصول العقارية الجاهزة للدراسة والتطوير والتحويل إلى مشاريع استثمارية ومساهمات عقارية منظمة.",
 };
 
+const guestVisibleStatus = "مؤهل";
 const chips = ["أرض خام", "أرض سكنية", "أرض تجارية", "أرض صناعية", "أصل قائم", "مشروع متعثر", "متاح", "قيد الدراسة", "قيد التطوير"];
 const why = [
   { title: "إمكانية تحويل لمساهمة عقارية", copy: "إمكانية تحويل الأصل إلى مساهمة عقارية منظمة وفق أعلى معايير الحوكمة والامتثال.", icon: Handshake },
@@ -125,8 +128,12 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
   const chip = firstParam(resolvedSearchParams, "chip").trim();
   const requestedPage = Number(firstParam(resolvedSearchParams, "page") || "1");
   const page = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.floor(requestedPage) : 1;
+  const requestHeaders = await headers();
+  const authContext = await getMahabahAuthContextFromCookieHeader(requestHeaders.get("cookie"));
+  const isAuthenticated = Boolean(authContext);
   const assetsResult = await getAssets();
-  const allAssets = assetsResult.data;
+  const allAssets = isAuthenticated ? assetsResult.data : assetsResult.data.filter((asset) => asset.statusAr === guestVisibleStatus);
+  const visibleChips = isAuthenticated ? chips : chips.filter((item) => item !== "قيد الدراسة" && item !== "قيد التطوير");
   const filteredAssets = allAssets.filter((asset) => matchesAsset(asset, { q, status, type, city, chip }));
   const pageSize = 8;
   const totalPages = Math.max(1, Math.ceil(filteredAssets.length / pageSize));
@@ -158,18 +165,18 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
           </div>
 
           <form action="/assets" className="mt-5 rounded-lg border border-line bg-white/82 p-4 shadow-[0_12px_28px_rgb(24_23_21/0.045)]" aria-label="تصفية الأصول">
-            <div className="grid gap-3 lg:grid-cols-[1.4fr_repeat(3,1fr)_120px]">
+            <div className={`grid gap-3 ${isAuthenticated ? "lg:grid-cols-[1.4fr_repeat(3,1fr)_120px]" : "lg:grid-cols-[1.4fr_repeat(2,1fr)_120px]"}`}>
               <label className="relative min-w-0">
                 <Search className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input name="q" defaultValue={q} className="h-12 w-full rounded-md border border-line bg-white pr-11 pl-4 text-xs font-extrabold outline-none focus:border-[#A7815E]" placeholder="ابحث عن أصل" />
               </label>
-              <SelectFilter label="حالة الأصل" name="status" value={status} options={uniqueValues(allAssets.map((asset) => asset.statusAr))} />
+              {isAuthenticated ? <SelectFilter label="حالة الأصل" name="status" value={status} options={uniqueValues(allAssets.map((asset) => asset.statusAr))} /> : null}
               <SelectFilter label="نوع الأصل" name="type" value={type} options={uniqueValues(allAssets.flatMap((asset) => [asset.assetTypeAr, asset.usageTypeAr]))} />
               <SelectFilter label="المدينة" name="city" value={city} options={uniqueValues(allAssets.map((asset) => asset.cityAr))} />
               <button type="submit" className="h-12 rounded-md bg-[#A7815E] text-sm font-extrabold text-white">بحث</button>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              {chips.map((item) => {
+              {visibleChips.map((item) => {
                 const active = chip === item;
                 return <Link key={item} href={listingHref("/assets", { ...activeParams, chip: active ? undefined : item, page: undefined })} className={`rounded-md border px-4 py-2 text-xs font-extrabold ${active ? "border-[#A7815E] bg-[#F6EDE4] text-[#8F6B4C]" : "border-line bg-white text-muted"}`}>{item}</Link>;
               })}

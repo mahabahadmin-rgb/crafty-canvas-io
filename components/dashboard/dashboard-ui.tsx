@@ -6093,6 +6093,19 @@ async function AdminServicesCatalogPage({ config }: { config: DashboardRoleConfi
             <div className="mt-4 flex gap-2">
               <Link href={dashboardHref("admin", `services/edit?service=${encodeURIComponent(service.id)}`)} className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border bg-white text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تعديل الخدمة</Link>
               <Link href={dashboardHref("admin", "services/pricing")} className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-[#A7815E] text-xs font-extrabold text-white">تعديل السعر</Link>
+              {service.source === "supabase" ? (
+                <AdminManagementActionButton
+                  action="service_catalog_delete"
+                  entityId={service.id}
+                  title={service.titleAr}
+                  collectFormValues={false}
+                  confirmMessage={`هل تريد حذف خدمة "${service.titleAr}"؟ لا يمكن التراجع عن هذا الإجراء.`}
+                  className="inline-flex min-h-10 items-center justify-center rounded-xl border px-3 text-xs font-extrabold text-[#B4443A]"
+                  style={{ borderColor: "#F0C4BC" }}
+                >
+                  حذف
+                </AdminManagementActionButton>
+              ) : null}
             </div>
           </article>
         ))}

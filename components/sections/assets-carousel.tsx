@@ -33,15 +33,6 @@ const landingAssets = [
     image: "/images/asset-commercial-complex.png",
     href: "/assets/king-fahd-commercial-land",
   },
-  {
-    title: "أرض سكنية",
-    city: "الرياض",
-    district: "حي الياسمين - شمال الرياض",
-    area: 8125,
-    label: "أرض",
-    image: "/images/asset-land-masterplan.png",
-    href: "/assets/north-riyadh-residential-land",
-  },
 ];
 
 function LandingAssetCard({ asset }: { asset: (typeof landingAssets)[number] }) {
@@ -49,9 +40,10 @@ function LandingAssetCard({ asset }: { asset: (typeof landingAssets)[number] }) 
     <Link href={asset.href} className="group block overflow-hidden rounded-lg border border-line bg-white shadow-[0_10px_22px_rgb(29_25_22/0.04)] transition duration-300 hover:-translate-y-1 hover:border-[#A7815E]/55 hover:shadow-[0_20px_42px_rgb(29_25_22/0.1)]">
       <div className="relative h-36 bg-[#f3eee8]">
         <Image src={asset.image} alt="" fill className="object-cover grayscale-[12%] sepia-[10%] transition duration-700 ease-out group-hover:scale-105" sizes="25vw" />
+        <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
         <span className="absolute right-3 top-3 rounded-br-md rounded-tl-md bg-[#A7815E] px-3 py-1 text-xs font-extrabold text-white">{asset.label}</span>
       </div>
-      <div className="p-4 text-center">
+      <div className="-mt-6 p-4 pt-0 text-center">
         <div className="flex items-center justify-center gap-1 text-xs font-bold text-muted">
           <MapPin className="h-3.5 w-3.5 text-[#A7815E]" />
           {asset.city}
@@ -80,7 +72,7 @@ export function AssetsCarousel() {
         </Reveal>
         <ScrollButton targetId="landing-assets-track" direction="previous" className="landing-desktop-grid-control absolute right-[-7px] top-[56%] h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white text-muted shadow-[0_10px_22px_rgb(24_23_21/0.08)]" ariaLabel="السابق"><ChevronRight className="h-4 w-4" /></ScrollButton>
         <ScrollButton targetId="landing-assets-track" direction="next" className="landing-desktop-grid-control absolute left-[-7px] top-[56%] h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white text-muted shadow-[0_10px_22px_rgb(24_23_21/0.08)]" ariaLabel="التالي"><ChevronLeft className="h-4 w-4" /></ScrollButton>
-        <Stagger id="landing-assets-track" className="landing-four-grid no-scrollbar flex gap-5 overflow-x-auto px-1 pb-3 md:grid md:grid-cols-2 md:overflow-visible">
+        <Stagger id="landing-assets-track" className="landing-three-grid no-scrollbar flex gap-5 overflow-x-auto px-1 pb-3 md:grid md:grid-cols-2 md:overflow-visible">
           {landingAssets.map((asset) => <StaggerItem key={asset.title} className="mobile-card"><LandingAssetCard asset={asset} /></StaggerItem>)}
         </Stagger>
       </div>

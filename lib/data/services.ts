@@ -38,3 +38,18 @@ export const realEstateServices: ServiceItem[] = [
   { id: "service-11", slug: "notary-service", titleAr: "خدمة موثق", descriptionAr: "خدمات التوثيق العدلي والعقاري.", durationAr: "حسب الموعد", levelAr: "إجرائية", outputsAr: "توثيق رسمي", icon: UserCheck },
   { id: "service-12", slug: "real-estate-registry", titleAr: "خدمة التسجيل العيني للعقار", descriptionAr: "إجراءات التسجيل العيني ومتابعة متطلبات التسجيل.", durationAr: "حسب المتطلبات", levelAr: "إجرائية", outputsAr: "ملف تسجيل", icon: FileCheck2 },
 ];
+
+export type ProviderSpecialization = {
+  label: string;
+  value: string;
+  keywords: string[];
+};
+
+export const providerSpecializations: ProviderSpecialization[] = [
+  { label: "مطوّر عقاري", value: "مطور عقاري", keywords: ["تطوير", "جدوى", "هندس"] },
+  { label: "مستشار عقاري", value: "مستشار عقاري", keywords: ["استشارة عقارية"] },
+  { label: "مقيّم عقاري", value: "مقيّم عقاري", keywords: ["تقييم"] },
+  { label: "مستشار قانوني", value: "مستشار قانوني", keywords: ["قانون", "عقود", "توثيق", "تسجيل"] },
+  { label: "استشاري هندسي", value: "استشاري هندسي", keywords: ["هندس"] },
+  { label: "مسوّق عقاري", value: "مسوّق عقاري", keywords: ["تسويق"] },
+];

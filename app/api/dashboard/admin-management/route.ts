@@ -28,6 +28,7 @@ const adminActionStatusSchema = z.enum([
 const schema = z.object({
   action: z.enum([
     "service_catalog_save",
+    "service_catalog_delete",
     "invoice_status",
     "payment_status",
     "subscription_status",
@@ -74,6 +75,7 @@ const badRequestMessages: Record<string, string> = {
 
 const notSavedMessages: Record<string, string> = {
   service_catalog_save_not_saved: "تعذر حفظ الخدمة العقارية في قاعدة البيانات",
+  service_catalog_delete_not_saved: "تعذر حذف الخدمة العقارية من قاعدة البيانات",
   invoice_status_not_saved: "تعذر تحديث حالة الفاتورة في قاعدة البيانات",
   payment_status_not_saved: "تعذر تحديث حالة عملية الدفع في قاعدة البيانات",
   subscription_status_not_saved: "تعذر تحديث حالة الاشتراك في قاعدة البيانات",
