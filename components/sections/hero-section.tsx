@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Briefcase, ChevronDown, MapPin, Search } from "lucide-react";
+import { Briefcase, ChevronDown, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { SoftFloat } from "@/components/ui/landing-motion";
@@ -105,16 +105,6 @@ export function HeroSection() {
             name="type"
             icon={Briefcase}
             options={providerSpecializations.map((specialization) => ({ label: specialization.label, value: specialization.value }))}
-          />
-          <SelectBox
-            label="المدينة"
-            name="city"
-            icon={MapPin}
-            options={[
-              { label: "الرياض", value: "الرياض" },
-              { label: "جدة", value: "جدة" },
-              { label: "الدمام", value: "الدمام" },
-            ]}
           />
           <button type="submit" className="inline-flex h-14 shrink-0 items-center justify-center gap-3 rounded-md bg-[#A7815E] px-10 text-sm font-extrabold text-white shadow-[0_12px_24px_rgb(167_129_94/0.24)] transition hover:bg-[#8F6B4C]">
             بحث

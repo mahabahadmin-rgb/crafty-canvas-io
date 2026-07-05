@@ -1,8 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { formatArea } from "@/lib/utils";
-import { ScrollButton } from "@/components/ui/scroll-button";
 import { Reveal, Stagger, StaggerItem } from "@/components/ui/landing-motion";
 
 const landingAssets = [
@@ -70,9 +69,7 @@ export function AssetsCarousel() {
           </div>
           <div />
         </Reveal>
-        <ScrollButton targetId="landing-assets-track" direction="previous" className="landing-desktop-grid-control absolute right-[-7px] top-[56%] h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white text-muted shadow-[0_10px_22px_rgb(24_23_21/0.08)]" ariaLabel="السابق"><ChevronRight className="h-4 w-4" /></ScrollButton>
-        <ScrollButton targetId="landing-assets-track" direction="next" className="landing-desktop-grid-control absolute left-[-7px] top-[56%] h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white text-muted shadow-[0_10px_22px_rgb(24_23_21/0.08)]" ariaLabel="التالي"><ChevronLeft className="h-4 w-4" /></ScrollButton>
-        <Stagger id="landing-assets-track" className="landing-three-grid no-scrollbar flex gap-5 overflow-x-auto px-1 pb-3 md:grid md:grid-cols-2 md:overflow-visible">
+        <Stagger className="landing-three-grid no-scrollbar flex gap-5 overflow-x-auto px-1 pb-3">
           {landingAssets.map((asset) => <StaggerItem key={asset.title} className="mobile-card"><LandingAssetCard asset={asset} /></StaggerItem>)}
         </Stagger>
       </div>
