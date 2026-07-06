@@ -157,15 +157,12 @@ function SubmitAssetForm({
           <h2 className="mb-4 flex items-center gap-2 font-display text-2xl font-extrabold text-[#1D1916]"><Headphones className="h-5 w-5 text-[#A7815E]" /> بيانات التواصل</h2>
           {currentUser ? (
             <>
-              <p className="mb-4 rounded-md bg-[#F6EDE4] px-4 py-3 text-xs font-bold leading-7 text-[#8F6B4C]">تم تعبئة بيانات التواصل تلقائياً من ملفك الشخصي، ولا حاجة لإدخالها مرة أخرى.</p>
+              <p className="mb-4 rounded-md bg-[#F6EDE4] px-4 py-3 text-xs font-bold leading-7 text-[#8F6B4C]">أنت مسجل الدخول، وسيتم استخدام بيانات التواصل من ملفك الشخصي دون الحاجة لإدخالها مرة أخرى.</p>
               <div className="grid gap-4 md:grid-cols-3">
-                {currentUser.fullName ? <ContactSummary label="الاسم الكامل" value={currentUser.fullName} /> : <Field label="الاسم الكامل *" name="fullName" placeholder="أدخل الاسم الكامل" />}
-                {currentUser.mobile ? <ContactSummary label="رقم الجوال" value={currentUser.mobile} /> : <Field label="رقم الجوال *" name="mobile" placeholder="05xxxxxxxx" />}
-                {currentUser.email ? <ContactSummary label="البريد الإلكتروني" value={currentUser.email} /> : <Field label="البريد الإلكتروني *" name="email" type="email" placeholder="example@domain.com" />}
+                <ContactSummary label="الاسم الكامل" value={currentUser.fullName || "من ملفك الشخصي"} />
+                <ContactSummary label="رقم الجوال" value={currentUser.mobile || "غير مسجل - سيتواصل معك فريق مهابة"} />
+                <ContactSummary label="البريد الإلكتروني" value={currentUser.email || "من ملفك الشخصي"} />
               </div>
-              {currentUser.fullName ? <input type="hidden" name="fullName" value={currentUser.fullName} /> : null}
-              {currentUser.mobile ? <input type="hidden" name="mobile" value={currentUser.mobile} /> : null}
-              {currentUser.email ? <input type="hidden" name="email" value={currentUser.email} /> : null}
             </>
           ) : (
             <div className="grid gap-4 md:grid-cols-3">
