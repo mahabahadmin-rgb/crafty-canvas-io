@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { Building2, ChevronDown, MapPin, Search } from "lucide-react";
+import { Briefcase, ChevronDown, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { SoftFloat } from "@/components/ui/landing-motion";
+import { providerSpecializations } from "@/lib/data/services";
 
 const heroEase = [0.22, 1, 0.36, 1] as const;
 
@@ -74,6 +75,8 @@ export function HeroSection() {
                 className="object-cover object-top"
                 sizes="(max-width: 1024px) 100vw, 58vw"
               />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
+              <div className="pointer-events-none absolute inset-y-0 end-0 hidden w-24 bg-gradient-to-l from-[#F6F4F1] to-transparent md:block" />
             </SoftFloat>
           </motion.div>
 
@@ -90,33 +93,18 @@ export function HeroSection() {
         </motion.div>
 
         <motion.form
-          action="/assets"
+          action="/services"
           initial={initial}
           animate="visible"
           variants={searchReveal}
           className="relative z-10 mx-auto mt-8 flex w-full max-w-[min(1100px,100%)] flex-col gap-3 rounded-lg border border-line bg-white p-4 shadow-[0_18px_34px_rgb(29_25_22/0.14)] md:flex-row"
-          aria-label="بحث عن الأصول العقارية"
+          aria-label="بحث عن مزودي الخدمات العقارية"
         >
           <SelectBox
             label="التخصص"
             name="type"
-            icon={Building2}
-            options={[
-              { label: "أرض", value: "أرض" },
-              { label: "تجاري", value: "تجاري" },
-              { label: "سكني", value: "سكني" },
-              { label: "صناعي", value: "صناعي" },
-            ]}
-          />
-          <SelectBox
-            label="المدينة"
-            name="city"
-            icon={MapPin}
-            options={[
-              { label: "الرياض", value: "الرياض" },
-              { label: "جدة", value: "جدة" },
-              { label: "الدمام", value: "الدمام" },
-            ]}
+            icon={Briefcase}
+            options={providerSpecializations.map((specialization) => ({ label: specialization.label, value: specialization.value }))}
           />
           <button type="submit" className="inline-flex h-14 shrink-0 items-center justify-center gap-3 rounded-md bg-[#A7815E] px-10 text-sm font-extrabold text-white shadow-[0_12px_24px_rgb(167_129_94/0.24)] transition hover:bg-[#8F6B4C]">
             بحث

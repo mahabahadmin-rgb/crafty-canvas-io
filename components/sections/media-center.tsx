@@ -1,9 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { getPublicNewsArticles } from "@/lib/supabase/mahabah";
 import type { Article } from "@/lib/types";
-import { ScrollButton } from "@/components/ui/scroll-button";
 import { Reveal, Stagger, StaggerItem } from "@/components/ui/landing-motion";
 
 function NewsStripCard({ article }: { article: Article }) {
@@ -19,6 +18,7 @@ function NewsStripCard({ article }: { article: Article }) {
       </div>
       <div className="relative min-h-[108px] overflow-hidden rounded-md bg-[#f3eee8]">
         <Image src={article.image} alt="" fill className="object-cover grayscale-[18%] sepia-[12%] transition duration-700 ease-out group-hover:scale-105" sizes="132px" />
+        <div className="absolute inset-y-0 right-0 w-6 bg-gradient-to-r from-white/74 to-transparent" />
       </div>
     </Link>
   );
@@ -26,29 +26,23 @@ function NewsStripCard({ article }: { article: Article }) {
 
 export async function MediaCenter() {
   const result = await getPublicNewsArticles();
-  const articles = result.data.slice(0, 3);
+  const articles = result.data.slice(0, 2);
 
   return (
     <section className="py-3" id="media">
       <Reveal className="landing-container relative rounded-lg border border-line bg-white/44 p-4 shadow-[0_10px_24px_rgb(29_25_22/0.03)]">
-        <ScrollButton targetId="landing-media-track" direction="previous" className="landing-desktop-grid-control absolute right-[-7px] top-1/2 h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white text-muted shadow-[0_10px_22px_rgb(24_23_21/0.08)]" ariaLabel="السابق"><ChevronRight className="h-4 w-4" /></ScrollButton>
-        <ScrollButton targetId="landing-media-track" direction="next" className="landing-desktop-grid-control absolute left-[-7px] top-1/2 h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white text-muted shadow-[0_10px_22px_rgb(24_23_21/0.08)]" ariaLabel="التالي"><ChevronLeft className="h-4 w-4" /></ScrollButton>
         <div className="mb-4 grid items-end gap-3 md:grid-cols-[150px_1fr_150px]">
           <Link href="/news" className="inline-flex h-9 w-max items-center justify-center rounded-md border border-[#A7815E]/45 bg-white px-4 text-xs font-extrabold text-[#1D1916] transition hover:bg-[#A7815E] hover:text-white">
             عرض جميع الأخبار
           </Link>
           <div className="text-center">
-            <h2 className="gold-divider justify-center font-display text-3xl font-extrabold text-[#1D1916]">المركز الإعلامي</h2>
-            <div className="mt-2 flex items-center justify-center gap-7 text-sm font-extrabold">
-              <span className="border-b-2 border-[#A7815E] pb-1 text-[#1D1916]">الأخبار</span>
-              <span className="pb-1 text-muted">المدونة</span>
-            </div>
+            <h2 className="gold-divider justify-center font-display text-3xl font-extrabold text-[#1D1916]">الأخبار</h2>
           </div>
           <div />
         </div>
-        <Stagger id="landing-media-track" className="landing-three-grid no-scrollbar flex gap-4 overflow-x-auto pb-2" delay={0.1}>
+        <Stagger className="no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-2 lg:overflow-visible" delay={0.1}>
           {articles.map((article) => (
-            <StaggerItem key={article.id} className="landing-three-item min-w-[310px]">
+            <StaggerItem key={article.id} className="min-w-[310px] lg:min-w-0">
               <NewsStripCard article={article} />
             </StaggerItem>
           ))}

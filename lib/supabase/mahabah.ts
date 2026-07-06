@@ -378,6 +378,7 @@ function dashboardAdminContentKind(value: unknown): DashboardAdminContentKind | 
 
 export type DashboardAdminManagementAction =
   | "service_catalog_save"
+  | "service_catalog_delete"
   | "invoice_status"
   | "payment_status"
   | "subscription_status"
@@ -4026,6 +4027,7 @@ async function resolveContentCommentForAdminAction(input: { entityId?: string; s
 }
 
 function adminActionMessage(action: DashboardAdminManagementAction) {
+  if (action === "service_catalog_delete") return "تم حذف الخدمة العقارية";
   if (action === "invoice_status") return "تم تحديث حالة الفاتورة";
   if (action === "payment_status") return "تم تحديث حالة عملية الدفع";
   if (action === "subscription_status") return "تم تحديث حالة الاشتراك";
@@ -4221,6 +4223,15 @@ export async function saveDashboardAdminManagementAction(input: {
     if (error) throw new Error(error.message);
     entityId = data?.id as string | undefined;
     title = (data?.title_ar as string | undefined) ?? titleAr;
+    entityType = "services_catalog";
+  }
+
+  if (input.action === "service_catalog_delete") {
+    if (!isUuid(input.entityId)) return { ok: true, persisted: false, action: input.action, message: "service_catalog_delete_not_saved" };
+    const { data, error } = await supabase.from("services_catalog").delete().eq("id", input.entityId).select("id, title_ar").single();
+    if (error) throw new Error(error.message);
+    entityId = data?.id as string | undefined;
+    title = (data?.title_ar as string | undefined) ?? title;
     entityType = "services_catalog";
   }
 
@@ -4655,6 +4666,7 @@ export async function saveDashboardAdminManagementAction(input: {
 
   const actionsRequiringEntityId: DashboardAdminManagementAction[] = [
     "service_catalog_save",
+    "service_catalog_delete",
     "invoice_status",
     "payment_status",
     "subscription_status",

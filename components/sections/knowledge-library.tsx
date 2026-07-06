@@ -10,8 +10,9 @@ function BlogStripCard({ resource }: { resource: Article }) {
     <Link href={`/blog/${resource.slug}`} className="group block overflow-hidden rounded-md border border-line bg-white/76 shadow-[0_8px_18px_rgb(29_25_22/0.025)] transition duration-300 hover:-translate-y-1 hover:border-[#A7815E]/55 hover:bg-white hover:shadow-[0_18px_34px_rgb(29_25_22/0.08)]">
       <div className="relative h-24 bg-[#f3eee8]">
         <Image src={resource.image} alt="" fill className="object-cover grayscale-[20%] sepia-[12%] transition duration-700 ease-out group-hover:scale-105" sizes="210px" />
+        <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white to-transparent" />
       </div>
-      <div className="p-3 text-right">
+      <div className="-mt-4 p-3 pt-0 text-right">
         <div className="flex justify-end gap-1.5 text-[11px] font-bold text-muted">
           <span>{resource.date}</span>
           <Calendar className="h-3 w-3 text-[#A7815E]" />
@@ -25,7 +26,7 @@ function BlogStripCard({ resource }: { resource: Article }) {
 
 export async function KnowledgeLibrary() {
   const result = await getPublicKnowledgeResources();
-  const knowledgeResources = result.data.slice(0, 5);
+  const knowledgeResources = result.data.slice(0, 3);
 
   return (
     <section className="py-3" id="knowledge">
@@ -37,7 +38,7 @@ export async function KnowledgeLibrary() {
           <h2 className="gold-divider justify-center text-center font-display text-3xl font-extrabold text-[#1D1916]">المدونة</h2>
           <div />
         </div>
-        <Stagger className="landing-five-grid no-scrollbar flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible" delay={0.08} stagger={0.055}>
+        <Stagger className="landing-three-grid no-scrollbar flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible" delay={0.08} stagger={0.055}>
           {knowledgeResources.map((resource) => (
             <StaggerItem key={resource.id} className="mobile-resource">
               <BlogStripCard resource={resource} />

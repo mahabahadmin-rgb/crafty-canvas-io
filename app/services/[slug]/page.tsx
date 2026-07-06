@@ -37,8 +37,8 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
             <div className="text-right">
               <h1 className="font-display text-[clamp(2.2rem,4.1vw,4.2rem)] font-black leading-[1.35] text-[#1D1916]">{service.titleAr}</h1>
               <p className="mt-4 max-w-xl text-lg font-bold leading-9 text-muted">{service.descriptionAr}</p>
-              <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-                {[["مدة التنفيذ", service.durationAr], ["نوع الخدمة", "استشارية"], ["مستوى الخدمة", service.levelAr], ["مخرجات الخدمة", service.outputsAr]].map(([label, value]) => <article key={label} className="rounded-lg border border-line bg-white/72 p-4 text-center"><Icon className="mx-auto h-7 w-7 text-[#A7815E]" /><h2 className="mt-2 text-xs font-extrabold text-muted">{label}</h2><p className="mt-1 text-sm font-black text-[#1D1916]">{value}</p></article>)}
+              <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
+                {[["مدة التنفيذ", service.durationAr], ["نوع الخدمة", "استشارية"], ["مخرجات الخدمة", service.outputsAr]].map(([label, value]) => <article key={label} className="rounded-lg border border-line bg-white/72 p-4 text-center"><Icon className="mx-auto h-7 w-7 text-[#A7815E]" /><h2 className="mt-2 text-xs font-extrabold text-muted">{label}</h2><p className="mt-1 text-sm font-black text-[#1D1916]">{value}</p></article>)}
               </div>
               <div className="mt-5 flex flex-wrap gap-3"><Link href="/request-study" className="inline-flex h-12 items-center gap-2 rounded-md bg-[#A7815E] px-7 text-sm font-extrabold text-white">طلب خدمة عقارية</Link><Link href="/contact" className="inline-flex h-12 items-center rounded-md border border-[#A7815E]/45 bg-white px-7 text-sm font-extrabold text-[#8F6B4C]">تواصل معنا</Link></div>
             </div>
