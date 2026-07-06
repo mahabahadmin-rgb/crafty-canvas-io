@@ -9,7 +9,7 @@ export function FinalCTA() {
       <div className="landing-container">
         <Reveal className="relative overflow-hidden rounded-lg border border-line bg-[#f7f2ec] px-5 py-6 shadow-card md:px-8">
           <SoftFloat className="pointer-events-none absolute inset-0">
-            <Image src="/images/final-cta-map-building.png" alt="رسم معماري لأصل عقاري" fill priority className="object-contain object-left-bottom opacity-95 grayscale-[8%] sepia-[8%]" sizes="100vw" />
+            <Image src="/images/final-cta-map-building.png" alt="رسم معماري لأصل عقاري" fill priority className="object-cover object-left opacity-95 grayscale-[8%] sepia-[8%]" sizes="100vw" />
           </SoftFloat>
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#f7f2ec]/82 to-[#f7f2ec]/98" />
           <div className="relative z-10 grid items-center gap-5 lg:grid-cols-[280px_1fr_auto]">
