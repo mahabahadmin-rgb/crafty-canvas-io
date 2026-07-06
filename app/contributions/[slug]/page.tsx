@@ -35,10 +35,11 @@ function SimilarCard({ item, index }: { item: Contribution; index: number }) {
     <article className="overflow-hidden rounded-lg border border-line bg-white">
       <div className="relative h-32 overflow-hidden bg-surface">
         <Image src={item.image} alt="" fill className="object-cover grayscale-[8%] sepia-[8%]" sizes="25vw" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
         <span className="absolute right-3 top-3 rounded bg-white/90 px-2 py-1 text-[10px] font-extrabold text-[#1D1916]">{index % 2 ? "سكنية" : "تجارية"}</span>
         <span className="absolute bottom-3 right-3 rounded bg-[#0F5F4A] px-2 py-1 text-[10px] font-extrabold text-white">متاحة للاستثمار</span>
       </div>
-      <div className="p-4 text-right">
+      <div className="p-4 text-center">
         <h3 className="font-display text-base font-extrabold text-[#1D1916]">{item.titleAr}</h3>
         <p className="mt-2 text-xs font-bold text-muted">الحد الأدنى للاستثمار</p>
         <p className="font-display text-lg font-black text-[#A7815E]">{index % 2 ? "75,000" : "50,000"}</p>
@@ -118,7 +119,7 @@ export default async function ContributionDetailPage({ params }: { params: Promi
           </section>
 
           <section className="mt-7">
-            <h2 className="mb-5 text-right font-display text-2xl font-extrabold text-[#1D1916]">معلومات المساهمة</h2>
+            <h2 className="mb-5 text-center font-display text-2xl font-extrabold text-[#1D1916]">معلومات المساهمة</h2>
             <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
               <InfoCard label="نوع المساهمة" value="تجارية" icon={Building2} />
               <InfoCard label="المدينة" value={contribution.cityAr} icon={MapPin} />
@@ -169,7 +170,7 @@ export default async function ContributionDetailPage({ params }: { params: Promi
           </section>
 
           <section className="mt-7">
-            <h2 className="mb-5 text-right font-display text-2xl font-extrabold text-[#1D1916]">خدمات مرتبطة بالمساهمة</h2>
+            <h2 className="mb-5 text-center font-display text-2xl font-extrabold text-[#1D1916]">خدمات مرتبطة بالمساهمة</h2>
             <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
               {relatedServices.map((service) => {
                 const Icon = service.icon;
@@ -187,9 +188,10 @@ export default async function ContributionDetailPage({ params }: { params: Promi
           </section>
 
           <section className="mt-8">
-            <div className="mb-5 flex items-center justify-between gap-4">
-              <Link href="/contributions" className="inline-flex h-10 items-center rounded-md border border-line bg-white px-4 text-xs font-extrabold text-navy">عرض جميع المساهمات</Link>
-              <h2 className="font-display text-3xl font-extrabold text-[#1D1916] gold-divider">مساهمات مشابهة</h2>
+            <div className="mb-5 grid items-center gap-3 md:grid-cols-[160px_1fr_160px]">
+              <Link href="/contributions" className="inline-flex h-10 w-max items-center rounded-md border border-line bg-white px-4 text-xs font-extrabold text-navy">عرض جميع المساهمات</Link>
+              <h2 className="justify-center text-center font-display text-3xl font-extrabold text-[#1D1916] gold-divider">مساهمات مشابهة</h2>
+              <div />
             </div>
             <div className="grid gap-4 md:grid-cols-4">
               {related.map((item, index) => <SimilarCard key={item.id} item={item} index={index} />)}

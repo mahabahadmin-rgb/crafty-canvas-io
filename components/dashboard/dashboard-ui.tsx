@@ -2944,7 +2944,7 @@ async function IndividualServiceDetailsPage({ config, actor = null, searchParams
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <AssetDetailTile label="قيمة الطلب" value={request.amount} icon={<CircleDollarSign className="h-5 w-5" />} />
         <AssetDetailTile label="مدة الخدمة" value={service.durationAr} icon={<CalendarCheck className="h-5 w-5" />} />
-        <AssetDetailTile label="مستوى الخدمة" value={service.levelAr} icon={<ShieldCheck className="h-5 w-5" />} />
+        <AssetDetailTile label="نوع الخدمة" value={service.levelAr} icon={<ShieldCheck className="h-5 w-5" />} />
         <AssetDetailTile label="المخرجات" value={service.outputsAr} icon={<FileText className="h-5 w-5" />} />
       </section>
 
@@ -6124,7 +6124,7 @@ async function AdminServiceFormPage({ config, mode, searchParams = {} }: { confi
   const servicePayload = {
     titleAr: editing ? service.titleAr : "خدمة عقارية جديدة",
     descriptionAr: editing ? service.descriptionAr : "خدمة عقارية مدارة من لوحة الإدارة.",
-    levelAr: editing ? service.levelAr : "تشغيلية",
+    levelAr: editing ? service.levelAr : "استشارية",
     durationAr: editing ? service.durationAr : "حسب الطلب",
     outputsAr: editing ? service.outputsAr : "تقرير خدمة",
     priceSar: editing ? service.basePrice : 0,
@@ -6141,7 +6141,7 @@ async function AdminServiceFormPage({ config, mode, searchParams = {} }: { confi
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             {[
               ["اسم الخدمة", "titleAr", editing ? service.titleAr : "", "text"],
-              ["مستوى الخدمة", "levelAr", editing ? service.levelAr : "", "text"],
+              ["نوع الخدمة", "levelAr", editing ? service.levelAr : "", "text"],
               ["مدة التنفيذ", "durationAr", editing ? service.durationAr : "", "text"],
               ["مخرجات الخدمة", "outputsAr", editing ? service.outputsAr : "", "text"],
               ["السعر الأساسي", "priceSar", editing ? String(service.basePrice) : "", "number"],
@@ -6183,7 +6183,7 @@ async function AdminServicePricingPage({ config }: { config: DashboardRoleConfig
   return (
     <div className="grid gap-5">
       <DashboardTopbar config={config} />
-      <AdminServicesHeader title="أسعار الخدمات" subtitle="إدارة أسعار الخدمات العقارية حسب المستوى والمدة ومخرجات التسليم." />
+      <AdminServicesHeader title="أسعار الخدمات" subtitle="إدارة أسعار الخدمات العقارية حسب النوع والمدة ومخرجات التسليم." />
       <AdminServiceKpis active="pricing" requests={requestsResult.data} serviceCount={servicesResult.data.length} />
       <AdminServiceNav activePath="services/pricing" requestDetailPath={requestDetailPath} />
       {servicesResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل أسعار الخدمات الحية، وتم عرض بيانات احتياطية مؤقتة.</section> : null}
@@ -6192,7 +6192,7 @@ async function AdminServicePricingPage({ config }: { config: DashboardRoleConfig
           <table className="w-full border-collapse text-right text-sm" style={{ minWidth: 900 }}>
             <thead>
               <tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">
-                {["الخدمة", "المستوى", "السعر الأساسي", "سعر عاجل", "مدة التنفيذ", "آخر تحديث", "الإجراء"].map((header) => (
+                {["الخدمة", "النوع", "السعر الأساسي", "سعر عاجل", "مدة التنفيذ", "آخر تحديث", "الإجراء"].map((header) => (
                   <th key={header} className="px-4 py-3 font-extrabold first:w-[290px]">{header}</th>
                 ))}
               </tr>

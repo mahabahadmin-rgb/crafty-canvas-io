@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createAssetSubmission, getAssets, supabaseRuntimeState, uploadPublicSubmissionDocument } from "@/lib/supabase/mahabah";
+import { getMahabahAuthContext } from "@/lib/supabase/auth";
+import { GUEST_VISIBLE_ASSET_STATUS, createAssetSubmission, getAssets, supabaseRuntimeState, uploadPublicSubmissionDocument } from "@/lib/supabase/mahabah";
 import { localizedNumber } from "@/lib/validation/localized-number";
 import { routeErrorBody } from "@/lib/api/route-errors";
 
@@ -12,10 +13,10 @@ const schema = z.object({
   district: z.string().optional(),
   assetType: z.string().min(2),
   area: z.preprocess(localizedNumber, z.number().positive()),
-  deedNumber: z.string().optional(),
-  deedDate: z.string().optional(),
+  deedNumber: z.string().min(1),
+  deedDate: z.string().min(1),
   assetName: z.string().optional(),
-  description: z.string().min(10),
+  description: z.string().optional(),
   mapUrl: z.string().optional(),
   intent: z.string().optional(),
 });
@@ -28,9 +29,15 @@ function validUploadedFiles(form: FormData) {
   return { files, invalid };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const actor = await getMahabahAuthContext(request);
   const result = await getAssets();
-  return NextResponse.json({ data: result.data, source: result.source, supabase: supabaseRuntimeState() });
+  const data = actor
+    ? result.data
+    : result.data
+      .filter((asset) => asset.statusAr === GUEST_VISIBLE_ASSET_STATUS)
+      .map(({ statusAr: _statusAr, ...asset }) => asset);
+  return NextResponse.json({ data, source: result.source, supabase: supabaseRuntimeState() });
 }
 
 export async function POST(request: Request) {
@@ -46,7 +53,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const submission = await createAssetSubmission(result.data);
+    const actor = await getMahabahAuthContext(request);
+    const submission = await createAssetSubmission({ ...result.data, ownerUserId: actor?.userId ?? null });
     if (!submission.persisted && submission.message === "asset_not_created") {
       return NextResponse.json({ ...submission, error: "تعذر إنشاء سجل الأصل العقاري" }, { status: 502 });
     }

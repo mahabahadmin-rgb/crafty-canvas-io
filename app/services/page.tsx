@@ -65,7 +65,8 @@ export default async function ServicesPage({ searchParams }: { searchParams?: Pr
         <div className="container-page">
           <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
             <div className="relative min-h-[390px] overflow-hidden">
-              <Image src="/images/hero-full-cover.png" alt="" fill priority className="object-contain object-left-bottom" sizes="52vw" />
+              <Image src="/images/hero-full-cover.png" alt="" fill priority className="object-cover object-left-bottom" sizes="52vw" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
             </div>
             <div className="text-right">
               <h1 className="font-display text-[clamp(2.4rem,4.2vw,4.4rem)] font-black leading-[1.35] text-[#1D1916]">الخدمات العقارية</h1>

@@ -1,19 +1,16 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { BadgeCheck, BriefcaseBusiness, Building2, FileSearch, Handshake, Home, MapPin, Maximize2, MessageSquareText, Ruler, SearchCheck, Store, Target } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { getAssetBySlug, getAssets } from "@/lib/supabase/mahabah";
+import { GUEST_VISIBLE_ASSET_STATUS, getAssetBySlug, getAssets } from "@/lib/supabase/mahabah";
+import { getMahabahAuthContextFromCookieHeader } from "@/lib/supabase/auth";
 import type { Asset } from "@/lib/types";
 import { formatArea } from "@/lib/utils";
 import { FinalCTA } from "@/components/sections/final-cta";
 import { InterestActionButton } from "@/components/dashboard/dashboard-actions";
-
-export async function generateStaticParams() {
-  const result = await getAssets();
-  return result.data.map((asset) => ({ slug: asset.slug }));
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -51,11 +48,12 @@ function SimilarAsset({ asset }: { asset: Asset }) {
     <article className="overflow-hidden rounded-lg border border-line bg-white">
       <div className="relative h-28 overflow-hidden bg-surface">
         <Image src={asset.image} alt="" fill className="object-cover grayscale-[10%] sepia-[8%]" sizes="25vw" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
         <span className="absolute right-3 top-3 rounded bg-[#A7815E] px-2 py-1 text-[10px] font-extrabold text-white">{asset.assetTypeAr}</span>
       </div>
-      <div className="p-3 text-right">
+      <div className="p-3 text-center">
         <h3 className="font-display text-base font-extrabold text-[#1D1916]">{asset.titleAr}</h3>
-        <p className="mt-1 flex items-center gap-1 text-xs text-muted"><MapPin className="h-3 w-3 text-[#A7815E]" />{asset.cityAr}</p>
+        <p className="mt-1 flex items-center justify-center gap-1 text-xs text-muted"><MapPin className="h-3 w-3 text-[#A7815E]" />{asset.cityAr}</p>
         <p className="mt-2 text-xs font-bold text-muted">المساحة <span className="text-[#1D1916]">{formatArea(asset.areaSqm)}</span></p>
         <Link href={`/assets/${asset.slug}`} className="mt-3 inline-flex h-8 w-full items-center justify-center rounded-md border border-[#A7815E]/45 text-xs font-extrabold text-[#8F6B4C]">عرض التفاصيل</Link>
       </div>
@@ -65,12 +63,17 @@ function SimilarAsset({ asset }: { asset: Asset }) {
 
 export default async function AssetDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const requestHeaders = await headers();
+  const authContext = await getMahabahAuthContextFromCookieHeader(requestHeaders.get("cookie"));
+  const isAuthenticated = Boolean(authContext);
   const { data: asset } = await getAssetBySlug(slug);
   if (!asset) notFound();
+  if (!isAuthenticated && asset.statusAr !== GUEST_VISIBLE_ASSET_STATUS) notFound();
 
   const gallery = asset.gallery ?? [asset.image, "/images/hero-raw-land.png", "/images/hero-panorama.png", "/images/final-cta-map-building.png"];
   const relatedResult = await getAssets();
-  const related = relatedResult.data.filter((item) => item.slug !== asset.slug).slice(0, 4);
+  const relatedPool = isAuthenticated ? relatedResult.data : relatedResult.data.filter((item) => item.statusAr === GUEST_VISIBLE_ASSET_STATUS);
+  const related = relatedPool.filter((item) => item.slug !== asset.slug).slice(0, 4);
 
   return (
     <>
@@ -102,9 +105,9 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ sl
               <span className="rounded-md bg-[#F6EDE4] px-3 py-2 text-xs font-extrabold text-[#8F6B4C]">{asset.assetTypeAr}</span>
               <h1 className="mt-5 font-display text-[clamp(2rem,4vw,4rem)] font-black leading-tight text-[#1D1916]">{asset.titleAr}</h1>
               <p className="mt-3 flex items-center gap-2 text-sm font-extrabold text-muted"><MapPin className="h-4 w-4 text-[#A7815E]" />{asset.districtAr} - {asset.cityAr}</p>
-              <div className="mt-6 grid grid-cols-2 gap-3">
+              <div className={`mt-6 grid gap-3 ${isAuthenticated ? "grid-cols-2" : "grid-cols-1"}`}>
                 <Metric label="المساحة" value={formatArea(asset.areaSqm)} icon={Building2} />
-                <Metric label="حالة الأصل" value="متاح للدراسة" icon={BadgeCheck} />
+                {isAuthenticated ? <Metric label="حالة الأصل" value={asset.statusAr} icon={BadgeCheck} /> : null}
               </div>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link href="/request-study" className="inline-flex h-12 items-center rounded-md bg-[#A7815E] px-7 text-sm font-extrabold text-white">طلب خدمة عقارية</Link>
@@ -135,9 +138,9 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ sl
           </section>
 
           <section className="mt-7">
-            <h2 className="mb-5 text-right font-display text-2xl font-extrabold text-[#1D1916]">معلومات الأصل</h2>
-            <div className="grid gap-3 md:grid-cols-6">
-              <Metric label="حالة الأصل" value="متاح" icon={BadgeCheck} />
+            <h2 className="mb-5 text-center font-display text-2xl font-extrabold text-[#1D1916]">معلومات الأصل</h2>
+            <div className={`grid gap-3 ${isAuthenticated ? "md:grid-cols-6" : "md:grid-cols-5"}`}>
+              {isAuthenticated ? <Metric label="حالة الأصل" value={asset.statusAr} icon={BadgeCheck} /> : null}
               <Metric label="الواجهة" value="شمالية" icon={Maximize2} />
               <Metric label="المساحة" value={formatArea(asset.areaSqm)} icon={Building2} />
               <Metric label="الحي" value={asset.districtAr ?? "غير محدد"} icon={MapPin} />
@@ -196,9 +199,10 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ sl
           </section>
 
           <section className="mt-8">
-            <div className="mb-5 flex items-center justify-between gap-4">
-              <Link href="/assets" className="inline-flex h-10 items-center rounded-md border border-line bg-white px-4 text-xs font-extrabold text-navy">عرض جميع الأصول</Link>
-              <h2 className="font-display text-3xl font-extrabold text-[#1D1916] gold-divider">أصول مشابهة</h2>
+            <div className="mb-5 grid items-center gap-3 md:grid-cols-[160px_1fr_160px]">
+              <Link href="/assets" className="inline-flex h-10 w-max items-center rounded-md border border-line bg-white px-4 text-xs font-extrabold text-navy">عرض جميع الأصول</Link>
+              <h2 className="justify-center text-center font-display text-3xl font-extrabold text-[#1D1916] gold-divider">أصول مشابهة</h2>
+              <div />
             </div>
             <div className="grid gap-4 md:grid-cols-4">
               {related.map((item) => <SimilarAsset key={item.id} asset={item} />)}

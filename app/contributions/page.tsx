@@ -90,12 +90,13 @@ function ContributionListingCard({ contribution, type, status, index }: { contri
     <article className="overflow-hidden rounded-lg border border-line bg-white shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
       <div className="relative h-36 overflow-hidden bg-surface">
         <Image src={contribution.image} alt="" fill className="object-cover grayscale-[7%] sepia-[7%]" sizes="25vw" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
         <span className="absolute right-3 top-3 rounded bg-white/90 px-3 py-1 text-[11px] font-extrabold text-[#1D1916]">{type}</span>
         <span className={`absolute bottom-3 right-3 rounded px-3 py-1 text-[11px] font-extrabold text-white ${index % 3 === 1 ? "bg-[#0F5F4A]" : index % 3 === 2 ? "bg-[#0E4672]" : "bg-[#A7815E]"}`}>{status}</span>
       </div>
-      <div className="p-4 text-right">
+      <div className="p-4 text-center">
         <h3 className="font-display text-lg font-extrabold text-[#1D1916]">{contribution.titleAr}</h3>
-        <p className="mt-1 flex items-center gap-1 text-xs font-bold text-muted"><MapPin className="h-3.5 w-3.5 text-[#A7815E]" />{contribution.cityAr}</p>
+        <p className="mt-1 flex items-center justify-center gap-1 text-xs font-bold text-muted"><MapPin className="h-3.5 w-3.5 text-[#A7815E]" />{contribution.cityAr}</p>
         <p className="mt-3 text-xs font-bold text-muted">الحد الأدنى للاستثمار</p>
         <p className="mt-1 font-display text-xl font-black text-[#A7815E]">{index % 2 ? "100,000" : "50,000"}</p>
         <div className="mt-4 flex items-center gap-2">
@@ -146,7 +147,8 @@ export default async function ContributionsPage({ searchParams }: { searchParams
         <div className="container-page">
           <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
             <div className="relative min-h-[390px] overflow-hidden">
-              <Image src="/images/contribution-request-hero-sketch.png" alt="" fill priority className="object-contain object-left-bottom" sizes="52vw" />
+              <Image src="/images/contribution-request-hero-sketch.png" alt="" fill priority className="object-cover object-left-bottom" sizes="52vw" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
             </div>
             <div className="text-right">
               <h1 className="font-display text-[clamp(2.4rem,4.2vw,4.4rem)] font-black leading-[1.35] text-[#1D1916]">المساهمات العقارية</h1>
@@ -171,9 +173,10 @@ export default async function ContributionsPage({ searchParams }: { searchParams
           </form>
           {contributionsResult.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل المساهمات الحية من Supabase، وتم عرض بيانات احتياطية.</p> : null}
 
-          <div className="mt-8 flex items-center justify-between gap-3">
-            <Link href="/contributions" className="inline-flex h-10 items-center rounded-md border border-line bg-white px-4 text-xs font-extrabold text-navy">عرض جميع المساهمات</Link>
-            <h2 className="font-display text-3xl font-extrabold text-[#1D1916] gold-divider">المساهمات العقارية</h2>
+          <div className="mt-8 grid items-center gap-3 md:grid-cols-[160px_1fr_160px]">
+            <Link href="/contributions" className="inline-flex h-10 w-max items-center rounded-md border border-line bg-white px-4 text-xs font-extrabold text-navy">عرض جميع المساهمات</Link>
+            <h2 className="justify-center text-center font-display text-3xl font-extrabold text-[#1D1916] gold-divider">المساهمات العقارية</h2>
+            <div />
           </div>
           <div className="mt-5 grid gap-5 md:grid-cols-3 lg:grid-cols-6">
             {visibleRows.length === 0

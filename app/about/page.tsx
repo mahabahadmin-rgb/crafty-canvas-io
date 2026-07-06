@@ -73,7 +73,8 @@ export default function AboutPage() {
         <div className="container-page">
           <div className="grid items-center gap-8 lg:grid-cols-[1.08fr_0.92fr]">
             <div className="relative min-h-[440px] overflow-hidden">
-              <Image src="/images/hero-full-cover.png" alt="مبنى عقاري مؤسسي" fill priority className="object-contain object-left-bottom" sizes="55vw" />
+              <Image src="/images/hero-full-cover.png" alt="مبنى عقاري مؤسسي" fill priority className="object-cover object-left-bottom" sizes="55vw" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
             </div>
             <div className="text-right">
               <p className="mb-3 text-sm font-extrabold text-[#A7815E]">من مهابة</p>
@@ -123,7 +124,7 @@ export default function AboutPage() {
             <Image src="/images/hero-full-cover.png" alt="" fill className="object-cover grayscale-[8%] sepia-[8%]" sizes="45vw" />
           </div>
           <div className="text-right">
-            <h2 className="font-display text-3xl font-extrabold text-[#1D1916]">الحوكمة والامتثال</h2>
+            <h2 className="text-center font-display text-3xl font-extrabold text-[#1D1916]">الحوكمة والامتثال</h2>
             <p className="mt-3 text-sm font-bold leading-8 text-muted">نلتزم في مهابة بأعلى معايير الحوكمة والشفافية والامتثال بما يحقق الثقة ويحفظ حقوق جميع الأطراف.</p>
             <div className="mt-5 grid gap-3 md:grid-cols-5">
               {governance.map((item) => {

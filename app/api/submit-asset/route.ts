@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getMahabahAuthContext } from "@/lib/supabase/auth";
 import { createAssetSubmission, uploadPublicSubmissionDocument } from "@/lib/supabase/mahabah";
 import { localizedNumber } from "@/lib/validation/localized-number";
 import { routeErrorBody } from "@/lib/api/route-errors";
@@ -11,12 +12,12 @@ const schema = z.object({
   city: z.string().min(2),
   assetType: z.string().min(2),
   area: z.preprocess(localizedNumber, z.number().positive()),
-  deedNumber: z.string().optional(),
-  deedDate: z.string().optional(),
+  deedNumber: z.string().min(1),
+  deedDate: z.string().min(1),
   assetName: z.string().optional(),
   district: z.string().optional(),
   mapUrl: z.string().optional(),
-  description: z.string().min(10),
+  description: z.string().optional(),
   intent: z.string().optional(),
 });
 
@@ -37,7 +38,8 @@ export async function POST(request: Request) {
   if (invalid) return NextResponse.json({ error: "نوع المرفق غير مدعوم أو يتجاوز 10MB" }, { status: 400 });
 
   try {
-    const submission = await createAssetSubmission(result.data);
+    const actor = await getMahabahAuthContext(request);
+    const submission = await createAssetSubmission({ ...result.data, ownerUserId: actor?.userId ?? null });
     if (!submission.persisted && submission.message === "asset_not_created") {
       return NextResponse.json({ ...submission, error: "تعذر إنشاء سجل الأصل العقاري" }, { status: 502 });
     }

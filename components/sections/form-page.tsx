@@ -21,6 +21,12 @@ import {
 
 type Mode = "submit" | "study";
 
+export type FormPageContact = {
+  fullName: string;
+  mobile: string;
+  email: string;
+};
+
 const steps = ["بيانات الملكية", "بيانات الأصل", "الموقع", "المرفقات", "المراجعة والإرسال"];
 const assetTypes = ["أرض خام", "أرض سكنية", "أرض تجارية", "أرض صناعية", "أصل قائم", "مشروع متعثر"];
 const cities = ["الرياض", "جدة", "الدمام", "الخبر", "مكة", "المدينة المنورة"];
@@ -36,10 +42,10 @@ type ServiceOption = {
 };
 
 const fallbackServiceOptions: ServiceOption[] = [
-  { id: "service-fallback-01", slug: "initial-real-estate-consultation", titleAr: "استشارة عقارية أولية", descriptionAr: "جلسة أولية لفهم الأصل العقاري وتحديد الفرص والتحديات.", durationAr: "1 - 3 أيام عمل", levelAr: "أساسية", outputsAr: "ملخص أولي" },
-  { id: "service-fallback-02", slug: "detailed-real-estate-consultation", titleAr: "استشارة عقارية مفصلة", descriptionAr: "تحليل متكامل للأصل أو المشروع العقاري يتضمن التوصيات الاستثمارية والتطويرية.", durationAr: "5 - 10 أيام عمل", levelAr: "متقدمة", outputsAr: "تقرير شامل" },
-  { id: "service-fallback-03", slug: "initial-feasibility-study", titleAr: "دراسة جدوى عقارية أولية", descriptionAr: "تقدير سريع للجدوى الاقتصادية وإمكانات التطوير.", durationAr: "3 - 5 أيام عمل", levelAr: "أساسية", outputsAr: "تقرير أولي" },
-  { id: "service-fallback-04", slug: "detailed-feasibility-study", titleAr: "دراسة جدوى عقارية مفصلة", descriptionAr: "دراسة مالية وفنية وتسويقية متكاملة للمشروع العقاري.", durationAr: "10 - 15 يوم عمل", levelAr: "متقدمة", outputsAr: "دراسة تفصيلية" },
+  { id: "service-fallback-01", slug: "initial-real-estate-consultation", titleAr: "استشارة عقارية أولية", descriptionAr: "جلسة أولية لفهم الأصل العقاري وتحديد الفرص والتحديات.", durationAr: "1 - 3 أيام عمل", levelAr: "استشارية", outputsAr: "ملخص أولي" },
+  { id: "service-fallback-02", slug: "detailed-real-estate-consultation", titleAr: "استشارة عقارية مفصلة", descriptionAr: "تحليل متكامل للأصل أو المشروع العقاري يتضمن التوصيات الاستثمارية والتطويرية.", durationAr: "5 - 10 أيام عمل", levelAr: "استشارية", outputsAr: "تقرير شامل" },
+  { id: "service-fallback-03", slug: "initial-feasibility-study", titleAr: "دراسة جدوى عقارية أولية", descriptionAr: "تقدير سريع للجدوى الاقتصادية وإمكانات التطوير.", durationAr: "3 - 5 أيام عمل", levelAr: "دراسات", outputsAr: "تقرير أولي" },
+  { id: "service-fallback-04", slug: "detailed-feasibility-study", titleAr: "دراسة جدوى عقارية مفصلة", descriptionAr: "دراسة مالية وفنية وتسويقية متكاملة للمشروع العقاري.", durationAr: "10 - 15 يوم عمل", levelAr: "دراسات", outputsAr: "دراسة تفصيلية" },
 ];
 
 const serviceIconCycle: LucideIcon[] = [Headphones, FileText, ClipboardCheck, Building2, BadgeCheck, UploadCloud];
@@ -78,6 +84,15 @@ function SelectField({ label, name, options }: { label: string; name: string; op
         {options.map((option) => <option key={option} value={option}>{option}</option>)}
       </select>
     </label>
+  );
+}
+
+function ContactSummary({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid gap-2 text-sm font-extrabold text-[#1D1916]">
+      {label}
+      <p className="flex h-12 items-center rounded-md border border-line bg-[#F6F4F1] px-4 text-sm font-bold text-muted" dir="auto">{value}</p>
+    </div>
   );
 }
 
@@ -124,12 +139,14 @@ function SubmitAssetForm({
   loading,
   error,
   fileCount,
+  currentUser,
   onFilesChanged,
   onPreview,
 }: {
   loading: boolean;
   error: string;
   fileCount: number;
+  currentUser?: FormPageContact | null;
   onFilesChanged: (form: HTMLFormElement | null) => void;
   onPreview: (form: HTMLFormElement | null) => void;
 }) {
@@ -138,11 +155,25 @@ function SubmitAssetForm({
       <div className="space-y-5 rounded-lg border border-line bg-white/78 p-5">
         <section>
           <h2 className="mb-4 flex items-center gap-2 font-display text-2xl font-extrabold text-[#1D1916]"><Headphones className="h-5 w-5 text-[#A7815E]" /> بيانات التواصل</h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            <Field label="الاسم الكامل *" name="fullName" placeholder="أدخل الاسم الكامل" />
-            <Field label="رقم الجوال *" name="mobile" placeholder="05xxxxxxxx" />
-            <Field label="البريد الإلكتروني *" name="email" type="email" placeholder="example@domain.com" />
-          </div>
+          {currentUser ? (
+            <>
+              <p className="mb-4 rounded-md bg-[#F6EDE4] px-4 py-3 text-xs font-bold leading-7 text-[#8F6B4C]">تم تعبئة بيانات التواصل تلقائياً من ملفك الشخصي، ولا حاجة لإدخالها مرة أخرى.</p>
+              <div className="grid gap-4 md:grid-cols-3">
+                {currentUser.fullName ? <ContactSummary label="الاسم الكامل" value={currentUser.fullName} /> : <Field label="الاسم الكامل *" name="fullName" placeholder="أدخل الاسم الكامل" />}
+                {currentUser.mobile ? <ContactSummary label="رقم الجوال" value={currentUser.mobile} /> : <Field label="رقم الجوال *" name="mobile" placeholder="05xxxxxxxx" />}
+                {currentUser.email ? <ContactSummary label="البريد الإلكتروني" value={currentUser.email} /> : <Field label="البريد الإلكتروني *" name="email" type="email" placeholder="example@domain.com" />}
+              </div>
+              {currentUser.fullName ? <input type="hidden" name="fullName" value={currentUser.fullName} /> : null}
+              {currentUser.mobile ? <input type="hidden" name="mobile" value={currentUser.mobile} /> : null}
+              {currentUser.email ? <input type="hidden" name="email" value={currentUser.email} /> : null}
+            </>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-3">
+              <Field label="الاسم الكامل *" name="fullName" placeholder="أدخل الاسم الكامل" />
+              <Field label="رقم الجوال *" name="mobile" placeholder="05xxxxxxxx" />
+              <Field label="البريد الإلكتروني *" name="email" type="email" placeholder="example@domain.com" />
+            </div>
+          )}
         </section>
 
         <section>
@@ -167,10 +198,11 @@ function SubmitAssetForm({
           </div>
           <div className="grid gap-4 md:grid-cols-[1fr_2fr]">
             <Field label="اسم الأصل (اختياري)" name="assetName" placeholder="أدخل اسم الأصل" required={false} />
-            <Field label="وصف الأصل *" name="description" placeholder="أدخل وصفاً مختصراً عن الأصل وميزاته وإمكانات التطوير أو الاستثمار." />
+            <Field label="وصف الأصل (اختياري)" name="description" placeholder="أدخل وصفاً مختصراً عن الأصل وميزاته وإمكانات التطوير أو الاستثمار." required={false} />
           </div>
+          <p className="mt-3 text-xs font-bold leading-6 text-muted">بيانات الأصل العقاري اختيارية، وسيتواصل معك فريق مهابة لاستكمالها عند الحاجة.</p>
           <div className="mt-4 flex flex-wrap gap-4 rounded-md border border-line bg-white p-4 text-sm font-bold text-muted">
-            <span className="text-[#1D1916]">الواجهة *</span>
+            <span className="text-[#1D1916]">الواجهة</span>
             {["شمالية", "جنوبية", "شرقية", "غربية"].map((side, index) => <label key={side} className="flex items-center gap-2"><input type="radio" name="frontage" defaultChecked={index === 0} className="accent-[#A7815E]" />{side}</label>)}
           </div>
         </section>
@@ -192,8 +224,9 @@ function SubmitAssetForm({
 
         <section>
           <h2 className="mb-4 flex items-center gap-2 font-display text-2xl font-extrabold text-[#1D1916]"><UploadCloud className="h-5 w-5 text-[#A7815E]" /> المرفقات</h2>
+          <p className="mb-3 text-xs font-bold leading-6 text-muted">جميع المرفقات اختيارية ويمكن إرسال الطلب بدونها.</p>
           <div className="grid gap-4 md:grid-cols-4">
-            <UploadBox title="صورة الصك" required onFilesChanged={onFilesChanged} />
+            <UploadBox title="صورة الصك" onFilesChanged={onFilesChanged} />
             <UploadBox title="مخطط الأرض" onFilesChanged={onFilesChanged} />
             <UploadBox title="صور الأصل" onFilesChanged={onFilesChanged} />
             <UploadBox title="ملفات إضافية" onFilesChanged={onFilesChanged} />
@@ -323,7 +356,7 @@ function StudyForm({
   );
 }
 
-export function FormPage({ mode }: { mode: Mode }) {
+export function FormPage({ mode, currentUser }: { mode: Mode; currentUser?: FormPageContact | null }) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
@@ -412,7 +445,8 @@ export function FormPage({ mode }: { mode: Mode }) {
         <div className="container-page">
           <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
             <div className="relative min-h-[390px] overflow-hidden">
-              <Image src="/images/hero-full-cover.png" alt="" fill priority className="object-contain object-left-bottom" sizes="52vw" />
+              <Image src="/images/hero-full-cover.png" alt="" fill priority className="object-cover object-left-bottom" sizes="52vw" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
             </div>
             <div className="text-right">
               <nav className="mb-4 text-xs font-bold text-muted"><Link href="/">الرئيسية</Link><span className="mx-2 text-[#A7815E]">›</span>{isSubmit ? "إضافة أصل عقاري" : "طلب خدمة عقارية"}</nav>
@@ -443,6 +477,7 @@ export function FormPage({ mode }: { mode: Mode }) {
                 loading={loading}
                 error={error}
                 fileCount={fileCount}
+                currentUser={currentUser}
                 onFilesChanged={updateFileCount}
                 onPreview={openPreview}
               />

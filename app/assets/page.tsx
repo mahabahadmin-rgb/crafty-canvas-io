@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { Building2, ChevronDown, Factory, Handshake, Home, MapPin, Search, Store, Target, TrendingUp } from "lucide-react";
 import type { Asset } from "@/lib/types";
 import { formatArea } from "@/lib/utils";
-import { getAssets } from "@/lib/supabase/mahabah";
+import { GUEST_VISIBLE_ASSET_STATUS, getAssets } from "@/lib/supabase/mahabah";
 import { getMahabahAuthContextFromCookieHeader } from "@/lib/supabase/auth";
 import { FinalCTA } from "@/components/sections/final-cta";
 import { InterestActionButton } from "@/components/dashboard/dashboard-actions";
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: "استعرض الأصول العقارية الجاهزة للدراسة والتطوير والتحويل إلى مشاريع استثمارية ومساهمات عقارية منظمة.",
 };
 
-const guestVisibleStatus = "مؤهل";
+const guestVisibleStatus = GUEST_VISIBLE_ASSET_STATUS;
 const chips = ["أرض خام", "أرض سكنية", "أرض تجارية", "أرض صناعية", "أصل قائم", "مشروع متعثر", "متاح", "قيد الدراسة", "قيد التطوير"];
 const why = [
   { title: "إمكانية تحويل لمساهمة عقارية", copy: "إمكانية تحويل الأصل إلى مساهمة عقارية منظمة وفق أعلى معايير الحوكمة والامتثال.", icon: Handshake },
@@ -88,11 +88,12 @@ function AssetListingCard({ asset }: { asset: Asset }) {
     <article className="overflow-hidden rounded-lg border border-line bg-white shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
       <div className="relative h-36 overflow-hidden bg-surface">
         <Image src={asset.image} alt={`رسم معماري لأصل ${asset.titleAr}`} fill className="object-cover grayscale-[10%] sepia-[8%]" sizes="25vw" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
         <span className="absolute right-3 top-3 rounded bg-[#A7815E] px-3 py-1 text-[11px] font-extrabold text-white">{asset.assetTypeAr}</span>
       </div>
-      <div className="p-4 text-right">
+      <div className="p-4 text-center">
         <h3 className="font-display text-lg font-extrabold leading-7 text-[#1D1916]">{asset.titleAr}</h3>
-        <p className="mt-1 flex items-center gap-1 text-xs font-bold text-muted"><MapPin className="h-3.5 w-3.5 text-[#A7815E]" />{asset.cityAr}</p>
+        <p className="mt-1 flex items-center justify-center gap-1 text-xs font-bold text-muted"><MapPin className="h-3.5 w-3.5 text-[#A7815E]" />{asset.cityAr}</p>
         <p className="mt-3 text-xs font-bold text-muted">{asset.districtAr}</p>
         <div className="mt-2 flex items-center justify-between text-xs font-bold text-muted">
           <span>المساحة</span>
@@ -153,7 +154,8 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
         <div className="container-page">
           <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
             <div className="relative min-h-[390px] overflow-hidden">
-              <Image src="/images/hero-full-cover.png" alt="مبنى عقاري حديث" fill priority className="object-contain object-left-bottom" sizes="52vw" />
+              <Image src="/images/hero-full-cover.png" alt="مبنى عقاري حديث" fill priority className="object-cover object-left-bottom" sizes="52vw" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
             </div>
             <div className="text-right">
               <p className="mb-3 text-sm font-extrabold text-[#A7815E]">الأصول العقارية</p>
@@ -200,9 +202,10 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
             })}
           </div>
 
-          <div className="mt-8 flex items-center justify-between gap-3">
-            <Link href="/assets" className="inline-flex h-10 items-center rounded-md border border-line bg-white px-4 text-xs font-extrabold text-navy">عرض جميع الأصول</Link>
-            <h2 className="font-display text-3xl font-extrabold text-[#1D1916] gold-divider">الأصول العقارية</h2>
+          <div className="mt-8 grid items-center gap-3 md:grid-cols-[160px_1fr_160px]">
+            <Link href="/assets" className="inline-flex h-10 w-max items-center rounded-md border border-line bg-white px-4 text-xs font-extrabold text-navy">عرض جميع الأصول</Link>
+            <h2 className="justify-center text-center font-display text-3xl font-extrabold text-[#1D1916] gold-divider">الأصول العقارية</h2>
+            <div />
           </div>
 
           <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-4">

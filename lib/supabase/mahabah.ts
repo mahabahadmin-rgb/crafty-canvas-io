@@ -1223,6 +1223,9 @@ function assetStatus(status: string): AssetStatus {
   return "قيد الدراسة";
 }
 
+// Anonymous visitors may only see assets in this status; the rest require sign-in.
+export const GUEST_VISIBLE_ASSET_STATUS: AssetStatus = "مؤهل";
+
 function contributionStage(stage: string): ContributionStage {
   if (["تحت الدراسة", "قيد الهيكلة", "تحت الطرح", "مفتوحة", "مغلقة", "تخارج"].includes(stage)) {
     return stage as ContributionStage;
@@ -1398,7 +1401,7 @@ function mapServiceCatalog(row: ServiceCatalogRow): ServiceItem {
     titleAr: row.title_ar,
     descriptionAr: row.description_ar,
     durationAr: row.duration_ar ?? fallback?.durationAr ?? "حسب الطلب",
-    levelAr: row.level_ar ?? fallback?.levelAr ?? "تشغيلية",
+    levelAr: row.level_ar ?? fallback?.levelAr ?? "استشارية",
     outputsAr: row.outputs_ar ?? fallback?.outputsAr ?? "تقرير خدمة",
     icon: fallback?.icon ?? staticServices[0].icon,
   };
@@ -4210,7 +4213,7 @@ export async function saveDashboardAdminManagementAction(input: {
       title_ar: titleAr,
       description_ar: payloadText(payload, "descriptionAr", "خدمة عقارية مدارة من لوحة الإدارة."),
       duration_ar: payloadText(payload, "durationAr", "حسب الطلب"),
-      level_ar: payloadText(payload, "levelAr", "تشغيلية"),
+      level_ar: payloadText(payload, "levelAr", "استشارية"),
       outputs_ar: payloadText(payload, "outputsAr", "تقرير خدمة"),
       price_sar: payloadNumber(payload, "priceSar", 0),
       active,
@@ -6767,6 +6770,21 @@ async function notifyAdminAboutPublicSubmission(
   });
 }
 
+export type SubmitAssetContact = { fullName: string; mobile: string; email: string };
+
+export async function getSubmitAssetContact(userId: string, fallbackEmail: string | null): Promise<SubmitAssetContact> {
+  const fallback = { fullName: "", mobile: "", email: fallbackEmail?.trim() ?? "" };
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return fallback;
+  const { data } = await supabase.from("profiles").select("full_name, email, phone").eq("id", userId).maybeSingle();
+  const row = data as { full_name?: string | null; email?: string | null; phone?: string | null } | null;
+  return {
+    fullName: row?.full_name?.trim() || fallback.fullName,
+    mobile: row?.phone?.trim() || fallback.mobile,
+    email: row?.email?.trim() || fallback.email,
+  };
+}
+
 export async function createAssetSubmission(input: {
   fullName: string;
   mobile: string;
@@ -6778,9 +6796,10 @@ export async function createAssetSubmission(input: {
   deedNumber?: string;
   deedDate?: string;
   assetName?: string;
-  description: string;
+  description?: string;
   mapUrl?: string;
   intent?: string;
+  ownerUserId?: string | null;
 }): Promise<PersistResult & { status?: "draft" | "submitted" }> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return { ok: true, persisted: false, message: "supabase_not_configured" };
@@ -6791,7 +6810,7 @@ export async function createAssetSubmission(input: {
   const { data, error } = await supabase
     .from("real_estate_assets")
     .insert({
-      owner_user_id: null,
+      owner_user_id: input.ownerUserId ?? null,
       organization_id: null,
       title_ar: title,
       slug,
@@ -6803,7 +6822,7 @@ export async function createAssetSubmission(input: {
       deed_number: input.deedNumber || null,
       deed_date: input.deedDate || null,
       status,
-      excerpt_ar: input.description,
+      excerpt_ar: input.description?.trim() || "",
       metadata: {
         source: "public",
         contact: { fullName: input.fullName, mobile: input.mobile, email: input.email },

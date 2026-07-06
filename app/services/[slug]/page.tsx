@@ -32,13 +32,14 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
           <nav className="mb-5 text-xs font-bold text-muted"><Link href="/">الرئيسية</Link><span className="mx-2 text-[#A7815E]">›</span><Link href="/services">الخدمات العقارية</Link><span className="mx-2 text-[#A7815E]">›</span>تفاصيل الخدمة</nav>
           <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
             <div className="relative min-h-[400px] overflow-hidden">
-              <Image src="/images/hero-full-cover.png" alt="" fill priority className="object-contain object-left-bottom" sizes="52vw" />
+              <Image src="/images/hero-full-cover.png" alt="" fill priority className="object-cover object-left-bottom" sizes="52vw" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
             </div>
             <div className="text-right">
               <h1 className="font-display text-[clamp(2.2rem,4.1vw,4.2rem)] font-black leading-[1.35] text-[#1D1916]">{service.titleAr}</h1>
               <p className="mt-4 max-w-xl text-lg font-bold leading-9 text-muted">{service.descriptionAr}</p>
               <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-                {[["مدة التنفيذ", service.durationAr], ["نوع الخدمة", "استشارية"], ["مخرجات الخدمة", service.outputsAr]].map(([label, value]) => <article key={label} className="rounded-lg border border-line bg-white/72 p-4 text-center"><Icon className="mx-auto h-7 w-7 text-[#A7815E]" /><h2 className="mt-2 text-xs font-extrabold text-muted">{label}</h2><p className="mt-1 text-sm font-black text-[#1D1916]">{value}</p></article>)}
+                {[["مدة التنفيذ", service.durationAr], ["نوع الخدمة", service.levelAr], ["مخرجات الخدمة", service.outputsAr]].map(([label, value]) => <article key={label} className="rounded-lg border border-line bg-white/72 p-4 text-center"><Icon className="mx-auto h-7 w-7 text-[#A7815E]" /><h2 className="mt-2 text-xs font-extrabold text-muted">{label}</h2><p className="mt-1 text-sm font-black text-[#1D1916]">{value}</p></article>)}
               </div>
               <div className="mt-5 flex flex-wrap gap-3"><Link href="/request-study" className="inline-flex h-12 items-center gap-2 rounded-md bg-[#A7815E] px-7 text-sm font-extrabold text-white">طلب خدمة عقارية</Link><Link href="/contact" className="inline-flex h-12 items-center rounded-md border border-[#A7815E]/45 bg-white px-7 text-sm font-extrabold text-[#8F6B4C]">تواصل معنا</Link></div>
             </div>
