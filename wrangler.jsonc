@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "account_id": "e72b54b870fc24b6ea90b63ce1b82469",
+  "account_id": "8877102753428a2155e1dc1935e772cb",
   "name": "mahabah",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-06-29",
