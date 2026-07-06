@@ -11,7 +11,7 @@ const schema = z.object({
   fullName: z.string().optional(),
   mobile: z.string().optional(),
   email: z.string().optional(),
-  city: z.string().min(2),
+  city: z.string().optional(),
   assetType: z.string().min(2),
   area: z.preprocess(localizedNumber, z.number().positive()),
   deedNumber: z.string().min(1),
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
       }
       contact = anonymousContact.data;
     }
-    const submission = await createAssetSubmission({ ...result.data, ...contact, ownerUserId: actor?.userId ?? null });
+    const submission = await createAssetSubmission({ ...result.data, ...contact, city: result.data.city?.trim() || "غير محددة", ownerUserId: actor?.userId ?? null });
     if (!submission.persisted && submission.message === "asset_not_created") {
       return NextResponse.json({ ...submission, error: "تعذر إنشاء سجل الأصل العقاري" }, { status: 502 });
     }
