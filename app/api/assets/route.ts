@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getMahabahAuthContext } from "@/lib/supabase/auth";
-import { GUEST_VISIBLE_ASSET_STATUS, createAssetSubmission, getAssets, supabaseRuntimeState, uploadPublicSubmissionDocument } from "@/lib/supabase/mahabah";
+import { GUEST_VISIBLE_ASSET_STATUS, createAssetSubmission, getAssets, getSubmitAssetContact, supabaseRuntimeState, uploadPublicSubmissionDocument } from "@/lib/supabase/mahabah";
 import { localizedNumber } from "@/lib/validation/localized-number";
 import { routeErrorBody } from "@/lib/api/route-errors";
 
+// Contact fields are validated conditionally: required for anonymous visitors,
+// derived from the user profile for authenticated submissions.
 const schema = z.object({
-  fullName: z.string().min(2),
-  mobile: z.string().min(8),
-  email: z.string().email(),
+  fullName: z.string().optional(),
+  mobile: z.string().optional(),
+  email: z.string().optional(),
   city: z.string().min(2),
   district: z.string().optional(),
   assetType: z.string().min(2),
@@ -19,6 +21,12 @@ const schema = z.object({
   description: z.string().optional(),
   mapUrl: z.string().optional(),
   intent: z.string().optional(),
+});
+
+const anonymousContactSchema = z.object({
+  fullName: z.string().min(2),
+  mobile: z.string().min(8),
+  email: z.string().email(),
 });
 
 const allowedMimeTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
@@ -54,7 +62,22 @@ export async function POST(request: Request) {
 
   try {
     const actor = await getMahabahAuthContext(request);
-    const submission = await createAssetSubmission({ ...result.data, ownerUserId: actor?.userId ?? null });
+    let contact: { fullName: string; mobile: string; email: string };
+    if (actor) {
+      const profile = await getSubmitAssetContact(actor.userId, actor.email);
+      contact = {
+        fullName: profile.fullName || actor.email || "مستخدم مهابة",
+        mobile: profile.mobile,
+        email: profile.email || actor.email || "",
+      };
+    } else {
+      const anonymousContact = anonymousContactSchema.safeParse(result.data);
+      if (!anonymousContact.success) {
+        return NextResponse.json({ error: "الرجاء إدخال الاسم الكامل ورقم الجوال والبريد الإلكتروني", issues: anonymousContact.error.flatten() }, { status: 400 });
+      }
+      contact = anonymousContact.data;
+    }
+    const submission = await createAssetSubmission({ ...result.data, ...contact, ownerUserId: actor?.userId ?? null });
     if (!submission.persisted && submission.message === "asset_not_created") {
       return NextResponse.json({ ...submission, error: "تعذر إنشاء سجل الأصل العقاري" }, { status: 502 });
     }
