@@ -71,14 +71,12 @@ export default function AboutPage() {
     <>
       <section className="section-compact">
         <div className="container-page">
-          <div className="grid items-center gap-8 lg:grid-cols-[1.08fr_0.92fr]">
-            <div className="relative min-h-[440px] overflow-hidden">
-              <Image src="/images/hero-full-cover.png" alt="مبنى عقاري مؤسسي" fill priority className="object-cover object-left-bottom" sizes="55vw" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
-            </div>
-            <div className="text-right">
+          <div className="relative overflow-hidden rounded-lg">
+            <Image src="/images/hero-full-cover.png" alt="مبنى عقاري مؤسسي" fill priority className="object-cover" sizes="100vw" />
+            <div className="absolute inset-0 bg-gradient-to-l from-[#F6F4F1]/97 via-[#F6F4F1]/80 to-[#F6F4F1]/25" />
+            <div className="relative z-10 flex min-h-[440px] flex-col justify-center px-5 py-10 text-right md:px-10">
               <p className="mb-3 text-sm font-extrabold text-[#A7815E]">من مهابة</p>
-              <h1 className="font-display text-[clamp(2.1rem,4.2vw,4.35rem)] font-black leading-[1.34] text-[#1D1916]">
+              <h1 className="max-w-3xl font-display text-[clamp(2.1rem,4.2vw,4.35rem)] font-black leading-[1.34] text-[#1D1916]">
                 نحول الأصول العقارية إلى
                 <span className="block text-[#A7815E]">مساهمات عقارية منظمة</span>
                 وفق أعلى معايير الحوكمة والشفافية والامتثال.

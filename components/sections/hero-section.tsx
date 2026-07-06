@@ -33,11 +33,6 @@ const heroCopyGroup: Variants = {
   },
 };
 
-const heroArt: Variants = {
-  hidden: { opacity: 0, y: 14, scale: 0.98, filter: "blur(8px)" },
-  visible: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { duration: 0.86, ease: heroEase } },
-};
-
 const searchReveal: Variants = {
   hidden: { opacity: 0, y: 18, scale: 0.985, filter: "blur(8px)" },
   visible: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { delay: 0.26, duration: 0.72, ease: heroEase } },
@@ -63,23 +58,20 @@ export function HeroSection() {
 
   return (
     <section className="relative overflow-hidden py-6 sm:py-8">
-      <div className="mx-auto w-full max-w-none px-3 sm:px-5 lg:px-7">
-        <motion.div initial={initial} animate="visible" variants={heroGroup} className="landing-hero-grid grid min-h-[360px] items-center gap-7 py-2 md:min-h-[430px] xl:min-h-[500px]">
-          <motion.div variants={heroArt} className="landing-hero-art relative overflow-visible" style={{ minHeight: 380 }}>
-            <SoftFloat className="absolute inset-0">
-              <Image
-                src="/images/landing-hero-architecture.png"
-                alt="رسم معماري لأصل عقاري قابل للتطوير"
-                fill
-                priority
-                className="object-cover object-top"
-                sizes="(max-width: 1024px) 100vw, 58vw"
-              />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
-              <div className="pointer-events-none absolute inset-y-0 end-0 hidden w-24 bg-gradient-to-l from-[#F6F4F1] to-transparent md:block" />
-            </SoftFloat>
-          </motion.div>
-
+      <SoftFloat className="absolute inset-0">
+        <Image
+          src="/images/landing-hero-architecture.png"
+          alt="رسم معماري لأصل عقاري قابل للتطوير"
+          fill
+          priority
+          className="object-cover object-top"
+          sizes="100vw"
+        />
+      </SoftFloat>
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#F6F4F1]/97 via-[#F6F4F1]/78 to-[#F6F4F1]/30" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
+      <div className="relative z-10 mx-auto w-full max-w-none px-3 sm:px-5 lg:px-7">
+        <motion.div initial={initial} animate="visible" variants={heroGroup} className="flex min-h-[360px] items-center py-2 md:min-h-[430px] xl:min-h-[500px]">
           <motion.div variants={heroCopyGroup} className="landing-hero-copy pb-5 text-right">
             <motion.h1 variants={fadeUp} className="landing-hero-title font-display text-4xl font-black leading-[1.18] text-[#1D1916]">
               نحول الأصول العقارية إلى

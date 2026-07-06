@@ -152,14 +152,12 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
     <>
       <section className="section-compact">
         <div className="container-page">
-          <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-            <div className="relative min-h-[390px] overflow-hidden">
-              <Image src="/images/hero-full-cover.png" alt="مبنى عقاري حديث" fill priority className="object-cover object-left-bottom" sizes="52vw" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
-            </div>
-            <div className="text-right">
+          <div className="relative overflow-hidden rounded-lg">
+            <Image src="/images/hero-full-cover.png" alt="مبنى عقاري حديث" fill priority className="object-cover" sizes="100vw" />
+            <div className="absolute inset-0 bg-gradient-to-l from-[#F6F4F1]/97 via-[#F6F4F1]/80 to-[#F6F4F1]/25" />
+            <div className="relative z-10 flex min-h-[390px] flex-col justify-center px-5 py-10 text-right md:px-10">
               <p className="mb-3 text-sm font-extrabold text-[#A7815E]">الأصول العقارية</p>
-              <h1 className="font-display text-[clamp(2.1rem,4.1vw,4.2rem)] font-black leading-[1.35] text-[#1D1916]">
+              <h1 className="max-w-3xl font-display text-[clamp(2.1rem,4.1vw,4.2rem)] font-black leading-[1.35] text-[#1D1916]">
                 استعرض الأصول العقارية الجاهزة للدراسة والتطوير والتحويل إلى مشاريع استثمارية ومساهمات عقارية منظمة.
               </h1>
               <p className="mt-5 max-w-xl text-base font-bold leading-9 text-muted">اكتشف مجموعة متنوعة من الأصول العقارية في مختلف مدن المملكة وتعرف على الفرص المتاحة وإمكانات التطوير والاستثمار.</p>

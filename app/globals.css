@@ -148,7 +148,9 @@ button, input, select, textarea, svg text { font: inherit; }
   backdrop-filter: blur(8px);
 }
 .gold-divider {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
   align-items: center;
   gap: 12px;
   color: #A7815E;
