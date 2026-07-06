@@ -75,11 +75,11 @@ function Field({ label, name, placeholder, type = "text", required = true }: { l
   );
 }
 
-function SelectField({ label, name, options }: { label: string; name: string; options: string[] }) {
+function SelectField({ label, name, options, required = true }: { label: string; name: string; options: string[]; required?: boolean }) {
   return (
     <label className="grid gap-2 text-sm font-extrabold text-[#1D1916]">
       {label}
-      <select required name={name} defaultValue="" className="h-12 rounded-md border border-line bg-white px-4 text-sm font-bold outline-none transition focus:border-[#A7815E]">
+      <select required={required} name={name} defaultValue="" className="h-12 rounded-md border border-line bg-white px-4 text-sm font-bold outline-none transition focus:border-[#A7815E]">
         <option value="" disabled>اختر</option>
         {options.map((option) => <option key={option} value={option}>{option}</option>)}
       </select>
@@ -212,8 +212,8 @@ function SubmitAssetForm({
               <MapPin className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 fill-[#A7815E] text-[#A7815E]" />
             </div>
             <div className="grid gap-4">
-              <SelectField label="المدينة *" name="city" options={cities} />
-              <Field label="الحي *" name="district" placeholder="اختر الحي" />
+              <SelectField label="المدينة" name="city" options={cities} required={false} />
+              <Field label="الحي" name="district" placeholder="اختر الحي" required={false} />
               <Field label="رابط الموقع (اختياري)" name="mapUrl" placeholder="https://maps.google.com" required={false} />
             </div>
           </div>
