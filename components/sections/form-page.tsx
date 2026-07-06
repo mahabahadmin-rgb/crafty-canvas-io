@@ -443,15 +443,13 @@ export function FormPage({ mode, currentUser }: { mode: Mode; currentUser?: Form
     <>
       <section className="section-compact">
         <div className="container-page">
-          <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-            <div className="relative min-h-[390px] overflow-hidden">
-              <Image src="/images/hero-full-cover.png" alt="" fill priority className="object-cover object-left-bottom" sizes="52vw" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
-            </div>
-            <div className="text-right">
+          <div className="relative overflow-hidden rounded-lg">
+            <Image src="/images/hero-full-cover.png" alt="" fill priority className="object-cover" sizes="100vw" />
+            <div className="absolute inset-0 bg-gradient-to-l from-[#F6F4F1]/97 via-[#F6F4F1]/80 to-[#F6F4F1]/25" />
+            <div className="relative z-10 flex min-h-[390px] flex-col justify-center px-5 py-10 text-right md:px-10">
               <nav className="mb-4 text-xs font-bold text-muted"><Link href="/">الرئيسية</Link><span className="mx-2 text-[#A7815E]">›</span>{isSubmit ? "إضافة أصل عقاري" : "طلب خدمة عقارية"}</nav>
               <h1 className="font-display text-[clamp(2.2rem,4.2vw,4.25rem)] font-black leading-[1.35] text-[#1D1916]">{isSubmit ? "إضافة أصل عقاري" : "طلب خدمة عقارية"}</h1>
-              <p className="mt-4 font-display text-2xl font-extrabold leading-10 text-[#A7815E]">
+              <p className="mt-4 max-w-2xl font-display text-2xl font-extrabold leading-10 text-[#A7815E]">
                 {isSubmit ? "ابدأ رحلة تطوير أصلك العقاري وتحويله إلى فرصة استثمارية أو مساهمة عقارية منظمة." : "اختر الخدمة العقارية المناسبة واحصل على دعم متخصص من مزودي خدمات معتمدين."}
               </p>
               <p className="mt-3 max-w-xl text-sm font-bold leading-8 text-muted">

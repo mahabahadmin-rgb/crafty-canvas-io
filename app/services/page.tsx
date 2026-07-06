@@ -63,14 +63,12 @@ export default async function ServicesPage({ searchParams }: { searchParams?: Pr
     <>
       <section className="section-compact">
         <div className="container-page">
-          <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-            <div className="relative min-h-[390px] overflow-hidden">
-              <Image src="/images/hero-full-cover.png" alt="" fill priority className="object-cover object-left-bottom" sizes="52vw" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
-            </div>
-            <div className="text-right">
+          <div className="relative overflow-hidden rounded-lg">
+            <Image src="/images/hero-full-cover.png" alt="" fill priority className="object-cover" sizes="100vw" />
+            <div className="absolute inset-0 bg-gradient-to-l from-[#F6F4F1]/97 via-[#F6F4F1]/80 to-[#F6F4F1]/25" />
+            <div className="relative z-10 flex min-h-[390px] flex-col justify-center px-5 py-10 text-right md:px-10">
               <h1 className="font-display text-[clamp(2.4rem,4.2vw,4.4rem)] font-black leading-[1.35] text-[#1D1916]">الخدمات العقارية</h1>
-              <p className="mt-4 font-display text-2xl font-extrabold leading-10 text-[#A7815E]">خدمات عقارية متخصصة لدعم الأصول والمشاريع والمساهمات العقارية</p>
+              <p className="mt-4 max-w-2xl font-display text-2xl font-extrabold leading-10 text-[#A7815E]">خدمات عقارية متخصصة لدعم الأصول والمشاريع والمساهمات العقارية</p>
               <p className="mt-4 max-w-xl text-sm font-bold leading-8 text-muted">نوفر منظومة متكاملة من الخدمات العقارية والقانونية والهندسية والاستشارية من خلال نخبة من المتخصصين والشركاء.</p>
             </div>
           </div>
