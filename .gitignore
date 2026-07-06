@@ -21,6 +21,15 @@ dist-ssr
 .dev.vars
 .open-next
 
+# Next.js
+.next/
+
+# Caches / build info / scratch output
+.npm-cache/
+.codex-venv/
+tsconfig.tsbuildinfo
+tmp/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
