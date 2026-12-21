@@ -4,8 +4,9 @@ import { articles as staticArticles, knowledgeResources as staticKnowledgeResour
 import { contributions as staticContributions } from "@/lib/data/contributions";
 import { realEstateServices as staticServices } from "@/lib/data/services";
 import type { ServiceItem } from "@/lib/data/services";
-import { getSupabaseAdmin, getSupabasePublic, getSupabaseStatus } from "@/lib/supabase/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { getSupabaseAdmin, getSupabaseStatus } from "@/lib/supabase/server";
+import { subscriptionPlanPrice } from "@/lib/subscription-plans";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export const DEMO_INDIVIDUAL_USER_ID = "11111111-1111-4111-8111-111111111111";
 export const DEMO_BUSINESS_USER_ID = "22222222-2222-4222-8222-222222222222";
@@ -13,6 +14,17 @@ export const DEMO_BUSINESS_ORG_ID = "44444444-4444-4444-8444-444444444444";
 export const DEMO_ADMIN_USER_ID = "33333333-3333-4333-8333-333333333333";
 const DEMO_CONVERSATION_ID = "d1000000-0000-4000-8000-000000000001";
 const DEMO_BUSINESS_CONVERSATION_ID = "d1000000-0000-4000-8000-000000000002";
+
+/**
+ * Resolves the acting user/organization id. The DEMO_* ids are only a fallback
+ * for the offline static mode; once Supabase is configured, a missing actor is
+ * an authentication error and must never act as a demo account.
+ */
+export function liveActorId(actorId: string | null | undefined, demoId: string): string {
+  if (actorId) return actorId;
+  if (getSupabaseAdmin()) throw new Error("auth_required");
+  return demoId;
+}
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
@@ -1481,6 +1493,7 @@ export async function getAssets() {
   const { data, error } = await supabase
     .from("real_estate_assets")
     .select("id, slug, title_ar, city_ar, district_ar, asset_type_ar, usage_type_ar, area_sqm, estimated_value_sar, price_per_sqm, street_width_m, frontage_count, status, deed_number, listing_date, image_url, gallery, excerpt_ar")
+    .eq("status", "approved")
     .order("listing_date", { ascending: false });
 
   if (error || !data) return { data: [] as Asset[], source: "supabase" as const, error: error?.message };
@@ -1495,6 +1508,7 @@ export async function getAssetBySlug(slug: string) {
     .from("real_estate_assets")
     .select("id, slug, title_ar, city_ar, district_ar, asset_type_ar, usage_type_ar, area_sqm, estimated_value_sar, price_per_sqm, street_width_m, frontage_count, status, deed_number, listing_date, image_url, gallery, excerpt_ar")
     .eq("slug", slug)
+    .eq("status", "approved")
     .maybeSingle();
 
   if (error) return { data: null as Asset | null, source: "supabase" as const, error: error.message };
@@ -1508,6 +1522,7 @@ export async function getContributions() {
   const { data, error } = await supabase
     .from("real_estate_contributions")
     .select("id, slug, title_ar, city_ar, stage_ar, capital_sar, investors_count, duration_months, funded_percent, expected_return_percent, remaining_days, image_url, timeline, excerpt_ar")
+    .eq("status", "approved")
     .order("created_at", { ascending: false });
 
   if (error || !data) return { data: [] as Contribution[], source: "supabase" as const, error: error?.message };
@@ -1522,6 +1537,7 @@ export async function getContributionBySlug(slug: string) {
     .from("real_estate_contributions")
     .select("id, slug, title_ar, city_ar, stage_ar, capital_sar, investors_count, duration_months, funded_percent, expected_return_percent, remaining_days, image_url, timeline, excerpt_ar")
     .eq("slug", slug)
+    .eq("status", "approved")
     .maybeSingle();
 
   if (error) return { data: null as Contribution | null, source: "supabase" as const, error: error.message };
@@ -1603,7 +1619,7 @@ export async function toggleDashboardInterest(input: {
   const interested = input.interested ?? true;
   if (!supabase) return { ok: true, persisted: false, interested, message: "supabase_not_configured" };
 
-  const userId = input.actor?.userId || DEMO_INDIVIDUAL_USER_ID;
+  const userId = liveActorId(input.actor?.userId, DEMO_INDIVIDUAL_USER_ID);
   const entity = input.entityType === "asset"
     ? await resolveAsset(input)
     : await resolveContribution(input);
@@ -1788,11 +1804,18 @@ async function dashboardActorEmail(supabase: SupabaseClient, actor: DashboardAct
 }
 
 async function verifyDashboardCurrentPassword(email: string, password: string) {
-  const publicClient = getSupabasePublic();
-  if (!publicClient) return "supabase_public_not_configured" as const;
-  const { error } = await publicClient.auth.signInWithPassword({ email, password });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return "supabase_public_not_configured" as const;
+  // A dedicated client per check: never share auth state between requests.
+  const verifier = createClient(url, anonKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+  const { error } = await verifier.auth.signInWithPassword({ email, password });
   if (error) return "password_current_invalid" as const;
-  await publicClient.auth.signOut().catch(() => undefined);
+  // Revoke only the throwaway session created for this check, not the user's
+  // other sessions (the default "global" scope would log them out everywhere).
+  await verifier.auth.signOut({ scope: "local" }).catch(() => undefined);
   return "verified" as const;
 }
 
@@ -1931,7 +1954,7 @@ export async function getDashboardIndividualProfile(actor?: DashboardActorContex
   const fallback = staticIndividualProfile();
   if (!supabase) return { data: fallback, source: "static" };
 
-  const userId = actor?.userId ?? DEMO_INDIVIDUAL_USER_ID;
+  const userId = liveActorId(actor?.userId, DEMO_INDIVIDUAL_USER_ID);
   const { data, error } = await supabase
     .from("profiles")
     .select("id, full_name, email, phone, city_ar, avatar_url, verification_status, profile_completion, metadata, created_at, updated_at")
@@ -2043,7 +2066,7 @@ export async function getDashboardBusinessProfile(actor?: DashboardActorContext 
   const fallback = staticBusinessProfile();
   if (!supabase) return { data: fallback, source: "static" };
 
-  const organizationId = actor?.organizationId ?? DEMO_BUSINESS_ORG_ID;
+  const organizationId = liveActorId(actor?.organizationId, DEMO_BUSINESS_ORG_ID);
   const { data, error } = await supabase
     .from("organizations")
     .select("id, name_ar, commercial_registration, activity_type_ar, city_ar, email, phone, website, logo_url, status, verification_status, profile_completion, metadata, created_at, updated_at")
@@ -2188,12 +2211,12 @@ function reviewEntityActionUrl(entityType: ReviewEntityType, entity: ResolvedEnt
 }
 
 function dashboardScopedOwner(scope: DashboardEntityRequestScope, actor?: DashboardActorContext | null) {
-  const actorUserId = actor?.userId ?? (scope === "business" ? DEMO_BUSINESS_USER_ID : DEMO_INDIVIDUAL_USER_ID);
+  const actorUserId = liveActorId(actor?.userId, scope === "business" ? DEMO_BUSINESS_USER_ID : DEMO_INDIVIDUAL_USER_ID);
   if (scope === "business") {
     return {
       ownerUserId: null,
       requesterUserId: null,
-      organizationId: actor?.organizationId ?? DEMO_BUSINESS_ORG_ID,
+      organizationId: liveActorId(actor?.organizationId, DEMO_BUSINESS_ORG_ID),
       actorUserId,
     };
   }
@@ -2208,8 +2231,8 @@ function dashboardScopedOwner(scope: DashboardEntityRequestScope, actor?: Dashbo
 
 function dashboardDocumentOwner(scope: DashboardDocumentScope, actor?: DashboardActorContext | null) {
   if (scope === "business") {
-    const organizationId = actor?.organizationId ?? DEMO_BUSINESS_ORG_ID;
-    const uploadedBy = actor?.userId ?? DEMO_BUSINESS_USER_ID;
+    const organizationId = liveActorId(actor?.organizationId, DEMO_BUSINESS_ORG_ID);
+    const uploadedBy = liveActorId(actor?.userId, DEMO_BUSINESS_USER_ID);
     return {
       ownerUserId: null,
       organizationId,
@@ -2219,7 +2242,7 @@ function dashboardDocumentOwner(scope: DashboardDocumentScope, actor?: Dashboard
   }
 
   if (scope === "admin") {
-    const userId = actor?.userId ?? DEMO_ADMIN_USER_ID;
+    const userId = liveActorId(actor?.userId, DEMO_ADMIN_USER_ID);
     return {
       ownerUserId: userId,
       organizationId: null,
@@ -2228,7 +2251,7 @@ function dashboardDocumentOwner(scope: DashboardDocumentScope, actor?: Dashboard
     };
   }
 
-  const userId = actor?.userId ?? DEMO_INDIVIDUAL_USER_ID;
+  const userId = liveActorId(actor?.userId, DEMO_INDIVIDUAL_USER_ID);
   return {
     ownerUserId: userId,
     organizationId: null,
@@ -2560,6 +2583,34 @@ export async function uploadPublicSubmissionDocument(input: {
   return { ok: true, persisted: true, id: documentId, bucket, storagePath, fileName };
 }
 
+export async function getDashboardDocumentSignedUrl(input: {
+  documentId: string;
+  actor: DashboardActorContext;
+}): Promise<{ status: "ok"; url: string } | { status: "not_found" | "forbidden" | "unavailable" }> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return { status: "unavailable" };
+
+  const { data, error } = await supabase
+    .from("documents")
+    .select("id, bucket, storage_path, file_name, owner_user_id, organization_id, uploaded_by")
+    .eq("id", input.documentId)
+    .maybeSingle();
+  if (error) return { status: "unavailable" };
+  if (!data) return { status: "not_found" };
+
+  const actor = input.actor;
+  const isAdmin = actor.role === "admin";
+  const ownsDocument = Boolean(actor.userId) && (data.owner_user_id === actor.userId || data.uploaded_by === actor.userId);
+  const ownsOrganization = Boolean(actor.organizationId) && data.organization_id === actor.organizationId;
+  if (!isAdmin && !ownsDocument && !ownsOrganization) return { status: "forbidden" };
+
+  const { data: signed, error: signError } = await supabase.storage
+    .from(String(data.bucket || "mahabah-documents"))
+    .createSignedUrl(String(data.storage_path), 120);
+  if (signError || !signed?.signedUrl) return { status: "unavailable" };
+  return { status: "ok", url: signed.signedUrl };
+}
+
 export async function listDashboardDocumentsForEntity(input: {
   scope: DashboardDocumentScope;
   entityId?: string;
@@ -2575,7 +2626,6 @@ export async function listDashboardDocumentsForEntity(input: {
     return { data: [], source: "supabase" };
   }
 
-  const owner = dashboardDocumentOwner(input.scope, input.actor);
   let query = supabase
     .from("documents")
     .select("id, entity_type, entity_id, entity_ref, file_name, mime_type, size_bytes, created_at")
@@ -2586,10 +2636,11 @@ export async function listDashboardDocumentsForEntity(input: {
   if (input.entityId && isUuid(input.entityId)) query = query.eq("entity_id", input.entityId);
   else if (input.entityRef) query = query.eq("entity_ref", input.entityRef);
 
+  // Admins see every document for the entity; other scopes only their own.
   if (input.scope === "business") {
-    query = query.eq("organization_id", owner.organizationId);
+    query = query.eq("organization_id", dashboardDocumentOwner(input.scope, input.actor).organizationId);
   } else if (input.scope === "individual") {
-    query = query.eq("owner_user_id", owner.ownerUserId);
+    query = query.eq("owner_user_id", dashboardDocumentOwner(input.scope, input.actor).ownerUserId);
   }
 
   const { data, error } = await query;
@@ -2649,6 +2700,35 @@ function normalizeDashboardPaymentMethod(value: string) {
   return "mada";
 }
 
+// Server-side fee schedule. Client-submitted amounts are never trusted for
+// billing: service prices come from services_catalog, platform fees from here.
+const CONTRIBUTION_LISTING_FEE_SAR = 5000;
+const VERIFICATION_FEE_SAR = { business: 500, individual: 0 } as const;
+export const ONLINE_PAYMENT_DISABLED_MESSAGE = "الدفع الإلكتروني غير متاح حالياً، سيتم تفعيل بوابة الدفع قريباً";
+
+async function resolveServiceCatalogPrice(supabase: SupabaseClient, candidates: string[]): Promise<number | null> {
+  const keys = Array.from(new Set(candidates.map((value) => value.trim()).filter((value) => value.length > 0)));
+  if (keys.length === 0) return null;
+  const { data, error } = await supabase
+    .from("services_catalog")
+    .select("slug, title_ar, price_sar")
+    .eq("active", true);
+  if (error || !data) return null;
+  const match = (data as { slug: string; title_ar: string; price_sar: number | string | null }[])
+    .find((row) => keys.includes(row.slug) || keys.includes(row.title_ar));
+  const price = match ? Number(match.price_sar) : NaN;
+  return Number.isFinite(price) && price > 0 ? price : null;
+}
+
+function invoiceDueDate(days = 7) {
+  const due = new Date();
+  due.setDate(due.getDate() + days);
+  return due.toISOString().slice(0, 10);
+}
+
+// Issues a DUE invoice for a submitted request. No payment is recorded here:
+// online payment is disabled until a real payment gateway is integrated, and
+// only an administrator can mark an invoice as paid.
 async function createDashboardRequestFinancialRecords(
   supabase: SupabaseClient,
   input: {
@@ -2665,9 +2745,8 @@ async function createDashboardRequestFinancialRecords(
 ) {
   if (!input.entityId || input.amount <= 0) return;
 
-  const paidAt = new Date().toISOString();
-  const requestPaymentRef = `${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-  const invoiceNumber = `INV-REQ-${requestPaymentRef}`;
+  const requestRef = `${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  const invoiceNumber = `INV-REQ-${requestRef}`;
   const { data: invoice, error: invoiceError } = await supabase
     .from("invoices")
     .insert({
@@ -2676,15 +2755,16 @@ async function createDashboardRequestFinancialRecords(
       organization_id: input.owner.organizationId,
       title_ar: `رسوم ${input.label}: ${input.title}`,
       amount_sar: input.amount,
-      status: "paid",
-      due_date: paidAt.slice(0, 10),
-      paid_at: paidAt,
+      status: "due",
+      due_date: invoiceDueDate(),
+      paid_at: null,
       metadata: {
         source: "dashboard_request_submission",
         scope: input.scope,
         kind: input.kind,
         entityId: input.entityId,
         reference: input.reference,
+        preferredPaymentMethod: normalizeDashboardPaymentMethod(input.paymentMethod),
       },
     })
     .select("id, invoice_number")
@@ -2693,45 +2773,16 @@ async function createDashboardRequestFinancialRecords(
   const invoiceId = invoice?.id as string | undefined;
   if (!invoiceId) throw new Error("invoice_not_created");
 
-  const paymentReference = `PAY-REQ-${requestPaymentRef}`;
-  const method = normalizeDashboardPaymentMethod(input.paymentMethod);
-  const { data: payment, error: paymentError } = await supabase
-    .from("payments")
-    .insert({
-      invoice_id: invoiceId,
-      user_id: input.owner.requesterUserId,
-      organization_id: input.owner.organizationId,
-      amount_sar: input.amount,
-      method,
-      status: "succeeded",
-      provider_reference: paymentReference,
-      paid_at: paidAt,
-      metadata: {
-        source: "dashboard_request_submission",
-        scope: input.scope,
-        kind: input.kind,
-        entityId: input.entityId,
-        reference: input.reference,
-      },
-    })
-    .select("id")
-    .single();
-  if (paymentError) throw new Error(paymentError.message);
-  const paymentId = payment?.id as string | undefined;
-  if (!paymentId) throw new Error("payment_not_created");
-
   await insertRequiredAuditLog(supabase, {
     actor_user_id: input.owner.actorUserId,
     organization_id: input.owner.organizationId,
-    action: "dashboard_request_payment_succeeded",
-    entity_type: "payment",
-    entity_id: paymentId,
+    action: "dashboard_request_invoice_created",
+    entity_type: "invoice",
+    entity_id: invoiceId,
     metadata: {
       invoiceId,
       invoiceNumber: invoice?.invoice_number,
-      paymentReference,
       amount: input.amount,
-      method,
       requestEntityId: input.entityId,
       requestKind: input.kind,
       reference: input.reference,
@@ -2741,14 +2792,12 @@ async function createDashboardRequestFinancialRecords(
   await insertRequiredNotification(supabase, {
     user_id: input.owner.requesterUserId,
     organization_id: input.owner.organizationId,
-    title_ar: "تم تسجيل السداد",
-    body_ar: `تم سداد رسوم ${input.label} وربطها بالطلب ${input.title}.`,
+    title_ar: "تم إصدار فاتورة",
+    body_ar: `تم إصدار فاتورة رسوم ${input.label} للطلب ${input.title}.`,
     category: "financial",
     action_url: input.scope === "business" ? "/dashboard/business/invoices" : "/dashboard/individual/invoices",
     metadata: {
       invoiceId,
-      paymentId,
-      paymentReference,
       requestEntityId: input.entityId,
       requestKind: input.kind,
       reference: input.reference,
@@ -2756,6 +2805,7 @@ async function createDashboardRequestFinancialRecords(
   });
 }
 
+// Issues a DUE invoice for a verification badge request (no payment recorded).
 async function createDashboardVerificationFinancialRecords(
   supabase: SupabaseClient,
   input: {
@@ -2770,11 +2820,7 @@ async function createDashboardVerificationFinancialRecords(
 ) {
   if (!input.requestId || input.amount <= 0) return;
 
-  const now = new Date();
-  const dueDate = new Date(now);
-  dueDate.setDate(dueDate.getDate() + 7);
   const ref = `${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-  const paid = Boolean(input.paymentMethod);
   const invoiceNumber = `INV-VRF-${ref}`;
   const { data: invoice, error: invoiceError } = await supabase
     .from("invoices")
@@ -2784,14 +2830,15 @@ async function createDashboardVerificationFinancialRecords(
       organization_id: input.owner.organizationId,
       title_ar: `رسوم شارة التوثيق: ${input.displayName}`,
       amount_sar: input.amount,
-      status: paid ? "paid" : "due",
-      due_date: dueDate.toISOString().slice(0, 10),
-      paid_at: paid ? now.toISOString() : null,
+      status: "due",
+      due_date: invoiceDueDate(),
+      paid_at: null,
       metadata: {
         source: "verification_request_submission",
         scope: input.scope,
         requestId: input.requestId,
         reference: input.reference,
+        preferredPaymentMethod: input.paymentMethod ? normalizeDashboardPaymentMethod(input.paymentMethod) : null,
       },
     })
     .select("id, invoice_number")
@@ -2800,50 +2847,16 @@ async function createDashboardVerificationFinancialRecords(
   const invoiceId = invoice?.id as string | undefined;
   if (!invoiceId) throw new Error("invoice_not_created");
 
-  let paymentId: string | null = null;
-  let paymentReference: string | null = null;
-  const method = input.paymentMethod ? normalizeDashboardPaymentMethod(input.paymentMethod) : null;
-
-  if (paid && method) {
-    paymentReference = `PAY-VRF-${ref}`;
-    const { data: payment, error: paymentError } = await supabase
-      .from("payments")
-      .insert({
-        invoice_id: invoiceId,
-        user_id: input.owner.requesterUserId,
-        organization_id: input.owner.organizationId,
-        amount_sar: input.amount,
-        method,
-        status: "succeeded",
-        provider_reference: paymentReference,
-        paid_at: now.toISOString(),
-        metadata: {
-          source: "verification_request_submission",
-          scope: input.scope,
-          requestId: input.requestId,
-          reference: input.reference,
-        },
-      })
-      .select("id")
-      .single();
-    if (paymentError) throw new Error(paymentError.message);
-    paymentId = (payment?.id as string | undefined) ?? null;
-    if (!paymentId) throw new Error("payment_not_created");
-  }
-
   await insertRequiredAuditLog(supabase, {
     actor_user_id: input.owner.actorUserId,
     organization_id: input.owner.organizationId,
-    action: paid ? "verification_fee_payment_succeeded" : "verification_fee_invoice_created",
-    entity_type: paid ? "payment" : "invoice",
-    entity_id: paid ? paymentId : invoiceId,
+    action: "verification_fee_invoice_created",
+    entity_type: "invoice",
+    entity_id: invoiceId,
     metadata: {
       invoiceId,
       invoiceNumber: invoice?.invoice_number,
-      paymentId,
-      paymentReference,
       amount: input.amount,
-      method,
       scope: input.scope,
       requestId: input.requestId,
       reference: input.reference,
@@ -2853,16 +2866,12 @@ async function createDashboardVerificationFinancialRecords(
   await insertRequiredNotification(supabase, {
     user_id: input.owner.requesterUserId,
     organization_id: input.owner.organizationId,
-    title_ar: paid ? "تم سداد رسوم شارة التوثيق" : "تم إصدار فاتورة شارة التوثيق",
-    body_ar: paid
-      ? `تم سداد رسوم شارة التوثيق لطلب ${input.displayName}.`
-      : `تم إصدار فاتورة رسوم شارة التوثيق لطلب ${input.displayName}.`,
+    title_ar: "تم إصدار فاتورة شارة التوثيق",
+    body_ar: `تم إصدار فاتورة رسوم شارة التوثيق لطلب ${input.displayName}.`,
     category: "financial",
     action_url: input.scope === "business" ? "/dashboard/business/invoices" : "/dashboard/individual/invoices",
     metadata: {
       invoiceId,
-      paymentId,
-      paymentReference,
       requestId: input.requestId,
       reference: input.reference,
     },
@@ -2953,6 +2962,7 @@ export async function createDashboardEntityRequest(input: {
   const assetType = compactText(input.assetType, payloadText(payload, "assetType", "أصل عقاري"));
   const formReference = payloadText(payload, "formReference", "");
   let entityId: string | undefined;
+  let serviceCatalogPrice: number | null = null;
 
   if (input.kind === "contribution" && !organizationId) {
     return { ok: true, persisted: false, reference, kind: input.kind, status: mode, message: "business_account_required" };
@@ -3023,6 +3033,11 @@ export async function createDashboardEntityRequest(input: {
   }
 
   if (input.kind === "service_request") {
+    serviceCatalogPrice = await resolveServiceCatalogPrice(supabase, [
+      payloadText(payload, "selectedService", ""),
+      payloadText(payload, "serviceType", ""),
+      title,
+    ]);
     const { data, error } = await supabase
       .from("service_requests")
       .insert({
@@ -3036,7 +3051,7 @@ export async function createDashboardEntityRequest(input: {
         area_sqm: positiveNumber(input.areaSqm, payloadNumber(payload, "areaSqm", 250)),
         status: serviceStatus,
         priority: payloadText(payload, "priority", "normal"),
-        amount_sar: positiveNumber(input.amount, payloadNumber(payload, "amountSar", 0)),
+        amount_sar: serviceCatalogPrice ?? positiveNumber(input.amount, payloadNumber(payload, "amountSar", 0)),
         metadata: {
           reference,
           source: "dashboard",
@@ -3073,8 +3088,8 @@ export async function createDashboardEntityRequest(input: {
 
   if (mode === "submitted" && (input.kind === "service_request" || input.kind === "contribution")) {
     const payableAmount = input.kind === "service_request"
-      ? positiveNumber(input.amount, payloadNumeric(payload, "amountSar", 0))
-      : payloadNumeric(payload, "feeAmount", 0);
+      ? serviceCatalogPrice ?? positiveNumber(input.amount, payloadNumeric(payload, "amountSar", 0))
+      : payloadNumeric(payload, "feeAmount", 0) > 0 ? CONTRIBUTION_LISTING_FEE_SAR : 0;
     if (payableAmount > 0) {
       await createDashboardRequestFinancialRecords(supabase, {
         scope: input.scope,
@@ -3195,7 +3210,7 @@ export async function createDashboardVerificationRequest(input: {
     organizationId,
   });
 
-  const verificationFee = payloadNumeric(payload, "feeAmount", isBusiness ? 500 : 0);
+  const verificationFee = isBusiness ? VERIFICATION_FEE_SAR.business : VERIFICATION_FEE_SAR.individual;
   if (mode === "submitted" && verificationFee > 0) {
     await createDashboardVerificationFinancialRecords(supabase, {
       scope: input.scope,
@@ -3474,7 +3489,7 @@ export async function reviewDashboardEntity(input: {
 
   const entity = await resolveReviewEntity(input.entityType, input);
   if (!entity) return { ok: true, persisted: false, status: input.decision, message: "entity_not_found" };
-  const adminUserId = input.actor?.userId ?? DEMO_ADMIN_USER_ID;
+  const adminUserId = liveActorId(input.actor?.userId, DEMO_ADMIN_USER_ID);
   const reviewedAt = new Date().toISOString();
   const reviewEntry = {
     decision: input.decision,
@@ -3790,9 +3805,20 @@ export async function listDashboardAssetsForScope(scope: DashboardDataScope, var
   if (result.source === "static") return result;
 
   const owner = dashboardScopedOwner(scope, actor);
-  let rows = result.data;
+  const ownsRow = (row: DashboardAdminAssetRow) => scope === "business"
+    ? Boolean(owner.organizationId) && row.organizationId === owner.organizationId
+    : Boolean(owner.ownerUserId) && row.ownerUserId === owner.ownerUserId;
+  // Non-admin scopes only ever see approved listings plus their own submissions,
+  // and never the private identity of another owner.
+  let rows = result.data
+    .filter((row) => row.rawStatus === "approved" || ownsRow(row))
+    .map((row) => ownsRow(row) ? row : {
+      ...row,
+      owner: row.organizationId ? row.owner : "مالك فردي",
+      ownerUserId: null,
+    });
   if (variant === "owned") {
-    rows = rows.filter((row) => scope === "business" ? row.organizationId === owner.organizationId : row.ownerUserId === owner.ownerUserId);
+    rows = rows.filter(ownsRow);
   }
 
   if (variant === "interested") {
@@ -3808,9 +3834,16 @@ export async function listDashboardContributionsForScope(scope: DashboardDataSco
   if (result.source === "static") return result;
 
   const owner = dashboardScopedOwner(scope, actor);
-  let rows = result.data;
+  const ownsRow = (row: DashboardAdminContributionRow) => scope === "business"
+    && Boolean(owner.organizationId)
+    && row.organizationId === owner.organizationId;
+  // Non-admin scopes only ever see approved contributions plus their own
+  // organization's submissions; public-submission contact names stay private.
+  let rows = result.data
+    .filter((row) => row.rawStatus === "approved" || ownsRow(row))
+    .map((row) => ownsRow(row) || row.organizationId ? row : { ...row, sponsor: "طلب عام من الموقع" });
   if (variant === "owned") {
-    rows = scope === "business" ? rows.filter((row) => row.organizationId === owner.organizationId) : [];
+    rows = rows.filter(ownsRow);
   }
 
   if (variant === "interested") {
@@ -3945,6 +3978,26 @@ export async function listDashboardAdminAuditLogs(kind?: DashboardAdminAuditKind
   return { data: filteredRows, source: "supabase" };
 }
 
+/** Audit entries performed by the signed-in user only (never platform-wide). */
+export async function listDashboardOwnAuditLogs(actor: DashboardActorContext | null | undefined, kind?: DashboardAdminAuditKind): Promise<{ data: DashboardAdminAuditLog[]; source: "supabase" | "static"; error?: string }> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return { data: filterAdminAuditLogs(staticAdminAuditLogs(), kind).slice(0, 5), source: "static" };
+  if (!actor?.userId) return { data: [], source: "supabase", error: "auth_required" };
+
+  const { data, error } = await supabase
+    .from("audit_logs")
+    .select("id, actor_user_id, organization_id, action, entity_type, entity_id, metadata, created_at")
+    .eq("actor_user_id", actor.userId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error || !data) return { data: [], source: "supabase", error: error?.message };
+
+  const rows = data as unknown as AdminAuditLogRow[];
+  const ownerLookup = await loadFinancialOwnerLookup(rows.map((row) => ({ user_id: row.actor_user_id, organization_id: row.organization_id })));
+  return { data: filterAdminAuditLogs(rows.map((row) => mapAdminAuditLog(row, ownerLookup)), kind), source: "supabase" };
+}
+
 export async function listDashboardAdminRoles(): Promise<{ data: DashboardAdminRole[]; source: "supabase" | "static"; error?: string }> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return { data: staticAdminRoles(), source: "static" };
@@ -4060,7 +4113,9 @@ function adminTempPassword() {
   return `Mahabah-${token.slice(0, 18)}!Aa1`;
 }
 
-function adminInviteRedirectTo() {
+// Invited admins and admin-triggered resets land on the code + new-password
+// form, since emails carry a one-time code rather than a magic link.
+function adminInviteRedirectTo(path = "/auth/reset?type=invite") {
   const baseUrl =
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.NEXT_PUBLIC_APP_URL ||
@@ -4069,7 +4124,7 @@ function adminInviteRedirectTo() {
     "";
   if (!baseUrl) return undefined;
   const normalizedBaseUrl = baseUrl.startsWith("http") ? baseUrl : `https://${baseUrl}`;
-  return `${normalizedBaseUrl.replace(/\/$/, "")}/auth/login`;
+  return `${normalizedBaseUrl.replace(/\/$/, "")}${path}`;
 }
 
 async function findAuthUserIdByEmail(supabase: SupabaseClient, email: string) {
@@ -4188,7 +4243,7 @@ export async function saveDashboardAdminManagementAction(input: {
   if (!supabase) return { ok: true, persisted: false, action: input.action, message: "supabase_not_configured" };
 
   const payload = cleanAdminManagementPayload(input.payload);
-  const adminUserId = input.actor?.userId ?? DEMO_ADMIN_USER_ID;
+  const adminUserId = liveActorId(input.actor?.userId, DEMO_ADMIN_USER_ID);
   let entityId: string | undefined;
   let entityType = "admin_management";
   let title = compactText(input.title, "تحديث إداري");
@@ -4242,19 +4297,54 @@ export async function saveDashboardAdminManagementAction(input: {
     const status = payloadText(payload, "status", "");
     const allowed: DashboardInvoiceStatus[] = ["draft", "due", "paid", "overdue", "cancelled"];
     if (!allowed.includes(status as DashboardInvoiceStatus)) return { ok: true, persisted: false, action: input.action, message: "invoice_status_invalid" };
-    let query = supabase
+    // Resolve the target row first, then update it by primary key
+    // (PostgREST rejects a limited UPDATE without an explicit order).
+    let lookup = supabase
       .from("invoices")
-      .update({
-        status,
-        paid_at: status === "paid" ? new Date().toISOString() : null,
-      })
-      .select("id, invoice_number, title_ar, user_id, organization_id")
+      .select("id")
+      .order("created_at", { ascending: false })
       .limit(1);
-    if (isUuid(input.entityId)) query = query.eq("id", input.entityId);
-    else if (input.slug) query = query.eq("invoice_number", input.slug);
+    if (isUuid(input.entityId)) lookup = lookup.eq("id", input.entityId);
+    else if (input.slug) lookup = lookup.eq("invoice_number", input.slug);
     else return { ok: true, persisted: false, action: input.action, message: "invoice_not_found" };
-    const { data, error } = await query.single();
-    if (error || !data) return { ok: true, persisted: false, action: input.action, message: "invoice_not_found" };
+    const { data: target, error: lookupError } = await lookup.maybeSingle();
+    if (lookupError) throw new Error(lookupError.message);
+    if (!target?.id) return { ok: true, persisted: false, action: input.action, message: "invoice_not_found" };
+    const paidAt = status === "paid" ? new Date().toISOString() : null;
+    const { data, error } = await supabase
+      .from("invoices")
+      .update({ status, paid_at: paidAt })
+      .eq("id", target.id as string)
+      .select("id, invoice_number, title_ar, amount_sar, user_id, organization_id")
+      .single();
+    if (error) throw new Error(error.message);
+    if (!data) return { ok: true, persisted: false, action: input.action, message: "invoice_not_found" };
+    if (status === "paid") {
+      // Manual (offline) settlement by an administrator: record it so the
+      // payments ledger matches the invoice.
+      const { data: existingPayment, error: existingPaymentError } = await supabase
+        .from("payments")
+        .select("id")
+        .eq("invoice_id", data.id as string)
+        .eq("status", "succeeded")
+        .limit(1)
+        .maybeSingle();
+      if (existingPaymentError) throw new Error(existingPaymentError.message);
+      if (!existingPayment) {
+        const { error: manualPaymentError } = await supabase.from("payments").insert({
+          invoice_id: data.id as string,
+          user_id: (data.user_id as string | null) ?? null,
+          organization_id: (data.organization_id as string | null) ?? null,
+          amount_sar: data.amount_sar,
+          method: "manual",
+          status: "succeeded",
+          provider_reference: `MANUAL-${Date.now()}`,
+          paid_at: paidAt,
+          metadata: { source: "admin_manual_settlement", actorUserId: adminUserId },
+        });
+        if (manualPaymentError) throw new Error(manualPaymentError.message);
+      }
+    }
     entityId = data.id as string;
     title = `${data.invoice_number}: ${data.title_ar}`;
     entityType = "invoice";
@@ -4277,19 +4367,28 @@ export async function saveDashboardAdminManagementAction(input: {
     const status = payloadText(payload, "status", "");
     const allowed: DashboardPaymentStatus[] = ["pending", "succeeded", "failed", "refunded"];
     if (!allowed.includes(status as DashboardPaymentStatus)) return { ok: true, persisted: false, action: input.action, message: "payment_status_invalid" };
-    let query = supabase
+    let lookup = supabase
+      .from("payments")
+      .select("id")
+      .order("created_at", { ascending: false })
+      .limit(1);
+    if (isUuid(input.entityId)) lookup = lookup.eq("id", input.entityId);
+    else if (input.slug) lookup = lookup.eq("provider_reference", input.slug);
+    else return { ok: true, persisted: false, action: input.action, message: "payment_not_found" };
+    const { data: target, error: lookupError } = await lookup.maybeSingle();
+    if (lookupError) throw new Error(lookupError.message);
+    if (!target?.id) return { ok: true, persisted: false, action: input.action, message: "payment_not_found" };
+    const { data, error } = await supabase
       .from("payments")
       .update({
         status,
         paid_at: status === "succeeded" ? new Date().toISOString() : null,
       })
+      .eq("id", target.id as string)
       .select("id, invoice_id, provider_reference, user_id, organization_id")
-      .limit(1);
-    if (isUuid(input.entityId)) query = query.eq("id", input.entityId);
-    else if (input.slug) query = query.eq("provider_reference", input.slug);
-    else return { ok: true, persisted: false, action: input.action, message: "payment_not_found" };
-    const { data, error } = await query.single();
-    if (error || !data) return { ok: true, persisted: false, action: input.action, message: "payment_not_found" };
+      .single();
+    if (error) throw new Error(error.message);
+    if (!data) return { ok: true, persisted: false, action: input.action, message: "payment_not_found" };
     entityId = data.id as string;
     title = (data.provider_reference as string | null) ?? data.id as string;
     entityType = "payment";
@@ -4586,7 +4685,7 @@ export async function saveDashboardAdminManagementAction(input: {
     if (securityAction === "reset_password") {
       if (!profileRow.email) return { ok: true, persisted: false, action: input.action, message: "admin_profile_email_missing" };
       const { error: recoveryError } = await supabase.auth.resetPasswordForEmail(profileRow.email, {
-        redirectTo: adminInviteRedirectTo(),
+        redirectTo: adminInviteRedirectTo("/auth/reset"),
       });
       recoveryEmailSent = !recoveryError;
       recoveryEmailError = recoveryError?.message ?? null;
@@ -4739,7 +4838,7 @@ export async function updateDashboardAdminAccountStatus(input: {
 
   const reviewStatus = accountStatusToReviewStatus(input.status);
   const label = accountStatusLabel(input.status);
-  const adminUserId = input.actor?.userId ?? DEMO_ADMIN_USER_ID;
+  const adminUserId = liveActorId(input.actor?.userId, DEMO_ADMIN_USER_ID);
   let userId: string | null = null;
   let organizationId: string | null = null;
   let accountName = "حساب منصة";
@@ -4813,9 +4912,9 @@ export async function updateDashboardAdminAccountStatus(input: {
 }
 
 function dashboardCommunicationOwner(scope: DashboardEntityRequestScope = "individual", actor?: DashboardActorContext | null) {
-  const actorUserId = actor?.userId ?? (scope === "business" ? DEMO_BUSINESS_USER_ID : DEMO_INDIVIDUAL_USER_ID);
+  const actorUserId = liveActorId(actor?.userId, scope === "business" ? DEMO_BUSINESS_USER_ID : DEMO_INDIVIDUAL_USER_ID);
   if (scope === "business") {
-    const organizationId = actor?.organizationId ?? DEMO_BUSINESS_ORG_ID;
+    const organizationId = liveActorId(actor?.organizationId, DEMO_BUSINESS_ORG_ID);
     return {
       userId: null,
       organizationId,
@@ -5079,7 +5178,7 @@ export async function createDashboardAdminNotification(input: {
   const body = input.body.trim();
   const category = input.category?.trim() || "system";
   const actionUrl = input.actionUrl?.trim() || null;
-  const adminUserId = input.actor?.userId ?? DEMO_ADMIN_USER_ID;
+  const adminUserId = liveActorId(input.actor?.userId, DEMO_ADMIN_USER_ID);
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     const recipients = staticAdminNotificationRecipients(input.target, actionUrl);
@@ -5127,7 +5226,7 @@ export async function updateDashboardAdminNotification(input: { notificationId: 
   const supabase = getSupabaseAdmin();
   if (!supabase) return { ok: true, persisted: false, id: input.notificationId, read: input.read, message: "supabase_not_configured" };
   if (!isUuid(input.notificationId)) return { ok: true, persisted: false, id: input.notificationId, read: input.read, message: "invalid_notification_id" };
-  const adminUserId = input.actor?.userId ?? DEMO_ADMIN_USER_ID;
+  const adminUserId = liveActorId(input.actor?.userId, DEMO_ADMIN_USER_ID);
 
   const { data, error } = await supabase
     .from("notifications")
@@ -5542,7 +5641,7 @@ async function resolveDashboardAdminConversation(supabase: SupabaseClient, conve
 
 export async function listDashboardAdminMessages(conversationId?: string, actor?: DashboardActorContext | null): Promise<{ data: DashboardMessage[]; source: "supabase" | "static"; error?: string }> {
   const supabase = getSupabaseAdmin();
-  const adminUserId = actor?.userId ?? DEMO_ADMIN_USER_ID;
+  const adminUserId = liveActorId(actor?.userId, DEMO_ADMIN_USER_ID);
   if (!supabase) {
     return {
       source: "static",
@@ -5584,7 +5683,7 @@ export async function sendDashboardAdminMessage(input: { conversationId: string;
   const supabase = getSupabaseAdmin();
   const body = input.body.trim();
   const conversationId = input.conversationId.trim();
-  const adminUserId = input.actor?.userId ?? DEMO_ADMIN_USER_ID;
+  const adminUserId = liveActorId(input.actor?.userId, DEMO_ADMIN_USER_ID);
   if (!conversationId) return { ok: true, persisted: false, body, conversationId, message: "conversation_id_required" };
   if (dashboardMessageInvalid(body)) return { ok: true, persisted: false, body, conversationId, message: "message_body_invalid" };
   if (!supabase) return { ok: true, persisted: false, body, conversationId, message: "supabase_not_configured" };
@@ -5648,7 +5747,7 @@ export async function sendDashboardAdminMessage(input: { conversationId: string;
 export async function archiveDashboardAdminConversation(input: { conversationId: string; actor?: DashboardActorContext | null }): Promise<PersistResult & { conversationId: string; message?: string }> {
   const conversationId = input.conversationId.trim();
   const supabase = getSupabaseAdmin();
-  const adminUserId = input.actor?.userId ?? DEMO_ADMIN_USER_ID;
+  const adminUserId = liveActorId(input.actor?.userId, DEMO_ADMIN_USER_ID);
   if (!conversationId) return { ok: true, persisted: false, conversationId, message: "conversation_id_required" };
   if (!supabase) return { ok: true, persisted: false, conversationId, message: "supabase_not_configured" };
   if (!isUuid(conversationId)) return { ok: true, persisted: false, conversationId, message: "invalid_conversation_id" };
@@ -6015,7 +6114,7 @@ export async function getDashboardAdminSupportTicket(ticketId?: string, actor?: 
   const list = await listDashboardAdminSupportTickets();
   const fallbackTicket = ticketId ? list.data.find((ticket) => ticket.id === ticketId || ticket.ticketNumber === ticketId) : list.data[0];
   const supabase = getSupabaseAdmin();
-  const adminUserId = actor?.userId ?? DEMO_ADMIN_USER_ID;
+  const adminUserId = liveActorId(actor?.userId, DEMO_ADMIN_USER_ID);
   if (!supabase) {
     return {
       source: "static",
@@ -6076,7 +6175,7 @@ export async function updateDashboardAdminSupportTicket(input: {
   const supabase = getSupabaseAdmin();
   const status = normalizeDashboardRequestStatus(input.status);
   const reply = input.message?.trim();
-  const adminUserId = input.actor?.userId ?? DEMO_ADMIN_USER_ID;
+  const adminUserId = liveActorId(input.actor?.userId, DEMO_ADMIN_USER_ID);
   if (input.status && !status) {
     return { ok: true, persisted: false, id: input.ticketId, messageCreated: Boolean(reply), message: "support_status_invalid" };
   }
@@ -6144,9 +6243,11 @@ export async function updateDashboardAdminSupportTicket(input: {
 }
 
 function financialIdentity(scope: DashboardFinancialScope, actor?: DashboardActorContext | null) {
-  if (scope === "business") return { userId: null, organizationId: actor?.organizationId ?? DEMO_BUSINESS_ORG_ID };
-  if (scope === "admin") return { userId: actor?.userId ?? DEMO_ADMIN_USER_ID, organizationId: null };
-  return { userId: actor?.userId ?? DEMO_INDIVIDUAL_USER_ID, organizationId: null };
+  if (scope === "business") return { userId: null, organizationId: liveActorId(actor?.organizationId, DEMO_BUSINESS_ORG_ID) };
+  // Admin views read every owner's records; the admin id is never used as a
+  // filter here and admin pages are gated before this is called.
+  if (scope === "admin") return { userId: actor?.userId ?? (getSupabaseAdmin() ? null : DEMO_ADMIN_USER_ID), organizationId: null };
+  return { userId: liveActorId(actor?.userId, DEMO_INDIVIDUAL_USER_ID), organizationId: null };
 }
 
 function emptyOwnerLookup(): FinancialOwnerLookup {
@@ -6435,6 +6536,11 @@ export async function payDashboardInvoice(input: {
   method?: string;
   actor?: DashboardActorContext | null;
 }): Promise<PersistResult & { status: DashboardInvoiceStatus; invoiceNumber?: string; paymentReference?: string; message?: string }> {
+  // Online payment is disabled until a real payment gateway is integrated.
+  // Only an administrator may settle an invoice (manual / offline payments).
+  if (input.actor?.role !== "admin") {
+    return { ok: true, persisted: false, status: "due", message: "online_payment_disabled" };
+  }
   const scope = input.scope ?? "individual";
   const method = input.method || "mada";
   const supabase = getSupabaseAdmin();
@@ -6553,7 +6659,11 @@ export async function updateDashboardSubscriptionPlan(input: {
 }): Promise<PersistResult & { planName: string; status: string; message?: string }> {
   const scope = input.scope ?? "individual";
   const planName = input.planName.trim();
-  const amount = Number.isFinite(input.amount) ? Math.max(0, input.amount ?? 0) : 0;
+  // The price always comes from the server-side plan catalog; input.amount is ignored.
+  const catalogPrice = scope === "admin" ? null : subscriptionPlanPrice(planName, scope);
+  const amount = catalogPrice ?? 0;
+  // Paid plans stay pending until their invoice is settled (no payment gateway yet).
+  const subscriptionStatus = amount > 0 ? "pending" : "active";
   const startsAt = new Date();
   const endsAt = new Date(startsAt);
   endsAt.setDate(endsAt.getDate() + 30);
@@ -6562,7 +6672,7 @@ export async function updateDashboardSubscriptionPlan(input: {
   if (scope === "admin") {
     return { ok: true, persisted: false, planName, status: "active", message: "admin_financial_mutation_not_allowed" };
   }
-  if (planName.length < 2 || planName.length > 80 || amount > 1_000_000) {
+  if (catalogPrice === null) {
     return { ok: true, persisted: false, planName, status: "active", message: "subscription_plan_invalid" };
   }
   if (!supabase) {
@@ -6587,7 +6697,7 @@ export async function updateDashboardSubscriptionPlan(input: {
 
   const payload = {
     plan_name_ar: planName,
-    status: "active",
+    status: subscriptionStatus,
     starts_at: startsAt.toISOString().slice(0, 10),
     ends_at: endsAt.toISOString().slice(0, 10),
     amount_sar: amount,

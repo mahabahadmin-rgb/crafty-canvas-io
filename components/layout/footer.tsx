@@ -25,17 +25,15 @@ export function SiteFooter() {
             </ul>
           </div>
           <div className="text-center md:text-right">
-            <div className="inline-flex rounded-lg bg-white/96 p-2 shadow-[0_18px_34px_rgb(0_0_0/0.18)]">
-              <BrandLogo height={86} imageClassName="mix-blend-normal" />
-            </div>
-            <p className="mt-4 text-xs leading-7 text-white/72">
+            <BrandLogo height={104} src="/brand/mahabah-logo-light.png" />
+            <p className="mt-4 max-w-md text-xs leading-7 text-white/72 md:mr-0 md:ml-auto">
               مهابة منصة سعودية متخصصة في تحويل الأصول العقارية إلى مساهمات عقارية منظمة وفق أعلى معايير الحوكمة والشفافية والامتثال.
               نرافق ملاك الأصول والمستثمرين من الدراسة والهيكلة وحتى الطرح والتشغيل والتخارج.
             </p>
           </div>
         </div>
       </div>
-      <div className="border-t border-white/10 py-3 text-center text-xs leading-6 text-white/72">جميع الحقوق محفوظة © 2024 | إدارة المساهمات العقارية</div>
+      <div className="border-t border-white/10 py-3 text-center text-xs leading-6 text-white/72">جميع الحقوق محفوظة © {new Date().getFullYear()} | إدارة المساهمات العقارية</div>
     </footer>
   );
 }

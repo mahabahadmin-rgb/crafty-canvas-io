@@ -8,6 +8,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 
 export const metadata: Metadata = {
   title: "المركز الإعلامي",
+  alternates: { canonical: "/media" },
   description: "المركز الإعلامي لمنصة مهابة: أخبار، مقالات، تقارير، ومكتبة معرفة عقارية.",
 };
 

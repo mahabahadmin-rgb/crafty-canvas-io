@@ -23,6 +23,7 @@ import { FinalCTA } from "@/components/sections/final-cta";
 
 export const metadata: Metadata = {
   title: "مهابة",
+  alternates: { canonical: "/about" },
   description: "منصة مهابة لتحويل الأصول العقارية إلى مساهمات عقارية منظمة.",
 };
 

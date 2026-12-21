@@ -8,3 +8,7 @@ SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
 MAHABAH_DEV_ADMIN_EMAIL=
 MAHABAH_DEV_ADMIN_PASSWORD=
+
+# Set to "required" once a real SMTP provider (e.g. Resend) is configured in
+# Supabase Auth: new accounts must then confirm their email with a 6-digit code.
+MAHABAH_EMAIL_VERIFICATION=

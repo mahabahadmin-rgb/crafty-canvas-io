@@ -50,6 +50,7 @@ import {
   listDashboardAdminAccounts,
   listDashboardAdminAssets,
   listDashboardAdminAuditLogs,
+  listDashboardOwnAuditLogs,
   listDashboardAdminContributions,
   listDashboardAdminContentComments,
   listDashboardAdminContentItems,
@@ -125,6 +126,11 @@ import {
   type StaticRow,
   type TrendTone,
 } from "@/lib/data/dashboard";
+import { subscriptionPlanPrice } from "@/lib/subscription-plans";
+
+function planPrice(title: string, scope: "individual" | "business" | "admin") {
+  return scope === "admin" ? 0 : subscriptionPlanPrice(title, scope) ?? 0;
+}
 
 const icons: Record<string, LucideIcon> = {
   building: Building2,
@@ -1345,7 +1351,7 @@ async function IndividualBrowseAssetsPage({ config, variant, actor = null, searc
             scope: "individual",
             entityId: row.id,
             entityRef: row.slug,
-            entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "real_estate_asset"],
+            entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission", "real_estate_asset"],
             actor,
           }),
         ),
@@ -1855,7 +1861,7 @@ async function IndividualAssetDetailsPage({ config, actor = null, searchParams =
       scope: "individual",
       entityId: asset.id,
       entityRef: asset.slug,
-      entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "real_estate_asset"],
+      entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission", "real_estate_asset"],
       actor,
     }),
     listDashboardNotifications("individual", actor),
@@ -2307,7 +2313,7 @@ async function IndividualContributionDetailsPage({ config, actor = null, searchP
       scope: "individual",
       entityId: contribution.id,
       entityRef: contribution.slug,
-      entityTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement"],
+      entityTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement", "contribution_submission"],
       actor,
     }),
     listDashboardNotifications("individual", actor),
@@ -2987,7 +2993,7 @@ function DashboardDocumentsPanel({ title, documents, error, emptyLabel }: { titl
       ) : documents.map((doc) => (
         <div key={doc.id} className="flex items-center justify-between gap-4 border-b border-[#eee4dc] py-3 last:border-b-0">
           <div className="min-w-0">
-            <span className="block truncate text-sm font-bold text-[#1D1916]">{doc.fileName}</span>
+            <a href={`/api/dashboard/document/file?id=${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener noreferrer" className="block truncate text-sm font-bold text-[#1D1916] underline-offset-4 hover:text-[#8F6B4C] hover:underline">{doc.fileName}</a>
             <span className="mt-1 block text-xs font-bold text-[#6E6258]">{formatDashboardDate(doc.createdAt)}</span>
           </div>
           <span className="shrink-0 text-xs font-extrabold text-[#A7815E]">{documentSizeLabel(doc.sizeBytes)}</span>
@@ -3056,7 +3062,7 @@ async function IndividualProfilePage({ config, actor = null }: { config: Dashboa
   const [profileResult, notificationsResult, auditLogsResult] = await Promise.all([
     getDashboardIndividualProfile(actor),
     listDashboardNotifications("individual", actor),
-    listDashboardAdminAuditLogs("activity"),
+    listDashboardOwnAuditLogs(actor, "activity"),
   ]);
   const profile = profileResult.data;
   const verified = profile.verificationStatus === "approved";
@@ -3475,8 +3481,8 @@ async function IndividualNotificationsPage({ config, actor = null, searchParams 
   );
 }
 
-async function IndividualSecurityPage({ config }: { config: DashboardRoleConfig }) {
-  const auditLogsResult = await listDashboardAdminAuditLogs("login");
+async function IndividualSecurityPage({ config, actor = null }: { config: DashboardRoleConfig; actor?: DashboardActorContext | null }) {
+  const auditLogsResult = await listDashboardOwnAuditLogs(actor, "login");
   const loginLogs = auditLogsResult.data.slice(0, 5);
   const trustedDevices = loginLogs.slice(0, 3).map((log) => ({
     label: log.target && log.target !== "auth_session" ? log.target : log.event,
@@ -3547,7 +3553,7 @@ async function IndividualSecurityPage({ config }: { config: DashboardRoleConfig 
         <SectionBox title="الأجهزة الموثوقة" icon={<BriefcaseBusiness className="h-5 w-5" />}>
           {(trustedDevices.length ? trustedDevices : [{ label: "لا توجد أجهزة موثوقة مسجلة", activity: "غير محدد" }]).map((item) => (
             <div key={item.label} className="flex items-center justify-between border-b border-[#eee4dc] py-3 last:border-b-0">
-              <Link href="/api/auth/logout" className="rounded-md border border-[#B89A7A] px-3 py-2 text-xs font-extrabold text-[#A7815E]">تسجيل الخروج</Link>
+              <Link prefetch={false} href="/api/auth/logout" className="rounded-md border border-[#B89A7A] px-3 py-2 text-xs font-extrabold text-[#A7815E]">تسجيل الخروج</Link>
               <div className="text-right"><p className="text-sm font-extrabold text-[#1D1916]">{item.label}</p><p className="text-xs font-bold text-[#6E6258]">آخر نشاط: {item.activity}</p></div>
             </div>
           ))}
@@ -3558,7 +3564,7 @@ async function IndividualSecurityPage({ config }: { config: DashboardRoleConfig 
           <div className="mt-6 font-display text-5xl font-extrabold text-[#1D1916]">{activeSessionCount}</div>
           <p className="mt-2 text-sm font-bold text-[#6E6258]">جلسات نشطة الآن</p>
           <div className="relative mx-auto mt-5 h-28 w-40"><Image src="/images/final-cta-map-building.png" alt="" fill className="object-cover opacity-35" sizes="180px" /></div>
-          <Link href="/api/auth/logout" className="mt-4 grid min-h-10 place-items-center rounded-md border border-[#B89A7A] px-5 text-sm font-extrabold text-[#A7815E]">تسجيل الخروج</Link>
+          <Link prefetch={false} href="/api/auth/logout" className="mt-4 grid min-h-10 place-items-center rounded-md border border-[#B89A7A] px-5 text-sm font-extrabold text-[#A7815E]">تسجيل الخروج</Link>
         </article>
         <SectionBox title="سجل تسجيل الدخول" icon={<Clock3 className="h-5 w-5" />}>
           {loginLogs.length ? loginLogs.map((log) => (
@@ -3891,9 +3897,9 @@ async function IndividualSubscriptionsPage({ config, actor = null }: { config: D
       </section>
 
       <section className="grid gap-4 xl:grid-cols-3">
-        <PlanBox scope={scope} title="أساسية" price="0 ريال" amount={0} subtitle="للبداية واستكشاف الفرص" active={planName.includes("أساسية")} features={["استعراض الأصول", "حفظ 5 اهتمامات", "إشعارات محدودة", "دعم عبر البريد"]} />
-        <PlanBox scope={scope} title="احترافية" price={formatSar(scope === "business" ? 5000 : 500)} amount={scope === "business" ? 5000 : 500} subtitle={scope === "business" ? "الخطة المناسبة لحساب المنشآت" : "الخطة المناسبة للمستثمر الفردي"} active={planName.includes("احترافية")} features={["حفظ غير محدود", "مقارنات متقدمة", "تقارير شهرية", "دعم أولوية"]} />
-        <PlanBox scope={scope} title="نخبة" price={formatSar(scope === "business" ? 12000 : 1200)} amount={scope === "business" ? 12000 : 1200} subtitle="للمتابعة المكثفة والفرص الخاصة" active={planName.includes("نخبة")} features={["فرص مبكرة", "مستشار مخصص", "تقارير تفصيلية", "جلسة شهرية"]} />
+        <PlanBox scope={scope} title="أساسية" price="0 ريال" amount={planPrice("أساسية", scope)} subtitle="للبداية واستكشاف الفرص" active={planName.includes("أساسية")} features={["استعراض الأصول", "حفظ 5 اهتمامات", "إشعارات محدودة", "دعم عبر البريد"]} />
+        <PlanBox scope={scope} title="احترافية" price={formatSar(planPrice("احترافية", scope))} amount={planPrice("احترافية", scope)} subtitle={scope === "business" ? "الخطة المناسبة لحساب المنشآت" : "الخطة المناسبة للمستثمر الفردي"} active={planName.includes("احترافية")} features={["حفظ غير محدود", "مقارنات متقدمة", "تقارير شهرية", "دعم أولوية"]} />
+        <PlanBox scope={scope} title="نخبة" price={formatSar(planPrice("نخبة", scope))} amount={planPrice("نخبة", scope)} subtitle="للمتابعة المكثفة والفرص الخاصة" active={planName.includes("نخبة")} features={["فرص مبكرة", "مستشار مخصص", "تقارير تفصيلية", "جلسة شهرية"]} />
       </section>
 
       <section className="grid gap-4 xl:grid-cols-[1fr_0.55fr]">
@@ -6497,7 +6503,7 @@ async function AdminProviderDocumentsPage({ config }: { config: DashboardRoleCon
       entityTypes: ["provider_document", "provider_license", "provider_commercial_record", "provider_national_address"],
     }),
   })));
-  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminProvidersHeader title="مستندات المزود" subtitle="متابعة مستندات الاعتماد والهوية المهنية لكل مزود خدمة." /><AdminProviderNav activePath="providers/documents" />{providersResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مزودي الخدمات الحية، وتم عرض البيانات المتاحة مع الاحتياطي.</section> : null}<section className="grid gap-4 xl:grid-cols-3">{providerDocumentRows.map(({ provider, documents }) => <article key={provider.id} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex items-start justify-between gap-3"><div><h3 className="font-display text-lg font-extrabold text-[#1D1916]">{provider.name}</h3><p className="mt-1 text-xs font-bold text-[#6E6258]">{provider.license} · {provider.category}</p></div><StatusPill label={`${documents.data.length} ملفات`} tone={documents.data.length ? "green" : "gold"} /></div>{documents.error ? <p className="mt-3 rounded-xl border bg-[#fff7ec] p-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مستندات هذا المزود من Supabase.</p> : null}<div className="mt-4 grid gap-2">{documents.data.length === 0 ? <p className="rounded-xl border bg-[#fffdf9] p-3 text-sm font-bold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد مستندات مرفوعة لهذا المزود بعد.</p> : documents.data.map((doc) => <div key={doc.id} className="flex items-center justify-between gap-3 border-b pb-2 last:border-b-0" style={{ borderColor: uiColors.border }}><div className="min-w-0"><span className="block truncate text-sm font-bold text-[#1D1916]">{doc.fileName}</span><span className="mt-1 block text-xs font-bold text-[#6E6258]">{formatDashboardDate(doc.createdAt)}</span></div><span className="shrink-0 text-xs font-extrabold text-[#A7815E]">{documentSizeLabel(doc.sizeBytes)}</span></div>)}</div><div className="mt-4 flex flex-wrap gap-2"><DashboardDocumentUploadButton scope="admin" entityType="provider_document" entityId={provider.id} label={`مستندات ${provider.name}`} className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>رفع مستند</DashboardDocumentUploadButton><Link href={dashboardHref("admin", `providers/details?provider=${encodeURIComponent(provider.slug || provider.id)}`)} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تفاصيل المزود</Link></div></article>)}</section></div>;
+  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminProvidersHeader title="مستندات المزود" subtitle="متابعة مستندات الاعتماد والهوية المهنية لكل مزود خدمة." /><AdminProviderNav activePath="providers/documents" />{providersResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مزودي الخدمات الحية، وتم عرض البيانات المتاحة مع الاحتياطي.</section> : null}<section className="grid gap-4 xl:grid-cols-3">{providerDocumentRows.map(({ provider, documents }) => <article key={provider.id} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex items-start justify-between gap-3"><div><h3 className="font-display text-lg font-extrabold text-[#1D1916]">{provider.name}</h3><p className="mt-1 text-xs font-bold text-[#6E6258]">{provider.license} · {provider.category}</p></div><StatusPill label={`${documents.data.length} ملفات`} tone={documents.data.length ? "green" : "gold"} /></div>{documents.error ? <p className="mt-3 rounded-xl border bg-[#fff7ec] p-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مستندات هذا المزود من Supabase.</p> : null}<div className="mt-4 grid gap-2">{documents.data.length === 0 ? <p className="rounded-xl border bg-[#fffdf9] p-3 text-sm font-bold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد مستندات مرفوعة لهذا المزود بعد.</p> : documents.data.map((doc) => <div key={doc.id} className="flex items-center justify-between gap-3 border-b pb-2 last:border-b-0" style={{ borderColor: uiColors.border }}><div className="min-w-0"><a href={`/api/dashboard/document/file?id=${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener noreferrer" className="block truncate text-sm font-bold text-[#1D1916] underline-offset-4 hover:text-[#8F6B4C] hover:underline">{doc.fileName}</a><span className="mt-1 block text-xs font-bold text-[#6E6258]">{formatDashboardDate(doc.createdAt)}</span></div><span className="shrink-0 text-xs font-extrabold text-[#A7815E]">{documentSizeLabel(doc.sizeBytes)}</span></div>)}</div><div className="mt-4 flex flex-wrap gap-2"><DashboardDocumentUploadButton scope="admin" entityType="provider_document" entityId={provider.id} label={`مستندات ${provider.name}`} className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>رفع مستند</DashboardDocumentUploadButton><Link href={dashboardHref("admin", `providers/details?provider=${encodeURIComponent(provider.slug || provider.id)}`)} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تفاصيل المزود</Link></div></article>)}</section></div>;
 }
 
 async function AdminProviderRatingsPage({ config }: { config: DashboardRoleConfig }) {
@@ -9027,7 +9033,7 @@ async function ReviewDetailPage({ config, kind, searchParams = {} }: { config: D
         reviewer: selectedContribution.reviewer,
         risk: selectedContribution.risk,
         rawStatus: selectedContribution.rawStatus,
-        documentTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement"],
+        documentTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement", "contribution_submission"],
         criteria: [
           ["بيانات المساهمة", selectedContribution.titleAr && selectedContribution.cityAr ? 18 : 10, "البيانات الأساسية"],
           ["الرخصة ورابط الطرح", selectedContribution.licenseNumber && selectedContribution.offeringUrl ? 18 : selectedContribution.licenseNumber || selectedContribution.offeringUrl ? 12 : 7, "الامتثال"],
@@ -9054,7 +9060,7 @@ async function ReviewDetailPage({ config, kind, searchParams = {} }: { config: D
           reviewer: selectedAsset.reviewer,
           risk: selectedAsset.risk,
           rawStatus: selectedAsset.rawStatus,
-          documentTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation"],
+          documentTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission"],
           criteria: [
             ["بيانات الأصل", selectedAsset.titleAr && selectedAsset.cityAr ? 18 : 10, "البيانات الأساسية"],
             ["الصك والموقع", selectedAsset.deedNumber ? 18 : 8, "المستندات"],
@@ -9371,7 +9377,7 @@ async function BusinessAssetDetailsPage({ config, actor = null, searchParams = {
     scope: businessScope(config),
     entityId: row.id,
     entityRef: row.slug,
-    entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "real_estate_asset"],
+    entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission", "real_estate_asset"],
     actor,
   });
 
@@ -9493,7 +9499,7 @@ async function BusinessContributionDetailsPage({ config, actor = null, searchPar
     scope: businessScope(config),
     entityId: row.id,
     entityRef: row.slug,
-    entityTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement"],
+    entityTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement", "contribution_submission"],
     actor,
   });
 
@@ -9749,7 +9755,7 @@ export function StaticTablePage({ config, activePath, searchParams = {}, actor =
   if (config.role === "individual" && activePath.startsWith("service-details")) return <IndividualServiceDetailsPage config={config} actor={actor} searchParams={searchParams} />;
   if (config.role === "individual" && activePath === "profile") return <IndividualProfilePage config={config} actor={actor} />;
   if (config.role === "individual" && activePath === "account-notifications") return <IndividualNotificationsPage config={config} actor={actor} searchParams={searchParams} />;
-  if (config.role === "individual" && activePath === "security") return <IndividualSecurityPage config={config} />;
+  if (config.role === "individual" && activePath === "security") return <IndividualSecurityPage config={config} actor={actor} />;
   if (config.role === "individual" && activePath === "invoices") return <IndividualInvoicesPage config={config} actor={actor} searchParams={searchParams} />;
   if (config.role === "individual" && activePath === "subscriptions") return <IndividualSubscriptionsPage config={config} actor={actor} />;
   if (config.role === "individual" && activePath === "payments") return <IndividualPaymentsPage config={config} actor={actor} />;

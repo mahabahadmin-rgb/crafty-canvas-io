@@ -8,14 +8,14 @@ import type { LucideIcon } from "lucide-react";
 import { GUEST_VISIBLE_ASSET_STATUS, getAssetBySlug, getAssets } from "@/lib/supabase/mahabah";
 import { getMahabahAuthContextFromCookieHeader } from "@/lib/supabase/auth";
 import type { Asset } from "@/lib/types";
-import { formatArea } from "@/lib/utils";
+import { formatArea, decodeSlug } from "@/lib/utils";
 import { FinalCTA } from "@/components/sections/final-cta";
 import { InterestActionButton } from "@/components/dashboard/dashboard-actions";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params;
+  const slug = decodeSlug((await params).slug);
   const { data: asset } = await getAssetBySlug(slug);
-  return { title: asset?.titleAr ?? "أصل عقاري", description: asset?.excerptAr };
+  return { title: asset?.titleAr ?? "أصل عقاري", description: asset?.excerptAr, alternates: { canonical: `/assets/${slug}` } };
 }
 
 const services = [
@@ -62,7 +62,7 @@ function SimilarAsset({ asset }: { asset: Asset }) {
 }
 
 export default async function AssetDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+  const slug = decodeSlug((await params).slug);
   const requestHeaders = await headers();
   const authContext = await getMahabahAuthContextFromCookieHeader(requestHeaders.get("cookie"));
   const isAuthenticated = Boolean(authContext);

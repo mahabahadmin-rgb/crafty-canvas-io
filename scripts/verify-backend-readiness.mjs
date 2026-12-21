@@ -25,6 +25,10 @@ function assert(condition, message) {
   if (!condition) failures.push(message);
 }
 
+function hardeningSqlForPolicies() {
+  return migrationFiles.filter((file) => String(file).includes("security_and_integrity_hardening")).map(read).join("\n").replace(/--[^\n]*/g, "");
+}
+
 function unique(values) {
   return [...new Set(values)].sort();
 }
@@ -183,9 +187,16 @@ for (const action of ["select", "insert", "update", "delete"]) {
   assert(new RegExp(`storage\\.objects\\s+for\\s+${action}`, "i").test(migrationSql), `Missing storage.objects ${action} policy.`);
 }
 
+assert(migrationSql.includes("create schema if not exists private") && migrationSql.includes("function private.is_admin()"), "Authorization helpers must live in the private schema.");
+assert(/create policy profiles_insert[\s\S]*role in \('individual', 'business'\)[\s\S]*verification_status = 'draft'/.test(migrationSql), "Users must not be able to create admin or pre-approved profiles.");
+assert(migrationSql.includes("private.guard_admin_columns('id', 'role')"), "Profile role must be protected from self-promotion.");
+const hardeningSql = migrationFiles.filter((file) => String(file).includes("security_and_integrity_hardening")).map(read).join("\n").replace(/--[^\n]*/g, "");
+assert(hardeningSql.length > 0, "Security and integrity hardening migration must be present.");
+assert(!/m\.organization_id = organization_id\b|cp\.conversation_id = conversation_id\b/.test(hardeningSql), "Hardened policies must not compare a joined column to itself (always-true RLS).");
+
 const forbiddenPatterns = [
   [/auth\.role\(/i, "Do not use deprecated auth.role() in policies or SQL."],
-  [/security\s+definer/i, "Do not use SECURITY DEFINER in this app schema."],
+  [/create\s+or\s+replace\s+function\s+public\.[\s\S]{0,400}?security\s+definer/i, "SECURITY DEFINER functions must live in the unexposed private schema, never in public."],
   [/raw_user_meta_data[^;\n]*account_role/i, "Do not put account_role in user-editable raw_user_meta_data."],
   [/NEXT_PUBLIC_[A-Z0-9_]*SERVICE/i, "Do not expose service-role style env vars with NEXT_PUBLIC_."],
   [/eyJhbGci/i, "Do not commit JWT-looking secrets."],
@@ -205,14 +216,18 @@ assert(!serverSource.includes("NEXT_PUBLIC_SUPABASE_SERVICE"), "Server helper mu
 assert(systemStatusSource.includes("supabaseRuntimeState") && systemStatusSource.includes("status: supabase.configured ? 200 : 503"), "System status API must expose Supabase readiness and fail with 503 when backend env is incomplete.");
 assert(authSource.includes("publicClient.auth.getUser(accessToken)"), "Auth context must validate cookie access tokens with Supabase getUser().");
 assert(!/auth\.getSession\(/.test(authSource), "Server auth must not trust getSession() for authorization decisions.");
-assert(authSource.includes("export async function signOutMahabahSessionFromCookieHeader") && authSource.includes("publicClient.auth.setSession") && authSource.includes("publicClient.auth.refreshSession({ refresh_token: refreshToken })") && authSource.includes("publicClient.auth.signOut()"), "Logout must revoke the Supabase session, including a refresh-token fallback, not only clear local cookies.");
+assert(authSource.includes("export async function signOutMahabahSessionFromCookieHeader") && authSource.includes('admin.auth.admin.signOut(accessToken, "local")'), "Logout must revoke this device's Supabase session server-side (scope local), not only clear local cookies.");
+assert(!/publicClient\.auth\.signOut\(\)/.test(authSource), "Server auth must never call signOut() with the default global scope.");
+assert(!/let publicClient|publicClient = createClient/.test(serverSource), "The anon Supabase client must not be cached across requests.");
+assert(middlewareSource.includes("request.cookies.set(MAHABAH_AUTH_COOKIES.accessToken") , "Middleware must forward refreshed tokens to the current request.");
 assert(authLogoutSource.includes("signOutMahabahSessionFromCookieHeader(request.headers.get(\"cookie\"))") && authLogoutSource.includes("clearMahabahAuthCookies(response)"), "Logout API must revoke Supabase session before clearing Mahabah cookies.");
 assert(authSource.includes("app_metadata: { account_role: role }"), "Registration must store account role in Supabase app_metadata.");
 assert(!/user_metadata:\s*\{[\s\S]{0,220}account_role/.test(authSource), "Registration must not store account_role in user-editable user_metadata.");
 assert(/drop policy if exists "profiles_update_own" on public\.profiles;[\s\S]*create policy "profiles_update_own_safe_fields"[\s\S]*role <> 'admin'[\s\S]*create policy "profiles_admin_manage"[\s\S]*auth\.jwt\(\) -> 'app_metadata' ->> 'account_role' = 'admin'/.test(migrationSql), "Profile RLS must prevent users from self-promoting their public profile role to admin and use app_metadata for admin management.");
-assert(!/create policy "profiles_admin_manage"[\s\S]*from public\.profiles/.test(migrationSql), "Profile admin RLS policy must not query public.profiles from a policy on public.profiles.");
-assert(authSource.includes("isSuspendedStatus(profileRow?.verification_status)"), "Auth context must reject suspended/disabled profiles.");
-assert(authSource.includes("isSuspendedStatus(organizationRow.status)") && authSource.includes("isSuspendedStatus(organizationRow.verification_status)"), "Auth context must reject suspended/disabled organizations.");
+assert(!/create policy profiles_[a-z_]+ on public\.profiles[^;]*from public\.profiles/.test(hardeningSqlForPolicies()), "Profile RLS policies must not query public.profiles from a policy on public.profiles.");
+assert(authSource.includes("isSuspendedStatus(profile?.verification_status)"), "Auth context must reject suspended/disabled profiles.");
+assert(authSource.includes("isSuspendedStatus(organization?.status)") && authSource.includes("isSuspendedStatus(organization?.verification_status)"), "Auth context must reject suspended/disabled organizations.");
+assert(authSource.includes('if (role !== "admin" && organizationId) role = "business"'), "Admins must keep the admin role even when they own an organization.");
 assert(!/function isSuspendedStatus[\s\S]*?rejected[\s\S]*?}/.test(authSource), "Rejected verification/account review status must not be treated as a suspended login state.");
 for (const [name, source] of [
   ["auth login", authLoginSource],
@@ -273,7 +288,7 @@ assert(/owner_user_id: null,[\s\S]*organization_id: null,[\s\S]*uploaded_by: nul
 assert(mahabahSource.includes("removeUploadedDocumentObject"), "Document uploads must define storage cleanup for metadata insert failures.");
 assert(/export async function uploadPublicSubmissionDocument[\s\S]*if \(error\) \{[\s\S]*await removeUploadedDocumentObject\(supabase, bucket, storagePath\);[\s\S]*throw new Error\(error\.message\);[\s\S]*\}/.test(mahabahSource), "Public submission uploads must remove storage objects if the documents insert fails.");
 assert(migrationSql.includes("metadata ->> 'source' = 'public'"), "Public ownerless submission constraints must explicitly allow metadata source public.");
-assert(/export async function createAssetSubmission[\s\S]*owner_user_id: null,[\s\S]*organization_id: null,[\s\S]*metadata: \{[\s\S]*source: "public"/.test(mahabahSource), "Public asset submissions must not be assigned to demo individual ownership.");
+assert(/export async function createAssetSubmission[\s\S]*owner_user_id: input\.ownerUserId \?\? null,[\s\S]*organization_id: null,[\s\S]*metadata: \{[\s\S]*source: "public"/.test(mahabahSource) && !/createAssetSubmission\([^)]*DEMO_/.test(read("app/api/assets/route.ts") + read("app/api/submit-asset/route.ts")), "Public asset submissions must belong to the signed-in user or nobody, never a demo account.");
 assert(/export async function createContributionSubmission[\s\S]*organization_id: null,[\s\S]*metadata: \{[\s\S]*source: "public"/.test(mahabahSource), "Public contribution submissions must not be assigned to demo business ownership.");
 assert(/export async function createContributionSubmission[\s\S]*contact: \{[\s\S]*fullName: input\.fullName \?\? null,[\s\S]*mobile: input\.mobile \?\? null,[\s\S]*email: input\.email \?\? null/.test(mahabahSource), "Public contribution submissions must persist optional submitter contact metadata.");
 assert(/export async function createServiceRequest[\s\S]*requester_user_id: null,[\s\S]*organization_id: null,[\s\S]*metadata: \{[\s\S]*source: "public"/.test(mahabahSource), "Public service requests must not be assigned to demo individual ownership.");
@@ -315,7 +330,7 @@ const dashboardActionContracts = [
   [dashboardCommunicationActionsSource, "/api/dashboard/admin-messages", "Admin messages must call the admin messages API."],
   [dashboardCommunicationActionsSource, "/api/dashboard/support", "Support ticket actions must call the support API."],
   [dashboardCommunicationActionsSource, "/api/dashboard/admin-support", "Admin support actions must call the admin support API."],
-  [dashboardFinancialActionsSource, "/api/dashboard/financial/pay", "Invoice payment button must call the financial payment API."],
+  [dashboardFinancialActionsSource, "ONLINE_PAYMENT_DISABLED_MESSAGE", "Invoice payment button must show the payments-disabled notice until a gateway is integrated."],
   [dashboardFinancialActionsSource, "/api/dashboard/financial/subscription", "Subscription plan button must call the subscription API."],
 ];
 for (const [source, endpoint, message] of dashboardActionContracts) {
@@ -332,7 +347,7 @@ for (const requiredField of ["identityType", "identityNumber", "displayName", "a
   assert(dashboardVerificationSource.includes(`"${requiredField}"`), `Dashboard verification API must reject submitted requests missing ${requiredField}.`);
 }
 assert(!/toggleDashboardInterest\(input: \{[\s\S]*userId\?: string/.test(mahabahSource), "Interest persistence must not accept caller-supplied userId.");
-assert(/export async function toggleDashboardInterest[\s\S]*const userId = input\.actor\?\.userId \|\| DEMO_INDIVIDUAL_USER_ID/.test(mahabahSource), "Interest persistence must derive the interested user from the authenticated actor.");
+assert(/export async function toggleDashboardInterest[\s\S]*const userId = liveActorId\(input\.actor\?\.userId, DEMO_INDIVIDUAL_USER_ID\)/.test(mahabahSource), "Interest persistence must derive the interested user from the authenticated actor.");
 assert(!/toggleDashboardInterest\(\{[\s\S]{0,120}userId: actor\.userId/.test(contentSaveSource + dashboardActionsSource + dashboardPageSource + dashboardUiSource + dashboardRequestSource + dashboardMessagesSource + dashboardSupportSource + dashboardAdminManagementSource + read("app/api/dashboard/interest/route.ts")), "Interest API callers must not pass userId explicitly.");
 assert(dashboardActionsSource.includes("collectFormValues = true"), "Account settings action button must support explicit form collection control.");
 assert(/collectFormValues\s*\?\s*dashboardPayloadContainer/.test(dashboardActionsSource), "Account settings action button must not scan the full page when form collection is disabled.");
@@ -404,11 +419,11 @@ assert(/if \(input\.action === "admin_security_action"\)[\s\S]*resetPasswordForE
 assert(dashboardUiSource.includes('action="admin_user_save"') && dashboardUiSource.includes('action="admin_security_action"'), "Admin system UI must expose user save and security actions through the admin-management API.");
 assert(/if \(input\.action === "settings_save"\)[\s\S]*validSettingsKey[\s\S]*settings_key_invalid[\s\S]*\.from\("platform_settings"\)[\s\S]*\.upsert/.test(mahabahSource), "Admin settings saves must validate setting keys before writing platform_settings.");
 assert(dashboardAdminManagementSource.includes("settings_key_invalid"), "Admin management API must return a specific error for invalid settings keys.");
-assert(/if \(input\.action === "invoice_status"\)[\s\S]*\.select\("id, invoice_number, title_ar, user_id, organization_id"\)[\s\S]*ownerFinancialNotification = \{[\s\S]*actionUrl: data\.organization_id \? "\/dashboard\/business\/invoices" : "\/dashboard\/individual\/invoices"/.test(mahabahSource), "Admin invoice status updates must notify the affected individual or business owner.");
+assert(/if \(input\.action === "invoice_status"\)[\s\S]*\.select\("id, invoice_number, title_ar, (?:amount_sar, )?user_id, organization_id"\)[\s\S]*ownerFinancialNotification = \{[\s\S]*actionUrl: data\.organization_id \? "\/dashboard\/business\/invoices" : "\/dashboard\/individual\/invoices"/.test(mahabahSource), "Admin invoice status updates must notify the affected individual or business owner.");
 assert(/if \(input\.action === "payment_status"\)[\s\S]*\.select\("id, invoice_id, provider_reference, user_id, organization_id"\)[\s\S]*ownerFinancialNotification = \{[\s\S]*actionUrl: data\.organization_id \? "\/dashboard\/business\/payments" : "\/dashboard\/individual\/payments"/.test(mahabahSource), "Admin payment status updates must notify the affected individual or business owner.");
 assert(/if \(input\.action === "payment_status"\)[\s\S]*const linkedInvoiceId = \(data\.invoice_id as string \| null\)[\s\S]*status === "succeeded"[\s\S]*\? "paid"[\s\S]*status === "failed" \|\| status === "refunded"[\s\S]*\? "due"[\s\S]*\.from\("invoices"\)[\s\S]*\.update\(\{[\s\S]*status: invoiceStatus/.test(mahabahSource), "Admin payment status updates must synchronize the linked invoice status.");
 assert(/if \(input\.action === "subscription_status"\)[\s\S]*\.select\("id, plan_name_ar, user_id, organization_id"\)[\s\S]*ownerFinancialNotification = \{[\s\S]*actionUrl: data\.organization_id \? "\/dashboard\/business\/subscriptions" : "\/dashboard\/individual\/subscriptions"/.test(mahabahSource), "Admin subscription status updates must notify the affected individual or business owner.");
-assert(/ownerFinancialNotification && \(ownerFinancialNotification\.userId \|\| ownerFinancialNotification\.organizationId\)[\s\S]*\.from\("notifications"\)\.insert\(\{[\s\S]*category: "financial"[\s\S]*metadata: ownerFinancialNotification\.metadata/.test(mahabahSource), "Admin financial owner notifications must be persisted as financial notifications.");
+assert(/ownerFinancialNotification && \(ownerFinancialNotification\.userId \|\| ownerFinancialNotification\.organizationId\)[\s\S]*(?:\.from\("notifications"\)\.insert|insertRequiredNotification\(supabase, )\(?\{[\s\S]*category: "financial"[\s\S]*metadata: ownerFinancialNotification\.metadata/.test(mahabahSource), "Admin financial owner notifications must be persisted as financial notifications.");
 assert(mahabahSource.includes("dashboardAdminProviderStatus"), "Admin provider actions must validate provider status before persistence.");
 assert(/if \(input\.action === "provider_status"\)[\s\S]*dashboardAdminProviderStatus\(input\.status\)[\s\S]*provider_status_invalid[\s\S]*providerStatusToReviewStatus\(providerStatus\)[\s\S]*\.from\("service_providers"\)[\s\S]*\.update\(\{ status \}\)/.test(mahabahSource), "Admin provider status updates must reject invalid statuses before updating service_providers.");
 assert(/if \(input\.action === "provider_save"\)[\s\S]*dashboardAdminProviderStatus\(input\.status \?\? "pending"\)[\s\S]*provider_status_invalid[\s\S]*providerStatusToReviewStatus\(providerStatus\)[\s\S]*\.from\("service_providers"\)/.test(mahabahSource), "Admin provider saves must reject invalid provider status before upserting service_providers.");
@@ -430,7 +445,7 @@ assert(dashboardCommunicationActionsSource.includes("support_ticket_attachment")
 assert(/function normalizeSupportPriority[\s\S]*\["low", "normal", "high", "urgent"\]/.test(mahabahSource), "Support ticket persistence must normalize and whitelist priority values.");
 assert(/export async function createDashboardSupportTicket[\s\S]*support_payload_invalid[\s\S]*support_priority_invalid[\s\S]*priority,\n\s*metadata/.test(mahabahSource), "Support ticket creation must reject invalid text payloads and unsupported priorities before insert.");
 assert(dashboardSupportSource.includes('action.message === "support_payload_invalid"') && dashboardSupportSource.includes('action.message === "support_priority_invalid"'), "Support ticket API must return specific create validation errors.");
-assert(/\.update\(\{\s*entity_id: data\.id,\s*entity_type: "support_ticket"/m.test(mahabahSource), "Support ticket creation must relink pre-submission attachments to the created ticket.");
+assert(/\.update\(\{\s*entity_id: (?:data\.id|ticketId),\s*entity_type: "support_ticket"/m.test(mahabahSource), "Support ticket creation must relink pre-submission attachments to the created ticket.");
 const supportTicketCreatedAuditBlock = mahabahSource.match(/action: "support_ticket_created"[\s\S]*?metadata: \{[\s\S]*?\n\s{4}\},/)?.[0] ?? "";
 assert(/reference,[\s\S]*scope: input\.scope \?\? "individual",[\s\S]*category,[\s\S]*clientReference: input\.clientReference \?\? null,/.test(supportTicketCreatedAuditBlock), "Support ticket audit metadata must keep reference, scope, category, and attachment reference.");
 assert((supportTicketCreatedAuditBlock.match(/scope: input\.scope \?\? "individual"/g) ?? []).length === 1, "Support ticket audit metadata must not duplicate the scope key.");
@@ -439,7 +454,7 @@ assert(/export async function getDashboardAdminSupportTicket[\s\S]*\.from\("supp
 assert(/function adminSupportOwnerLabel[\s\S]*lookup\.organizations\.has\(row\.organization_id\)[\s\S]*lookup\.users\.has\(row\.requester_user_id\)/.test(mahabahSource), "Admin support ticket owner labels must resolve real Supabase organization/profile names before falling back to generic labels.");
 assert(/export async function listDashboardAdminSupportTickets[\s\S]*loadFinancialOwnerLookup\(data\.map[\s\S]*mapSupportTicketRow\(item, lookup\)/.test(mahabahSource), "Admin support ticket list must hydrate owner labels from Supabase lookup data.");
 assert(/export async function getDashboardAdminSupportTicket[\s\S]*loadFinancialOwnerLookup\(\[\{ user_id: ticketData\.requester_user_id, organization_id: ticketData\.organization_id \}\]\)[\s\S]*mapSupportTicketRow\(ticketData, lookup\)/.test(mahabahSource), "Admin support ticket detail must hydrate the selected ticket owner label from Supabase lookup data.");
-assert(/if \(status \|\| \(reply && !input\.internal\)\) \{[\s\S]*\.from\("notifications"\)\.insert/.test(mahabahSource), "Internal admin support notes must not create customer-facing notifications unless a status update is included.");
+assert(/if \(status \|\| \(reply && !input\.internal\)\) \{\s*await (?:supabase\.from\("notifications"\)\.insert|insertRequiredNotification)/.test(mahabahSource), "Internal admin support notes must not create customer-facing notifications unless a status update is included.");
 assert(/export async function updateDashboardSupportTicket[\s\S]*status && !\["submitted", "completed", "cancelled"\]\.includes\(status\)[\s\S]*support_status_invalid/.test(mahabahSource), "Customer support ticket updates must not allow admin-only processing statuses.");
 assert(/export async function updateDashboardSupportTicket[\s\S]*support_message_invalid/.test(mahabahSource) && /export async function updateDashboardAdminSupportTicket[\s\S]*support_message_invalid/.test(mahabahSource), "Support ticket update helpers must reject invalid reply text before writing messages.");
 assert(dashboardSupportSource.includes('action.message === "support_message_invalid"') && dashboardAdminSupportSource.includes('action.message === "support_message_invalid"'), "User and admin support APIs must return specific invalid-message responses.");
@@ -483,7 +498,7 @@ assert(mahabahSource.includes('message: "invoice_not_payable"') && mahabahSource
 assert(dashboardFinancialPaySource.includes('action.message === "invoice_already_paid"') && dashboardFinancialPaySource.includes("الفاتورة مسددة مسبقاً"), "Financial payment API must return a specific already-paid response.");
 assert(dashboardFinancialPaySource.includes('action.message === "invoice_not_payable"') && dashboardFinancialPaySource.includes("لا يمكن سداد هذه الفاتورة بحالتها الحالية"), "Financial payment API must return a specific not-payable response.");
 assert(dashboardSubscriptionSource.includes("planName: z.string().trim().min(2).max(80)") && dashboardSubscriptionSource.includes("z.number().min(0).max(1_000_000)"), "Financial subscription API must bound plan names and amounts before updating subscriptions.");
-assert(mahabahSource.includes('message: "subscription_plan_invalid"') && mahabahSource.includes("amount > 1_000_000"), "Subscription plan updates must reject invalid names or excessive amounts inside the persistence helper.");
+assert(mahabahSource.includes('message: "subscription_plan_invalid"') && mahabahSource.includes("subscriptionPlanPrice(planName, scope)"), "Subscription plan updates must take the price from the server-side plan catalog and reject unknown plans.");
 assert(dashboardSubscriptionSource.includes('action.message === "subscription_plan_invalid"') && dashboardSubscriptionSource.includes("بيانات الباقة غير صحيحة"), "Financial subscription API must return a specific invalid-plan response.");
 assert(/const staleInvoices = \(existingInvoices \?\? \[\]\)[\s\S]*jsonRecord\(invoice\.metadata\)[\s\S]*replacedByPlan: planName/.test(mahabahSource), "Subscription plan changes must preserve existing invoice metadata when cancelling stale invoices.");
 assert(/let cancelledStaleSubscriptions = 0[\s\S]*\.from\("subscriptions"\)[\s\S]*\.neq\("id", subscriptionId\)[\s\S]*\.in\("status", \["active", "pending"\]\)[\s\S]*status: "cancelled"[\s\S]*cancelledStaleSubscriptions = staleSubscriptionIds\.length/.test(mahabahSource), "Subscription plan changes must cancel older active or pending subscriptions for the same owner.");
@@ -649,8 +664,15 @@ function navPathsForRole(role) {
   return unique([...block.matchAll(/path:\s*"([^"]*)"/g)].map((match) => match[1]).filter(Boolean));
 }
 
+function dispatcherLineHandles(source, role, navPath) {
+  return source.split("\n").some((line) =>
+    line.includes(`config.role === "${role}"`) &&
+    (line.includes(`activePath === "${navPath}"`) || line.includes(`activePath.startsWith("${navPath}`)));
+}
+
 function dispatcherHandles(role, navPath) {
   if (!navPath) return true;
+  if (dispatcherLineHandles(dashboardPageSource, role, navPath) || dispatcherLineHandles(dashboardUiSource, role, navPath)) return true;
   if (dashboardPageSource.includes(`config.role === "${role}" && activePath === "${navPath}"`)) return true;
   if (dashboardUiSource.includes(`config.role === "${role}" && activePath === "${navPath}"`)) return true;
   if (["asset-details", "contribution-details", "service-details"].includes(navPath)) {

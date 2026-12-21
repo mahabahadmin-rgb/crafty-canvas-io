@@ -9,6 +9,7 @@ import { NewsletterForm } from "@/components/sections/newsletter-form";
 
 export const metadata: Metadata = {
   title: "الأخبار",
+  alternates: { canonical: "/news" },
   description: "تابع آخر أخبار القطاع العقاري والمساهمات العقارية وتحديثات مهابة.",
 };
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { payDashboardInvoice } from "@/lib/supabase/mahabah";
+import { ONLINE_PAYMENT_DISABLED_MESSAGE, payDashboardInvoice } from "@/lib/supabase/mahabah";
 import { dashboardScopeAccessError, getMahabahAuthContext } from "@/lib/supabase/auth";
 import { routeErrorBody } from "@/lib/api/route-errors";
 
@@ -36,6 +36,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: accessError === "auth_required" ? "يجب تسجيل الدخول قبل تنفيذ الإجراء" : "لا يملك الحساب صلاحية تنفيذ هذا الإجراء" }, { status: accessError === "auth_required" ? 401 : 403 });
     }
     const action = await payDashboardInvoice({ ...result.data, actor });
+    if (!action.persisted && action.message === "online_payment_disabled") {
+      return NextResponse.json({ ...action, error: ONLINE_PAYMENT_DISABLED_MESSAGE }, { status: 409 });
+    }
     if (!action.persisted && action.message === "invoice_identifier_missing") {
       return NextResponse.json({ ...action, error: "رقم الفاتورة مطلوب لإتمام الدفع" }, { status: 400 });
     }

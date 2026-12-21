@@ -16,3 +16,13 @@ export function formatSar(value: number) {
     maximumFractionDigits: 0,
   }).format(value);
 }
+
+// Dynamic route params can arrive percent-encoded (e.g. Arabic slugs on Workers);
+// decode them so they match the slugs stored in the database.
+export function decodeSlug(slug: string) {
+  try {
+    return decodeURIComponent(slug);
+  } catch {
+    return slug;
+  }
+}

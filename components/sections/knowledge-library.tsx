@@ -27,6 +27,7 @@ function BlogStripCard({ resource }: { resource: Article }) {
 export async function KnowledgeLibrary() {
   const result = await getPublicKnowledgeResources();
   const knowledgeResources = result.data.slice(0, 3);
+  if (knowledgeResources.length === 0) return null;
 
   return (
     <section className="py-3" id="knowledge">

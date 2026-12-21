@@ -3,6 +3,7 @@ import { ContactPageContent } from "@/components/sections/contact-page";
 
 export const metadata: Metadata = {
   title: "تواصل معنا",
+  alternates: { canonical: "/contact" },
   description: "تواصل مع فريق مهابة للاستفسارات والخدمات والمساهمات العقارية.",
 };
 

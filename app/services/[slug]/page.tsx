@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Building2, CheckCircle2, FileText, Star, Users } from "lucide-react";
 import { getServices } from "@/lib/supabase/mahabah";
 import { FinalCTA } from "@/components/sections/final-cta";
+import { decodeSlug } from "@/lib/utils";
 
 export async function generateStaticParams() {
   const servicesResult = await getServices();
@@ -12,14 +13,14 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params;
+  const slug = decodeSlug((await params).slug);
   const servicesResult = await getServices();
   const service = servicesResult.data.find((item) => item.slug === slug);
-  return { title: service?.titleAr ?? "خدمة عقارية", description: service?.descriptionAr };
+  return { title: service?.titleAr ?? "خدمة عقارية", description: service?.descriptionAr, alternates: { canonical: `/services/${slug}` } };
 }
 
 export default async function ServiceDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+  const slug = decodeSlug((await params).slug);
   const servicesResult = await getServices();
   const service = servicesResult.data.find((item) => item.slug === slug);
   if (!service) notFound();

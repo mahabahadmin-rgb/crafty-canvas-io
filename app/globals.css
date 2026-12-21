@@ -282,7 +282,7 @@ button, input, select, textarea, svg text { font: inherit; }
   }
 
   .landing-services-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(var(--service-cols, 6), minmax(0, 1fr)) !important;
   }
 }
 

@@ -9,6 +9,7 @@ import { InterestActionButton } from "@/components/dashboard/dashboard-actions";
 
 export const metadata: Metadata = {
   title: "المساهمات العقارية",
+  alternates: { canonical: "/contributions" },
   description: "استعرض المساهمات العقارية المنظمة والفرص الاستثمارية المطروحة عبر الجهات المرخصة.",
 };
 

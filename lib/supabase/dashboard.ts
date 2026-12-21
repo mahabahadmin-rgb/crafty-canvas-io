@@ -1,5 +1,5 @@
 import type { DashboardMetric, DashboardNavGroup, DashboardOpportunity, DashboardRoleConfig } from "@/lib/data/dashboard";
-import { DEMO_ADMIN_USER_ID, type DashboardActorContext } from "@/lib/supabase/mahabah";
+import { DEMO_ADMIN_USER_ID, liveActorId, type DashboardActorContext } from "@/lib/supabase/mahabah";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 type MetricPatch = Partial<Pick<DashboardMetric, "value" | "unit" | "delta">>;
@@ -213,7 +213,7 @@ export async function hydrateDashboardConfig(config: DashboardRoleConfig, actor?
   if (!supabase) return config;
 
   if (config.role === "individual") {
-    const userId = actor?.userId ?? DEMO_INDIVIDUAL_USER_ID;
+    const userId = liveActorId(actor?.userId, DEMO_INDIVIDUAL_USER_ID);
     const [assets, activeAssets, reviewAssets, interests, contributionInterests, requests, activeRequests, completedRequests, dueInvoices, invoices, unreadNotifications, conversations, profile] = await Promise.all([
       tableCount("real_estate_assets", { owner_user_id: userId }),
       tableCount("real_estate_assets", { owner_user_id: userId, status: "approved" }),
@@ -283,8 +283,8 @@ export async function hydrateDashboardConfig(config: DashboardRoleConfig, actor?
   }
 
   if (config.role === "business") {
-    const organizationId = actor?.organizationId ?? DEMO_BUSINESS_ORG_ID;
-    const userId = actor?.userId ?? DEMO_BUSINESS_USER_ID;
+    const organizationId = liveActorId(actor?.organizationId, DEMO_BUSINESS_ORG_ID);
+    const userId = liveActorId(actor?.userId, DEMO_BUSINESS_USER_ID);
     const [assets, approvedAssets, contributions, approvedContributions, services, openRequests, completedRequests, payments, paymentsTotal, members, interestedAssets, interestedContributions, unreadNotifications, conversations, organization] = await Promise.all([
       tableCount("real_estate_assets", { organization_id: organizationId }),
       tableCount("real_estate_assets", { organization_id: organizationId, status: "approved" }),
@@ -356,7 +356,7 @@ export async function hydrateDashboardConfig(config: DashboardRoleConfig, actor?
     };
   }
 
-  const adminUserId = actor?.userId ?? DEMO_ADMIN_USER_ID;
+  const adminUserId = liveActorId(actor?.userId, DEMO_ADMIN_USER_ID);
   const [users, businesses, totalAssets, approvedAssets, pendingAssets, pendingContributions, pendingServiceRequests, serviceRequests, dueInvoices, supportTickets, revenue, reviewContent, unreadNotifications, openConversations] = await Promise.all([
     tableCount("profiles"),
     tableCount("organizations", { verification_status: "approved" }),
