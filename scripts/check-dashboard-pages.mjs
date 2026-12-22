@@ -34,6 +34,19 @@ async function makeUser(role) {
   return login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 }
 
+// The local dev server restarts itself under memory pressure; wait and retry
+// instead of reporting a dropped connection as a broken page.
+async function fetchWithRetry(url, init, attempts = 4) {
+  for (let i = 1; ; i++) {
+    try {
+      return await globalThis.fetch(url, init);
+    } catch (error) {
+      if (i >= attempts) throw error;
+      await new Promise((resolve) => globalThis.setTimeout(resolve, 5000 * i));
+    }
+  }
+}
+
 let failures = 0;
 let checked = 0;
 try {
@@ -41,7 +54,7 @@ try {
     const cookie = await makeUser(role);
     for (const p of ["", ...nav(role)]) {
       const path = `/dashboard/${role}${p ? `/${p}` : ""}`;
-      const r = await globalThis.fetch(`${BASE}${path}`, { headers: { cookie }, redirect: "manual" });
+      const r = await fetchWithRetry(`${BASE}${path}`, { headers: { cookie }, redirect: "manual" });
       await r.text();
       // Next.js embeds its not-found boundary markup in every page payload, so
       // rely on the HTTP status (notFound() renders with 404, crashes with 500).
@@ -53,6 +66,9 @@ try {
       if (!ok || process.argv.includes("-v")) console.log(`${ok ? "OK  " : "FAIL"} ${r.status} ${path}${notFound ? " [not-found]" : ""}${crashed ? " [crash]" : ""}${r.headers.get("location") ? ` -> ${r.headers.get("location")}` : ""}`);
     }
   }
+} catch (error) {
+  failures++;
+  console.log(`ERROR ${error instanceof Error ? error.message : error}`);
 } finally {
   for (const id of createdIds) {
     await admin.from("audit_logs").delete().eq("actor_user_id", id);

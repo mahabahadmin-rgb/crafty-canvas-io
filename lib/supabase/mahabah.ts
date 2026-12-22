@@ -1017,7 +1017,7 @@ function compactDateLabel(value: string | null | undefined) {
   if (!value) return "غير محدد";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("ar-SA", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+  return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short", year: "numeric" }).format(date);
 }
 
 function staticAdminProviders(): DashboardAdminProvider[] {
@@ -1099,8 +1099,52 @@ function auditActionLabel(action: string, entityType: string) {
   if (action.includes("content_status")) return "تحديث حالة محتوى";
   if (action.includes("provider_status")) return "تحديث حالة مزود خدمة";
   if (action.includes("dashboard_document_uploaded")) return "رفع مستند";
+  if (action === "account_settings_saved") return "حفظ إعدادات الحساب";
   if (action.includes("account_")) return "تحديث حالة حساب";
-  return `${action.replaceAll("_", " ")} · ${entityType}`;
+  const entity = auditEntityLabel(entityType);
+  const labels: Record<string, string> = {
+    approve: `اعتماد ${entity}`,
+    public_asset_drafted: "حفظ مسودة أصل من الموقع",
+    public_service_request_drafted: "حفظ مسودة طلب خدمة من الموقع",
+    public_submission_received: `استلام ${entity} من الموقع`,
+    public_submission_document_uploaded: "رفع مرفق من نموذج الموقع",
+    dashboard_request_submitted: `إرسال ${entity} من لوحة التحكم`,
+    dashboard_request_invoice_created: "إنشاء فاتورة طلب",
+    dashboard_conversation_archived: "أرشفة محادثة",
+    auth_register: entityType === "organization" ? "تسجيل منشأة جديدة" : "تسجيل حساب جديد",
+    auth_email_verified: "تأكيد البريد الإلكتروني",
+    auth_onboarding_completed: entityType === "organization" ? "استكمال بيانات المنشأة" : "استكمال بيانات الحساب",
+    content_saved: "حفظ محتوى",
+    admin_conversation_archived: "أرشفة محادثة",
+    admin_message_sent: "إرسال رسالة",
+    admin_notification_sent: "إرسال إشعار",
+    admin_support_ticket_updated: "تحديث تذكرة دعم",
+    support_ticket_created: "فتح تذكرة دعم",
+    support_ticket_updated: "تحديث تذكرة دعم",
+    subscription_plan_updated: "تعديل باقة اشتراك",
+    verification_fee_invoice_created: "إنشاء فاتورة توثيق",
+  };
+  return labels[action] ?? `${action.replaceAll("_", " ")} · ${entity}`;
+}
+
+function auditEntityLabel(entityType: string) {
+  const labels: Record<string, string> = {
+    asset: "أصل عقاري",
+    real_estate_asset: "أصل عقاري",
+    contribution: "مساهمة عقارية",
+    real_estate_contribution: "مساهمة عقارية",
+    service_request: "طلب خدمة",
+    verification_request: "طلب توثيق",
+    document: "مستند",
+    profile: "حساب",
+    organization: "منشأة",
+    content_item: "محتوى",
+    session: "جلسة",
+    report: "تقرير",
+    admin_role: "دور وظيفي",
+    support_ticket: "تذكرة دعم",
+  };
+  return labels[entityType] ?? entityType;
 }
 
 function auditStatus(action: string, metadata: Record<string, Json>): DashboardAdminAuditLog["status"] {
@@ -7276,4 +7320,45 @@ export async function saveContentItem(input: {
   });
 
   return { ok: true, persisted: true, id: savedContentId, savedAt: (data?.updated_at as string | undefined) ?? savedAt };
+}
+
+export type AdminQueueCounts = {
+  assets: number;
+  contributions: number;
+  serviceRequests: number;
+  verification: number;
+  support: number;
+  review: number;
+};
+
+/** Items waiting for an admin, used for sidebar badges and the admin home. */
+export async function getAdminQueueCounts(): Promise<AdminQueueCounts> {
+  const empty: AdminQueueCounts = { assets: 0, contributions: 0, serviceRequests: 0, verification: 0, support: 0, review: 0 };
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return empty;
+
+  const waiting = ["submitted", "in_review"];
+  type CountQuery = ReturnType<ReturnType<typeof supabase.from>["select"]>;
+  const count = async (table: string, apply: (query: CountQuery) => PromiseLike<{ count: number | null; error: unknown }>) => {
+    const { count: total, error } = await apply(supabase.from(table).select("id", { count: "exact", head: true }));
+    return error ? 0 : total ?? 0;
+  };
+
+  const [assets, contributions, serviceRequests, verification, support] = await Promise.all([
+    count("real_estate_assets", (query) => query.in("status", waiting)),
+    count("real_estate_contributions", (query) => query.in("status", waiting)),
+    count("service_requests", (query) => query.in("status", waiting)),
+    count("verification_requests", (query) => query.in("status", waiting)),
+    count("support_tickets", (query) => query.in("status", ["submitted", "in_review", "in_progress"])),
+  ]);
+
+  return { assets, contributions, serviceRequests, verification, support, review: assets + contributions + verification };
+}
+
+export async function getDashboardDisplayName(userId?: string | null, fallback = "مدير النظام") {
+  const supabase = getSupabaseAdmin();
+  if (!supabase || !userId) return fallback;
+  const { data } = await supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle();
+  const name = typeof data?.full_name === "string" ? data.full_name.trim() : "";
+  return name || fallback;
 }

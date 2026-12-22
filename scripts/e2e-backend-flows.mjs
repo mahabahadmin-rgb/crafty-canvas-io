@@ -38,7 +38,18 @@ async function call(path, { method = "GET", cookie, json, form } = {}) {
   let body;
   if (json) { headers["content-type"] = "application/json"; body = JSON.stringify(json); }
   if (form) body = form;
-  const res = await fetch(`${BASE}${path}`, { method, headers, body, redirect: "manual" });
+  let res;
+  // A local dev server can restart itself mid-run; retry page loads (GET only,
+  // so nothing is submitted twice) when the connection drops.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      res = await fetch(`${BASE}${path}`, { method, headers, body, redirect: "manual" });
+      break;
+    } catch (error) {
+      if (method !== "GET" || attempt >= 4) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 5000 * attempt));
+    }
+  }
   const text = await res.text();
   let data = null;
   try { data = JSON.parse(text); } catch { /* html */ }
