@@ -42,6 +42,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { LinkPendingIcon } from "@/components/ui/link-pending-icon";
 import { Separator } from "@/components/ui/separator";
 import { adminNav, adminNavItemFor, type AdminNavIcon } from "@/lib/data/admin-nav";
 import { dashboardHref } from "@/lib/data/dashboard";
@@ -109,7 +110,7 @@ function AdminSidebar({ activePath, counts, ownerName }: { activePath: string; c
                         )}
                       >
                         <Link href={dashboardHref("admin", item.path)} onClick={close}>
-                          <Icon className="size-4 shrink-0" />
+                          <LinkPendingIcon><Icon className="size-4 shrink-0" /></LinkPendingIcon>
                           <span>{item.label}</span>
                         </Link>
                       </SidebarMenuButton>

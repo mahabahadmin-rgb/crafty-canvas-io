@@ -208,13 +208,37 @@ function relativeUpdatedLabel(value?: string | null) {
   return `منذ ${Math.round(hours / 24)} يوم`;
 }
 
+/** Unread badges only (2 queries), for pages that do not show the metrics. */
+export async function hydrateDashboardBadges(config: DashboardRoleConfig, actor?: DashboardActorContext | null): Promise<DashboardRoleConfig> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase || config.role === "admin") return config;
+
+  let counts: Array<number | null>;
+  if (config.role === "business") {
+    const organizationId = liveActorId(actor?.organizationId, DEMO_BUSINESS_ORG_ID);
+    counts = await Promise.all([
+      tableCount("notifications", { organization_id: organizationId, read_at: null }),
+      tableCount("conversations", { organization_id: organizationId, status: "open" }),
+    ]);
+  } else {
+    const userId = liveActorId(actor?.userId, DEMO_INDIVIDUAL_USER_ID);
+    counts = await Promise.all([
+      tableCount("notifications", { user_id: userId, read_at: null }),
+      tableCount("conversation_participants", { user_id: userId }),
+    ]);
+  }
+
+  const topbarBadges = { notifications: String(counts[0] ?? 0), messages: String(counts[1] ?? 0) };
+  return { ...config, nav: patchNavBadges(config.nav, topbarBadges), topbarBadges };
+}
+
 export async function hydrateDashboardConfig(config: DashboardRoleConfig, actor?: DashboardActorContext | null): Promise<DashboardRoleConfig> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return config;
 
   if (config.role === "individual") {
     const userId = liveActorId(actor?.userId, DEMO_INDIVIDUAL_USER_ID);
-    const [assets, activeAssets, reviewAssets, interests, contributionInterests, requests, activeRequests, completedRequests, dueInvoices, invoices, unreadNotifications, conversations, profile] = await Promise.all([
+    const [assets, activeAssets, reviewAssets, interests, contributionInterests, requests, activeRequests, completedRequests, dueInvoices, invoices, unreadNotifications, conversations, profile, liveOpportunities] = await Promise.all([
       tableCount("real_estate_assets", { owner_user_id: userId }),
       tableCount("real_estate_assets", { owner_user_id: userId, status: "approved" }),
       tableCountIn("real_estate_assets", "status", ["submitted", "in_review", "needs_changes"], { owner_user_id: userId }),
@@ -228,6 +252,7 @@ export async function hydrateDashboardConfig(config: DashboardRoleConfig, actor?
       tableCount("notifications", { user_id: userId, read_at: null }),
       tableCount("conversation_participants", { user_id: userId }),
       singleRow<SummaryRow>("profiles", "profile_completion, verification_status, updated_at", { id: userId }),
+      listDashboardOpportunities(),
     ]);
     const completion = profileProgress(profile);
     const totalInterests = (interests ?? 0) + (contributionInterests ?? 0);
@@ -235,7 +260,6 @@ export async function hydrateDashboardConfig(config: DashboardRoleConfig, actor?
       notifications: String(unreadNotifications ?? 0),
       messages: String(conversations ?? 0),
     };
-    const liveOpportunities = await listDashboardOpportunities();
 
     return {
       ...config,
@@ -285,7 +309,7 @@ export async function hydrateDashboardConfig(config: DashboardRoleConfig, actor?
   if (config.role === "business") {
     const organizationId = liveActorId(actor?.organizationId, DEMO_BUSINESS_ORG_ID);
     const userId = liveActorId(actor?.userId, DEMO_BUSINESS_USER_ID);
-    const [assets, approvedAssets, contributions, approvedContributions, services, openRequests, completedRequests, payments, paymentsTotal, members, interestedAssets, interestedContributions, unreadNotifications, conversations, organization] = await Promise.all([
+    const [assets, approvedAssets, contributions, approvedContributions, services, openRequests, completedRequests, payments, paymentsTotal, members, interestedAssets, interestedContributions, unreadNotifications, conversations, organization, liveOpportunities] = await Promise.all([
       tableCount("real_estate_assets", { organization_id: organizationId }),
       tableCount("real_estate_assets", { organization_id: organizationId, status: "approved" }),
       tableCount("real_estate_contributions", { organization_id: organizationId }),
@@ -301,6 +325,7 @@ export async function hydrateDashboardConfig(config: DashboardRoleConfig, actor?
       tableCount("notifications", { organization_id: organizationId, read_at: null }),
       tableCount("conversations", { organization_id: organizationId, status: "open" }),
       singleRow<SummaryRow>("organizations", "status, profile_completion, verification_status, updated_at", { id: organizationId }),
+      listDashboardOpportunities(),
     ]);
     const completion = profileProgress(organization, organization?.status);
     const orgIsReady = organization?.status === "approved" || completion >= 90;
@@ -309,7 +334,6 @@ export async function hydrateDashboardConfig(config: DashboardRoleConfig, actor?
       notifications: String(unreadNotifications ?? 0),
       messages: String(conversations ?? 0),
     };
-    const liveOpportunities = await listDashboardOpportunities();
 
     return {
       ...config,
@@ -357,7 +381,7 @@ export async function hydrateDashboardConfig(config: DashboardRoleConfig, actor?
   }
 
   const adminUserId = liveActorId(actor?.userId, DEMO_ADMIN_USER_ID);
-  const [users, businesses, totalAssets, approvedAssets, pendingAssets, pendingContributions, pendingServiceRequests, serviceRequests, dueInvoices, supportTickets, revenue, reviewContent, unreadNotifications, openConversations] = await Promise.all([
+  const [users, businesses, totalAssets, approvedAssets, pendingAssets, pendingContributions, pendingServiceRequests, serviceRequests, dueInvoices, supportTickets, revenue, reviewContent, unreadNotifications, openConversations, liveOpportunities] = await Promise.all([
     tableCount("profiles"),
     tableCount("organizations", { verification_status: "approved" }),
     tableCount("real_estate_assets"),
@@ -372,6 +396,7 @@ export async function hydrateDashboardConfig(config: DashboardRoleConfig, actor?
     tableCount("content_items", { status: "review" }),
     tableCount("notifications", { user_id: adminUserId, read_at: null }),
     tableCount("conversations", { status: "open" }),
+    listDashboardOpportunities(),
   ]);
   const reviewQueue = (pendingAssets ?? 0) + (pendingContributions ?? 0) + (pendingServiceRequests ?? 0) + (supportTickets ?? 0);
   const contentReady = percentage(reviewContent === null ? null : Math.max(0, 20 - reviewContent), 20, 92);
@@ -379,7 +404,6 @@ export async function hydrateDashboardConfig(config: DashboardRoleConfig, actor?
     notifications: String(unreadNotifications ?? 0),
     messages: String((openConversations ?? 0) + (supportTickets ?? 0)),
   };
-  const liveOpportunities = await listDashboardOpportunities();
 
   return {
     ...config,

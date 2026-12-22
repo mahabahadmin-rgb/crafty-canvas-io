@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Article, Asset, AssetStatus, Contribution, ContributionStage, KnowledgeResource } from "@/lib/types";
 import { assets as staticAssets } from "@/lib/data/assets";
 import { articles as staticArticles, knowledgeResources as staticKnowledgeResources } from "@/lib/data/articles";
@@ -7331,8 +7332,8 @@ export type AdminQueueCounts = {
   review: number;
 };
 
-/** Items waiting for an admin, used for sidebar badges and the admin home. */
-export async function getAdminQueueCounts(): Promise<AdminQueueCounts> {
+/** Items waiting for an admin, used for sidebar badges and the admin home (one lookup per request). */
+export const getAdminQueueCounts = cache(async (): Promise<AdminQueueCounts> => {
   const empty: AdminQueueCounts = { assets: 0, contributions: 0, serviceRequests: 0, verification: 0, support: 0, review: 0 };
   const supabase = getSupabaseAdmin();
   if (!supabase) return empty;
@@ -7353,7 +7354,7 @@ export async function getAdminQueueCounts(): Promise<AdminQueueCounts> {
   ]);
 
   return { assets, contributions, serviceRequests, verification, support, review: assets + contributions + verification };
-}
+});
 
 export async function getDashboardDisplayName(userId?: string | null, fallback = "مدير النظام") {
   const supabase = getSupabaseAdmin();

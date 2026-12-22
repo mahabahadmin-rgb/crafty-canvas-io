@@ -125,6 +125,7 @@ import {
   type DashboardSystemAdmin,
   supabaseRuntimeState,
 } from "@/lib/supabase/mahabah";
+import { hydrateDashboardConfig } from "@/lib/supabase/dashboard";
 import {
   dashboardBrown,
   dashboardHref,
@@ -9727,7 +9728,7 @@ export function StaticTablePage({ config, activePath, searchParams = {}, actor =
       </section>
 
       <section className="grid gap-3 md:grid-cols-4">
-        {config.summaryMetrics.slice(0, 4).map((metric) => <MetricCard key={metric.label} metric={metric} compact />)}
+        <LiveSummaryMetrics config={config} actor={actor} />
       </section>
 
       <section className="rounded-[22px] border p-4 shadow-card" style={{ backgroundColor: uiColors.surface, borderColor: uiColors.border }}>
@@ -9756,6 +9757,11 @@ export function StaticTablePage({ config, activePath, searchParams = {}, actor =
       </section>
     </div>
   );
+}
+
+async function LiveSummaryMetrics({ config, actor }: { config: DashboardRoleConfig; actor: DashboardActorContext | null }) {
+  const { summaryMetrics } = await hydrateDashboardConfig(config, actor);
+  return summaryMetrics.slice(0, 4).map((metric) => <MetricCard key={metric.label} metric={metric} compact />);
 }
 
 function TableRow({ row }: { row: StaticRow }) {

@@ -284,15 +284,8 @@ type AccountState = {
   suspended: boolean;
 };
 
-/**
- * Resolves the effective role from the database (profiles.role is the single
- * source of truth; the JWT app_metadata role is only a fallback for accounts
- * without a profile row). Admins stay admins even if they also own an org.
- * Throws if the lookup fails, so a transient DB error can never silently
- * downgrade or upgrade an account.
- */
-async function resolveAccountState(admin: SupabaseClient, userId: string, fallbackRole: unknown): Promise<AccountState> {
-  const [profileResult, organizationResult] = await Promise.all([
+function loadAccountRows(admin: SupabaseClient, userId: string) {
+  return Promise.all([
     admin.from("profiles").select("role, verification_status").eq("id", userId).maybeSingle(),
     admin
       .from("organizations")
@@ -302,6 +295,17 @@ async function resolveAccountState(admin: SupabaseClient, userId: string, fallba
       .limit(1)
       .maybeSingle(),
   ]);
+}
+
+/**
+ * Resolves the effective role from the database (profiles.role is the single
+ * source of truth; the JWT app_metadata role is only a fallback for accounts
+ * without a profile row). Admins stay admins even if they also own an org.
+ * Throws if the lookup fails, so a transient DB error can never silently
+ * downgrade or upgrade an account.
+ */
+async function resolveAccountState(admin: SupabaseClient, userId: string, fallbackRole: unknown, rows = loadAccountRows(admin, userId)): Promise<AccountState> {
+  const [profileResult, organizationResult] = await rows;
   if (profileResult.error) throw new Error(`profile_lookup_failed: ${profileResult.error.message}`);
   if (organizationResult.error) throw new Error(`organization_lookup_failed: ${organizationResult.error.message}`);
 
@@ -330,20 +334,38 @@ export async function getMahabahAuthContextFromCookieHeader(cookieHeader: string
   if (!publicClient) return devAdminContextFromToken(accessToken) ?? devAdminContextFromToken(cookies.get(MAHABAH_AUTH_COOKIES.refreshToken));
   if (!accessToken) return null;
 
+  // Start the account lookup alongside the session check instead of after it.
+  // The token is not trusted yet at this point: the rows are only used once
+  // Supabase has verified the token and confirmed the same user id.
+  const admin = getSupabaseAdmin();
+  const claimedUserId = tokenSubject(accessToken);
+  const claimedRows = admin && claimedUserId ? loadAccountRows(admin, claimedUserId) : null;
+  claimedRows?.catch(() => undefined);
+
   const user = await resolveMahabahCookieUser(publicClient, accessToken);
   if (!user) return null;
 
-  const admin = getSupabaseAdmin();
   if (!admin) {
     return { userId: user.id, email: user.email ?? null, role: authRole(user.app_metadata?.account_role) ?? "individual", organizationId: null };
   }
 
   try {
-    const state = await resolveAccountState(admin, user.id, user.app_metadata?.account_role);
+    const rows = claimedRows && claimedUserId === user.id ? claimedRows : undefined;
+    const state = await resolveAccountState(admin, user.id, user.app_metadata?.account_role, rows);
     if (state.suspended) return null;
     return { userId: user.id, email: user.email ?? null, role: state.role, organizationId: state.organizationId };
   } catch (error) {
     console.error(`[mahabah-auth] ${error instanceof Error ? error.message : "account lookup failed"}`);
+    return null;
+  }
+}
+
+/** The user id a token claims to belong to. NOT verified. */
+function tokenSubject(accessToken: string): string | null {
+  try {
+    const { sub } = JSON.parse(Buffer.from(accessToken.split(".")[1] ?? "", "base64url").toString("utf8")) as { sub?: unknown };
+    return typeof sub === "string" && /^[0-9a-f-]{36}$/i.test(sub) ? sub : null;
+  } catch {
     return null;
   }
 }

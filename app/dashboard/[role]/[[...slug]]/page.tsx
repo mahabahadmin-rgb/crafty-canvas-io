@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { DashboardPage } from "@/components/dashboard/dashboard-page";
 import { dashboardRoles, findNavItem, type DashboardRole } from "@/lib/data/dashboard";
 import { adminAccessError, dashboardRedirect, dashboardScopeAccessError, getMahabahAuthContextFromCookieHeader } from "@/lib/supabase/auth";
-import { hydrateDashboardConfig } from "@/lib/supabase/dashboard";
+import { hydrateDashboardBadges, hydrateDashboardConfig } from "@/lib/supabase/dashboard";
 
 export const metadata: Metadata = {
   title: "لوحة التحكم",
@@ -33,6 +33,12 @@ export default async function RoleDashboardPage({ params, searchParams }: PagePr
     redirect(`/auth/login?next=${next}`);
   }
   const actor = authContext;
-  const config = await hydrateDashboardConfig(dashboardRoles[typedRole], actor);
+  // The admin shell loads its own counts, and sub-pages only show the badges:
+  // the full set of metrics is loaded for the individual/business home only.
+  const config = typedRole === "admin"
+    ? dashboardRoles.admin
+    : activePath
+      ? await hydrateDashboardBadges(dashboardRoles[typedRole], actor)
+      : await hydrateDashboardConfig(dashboardRoles[typedRole], actor);
   return <DashboardPage config={config} activePath={activePath} searchParams={resolvedSearchParams} actor={actor} />;
 }

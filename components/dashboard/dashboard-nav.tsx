@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { dashboardHref, type DashboardNavGroup, type DashboardNavItem, type DashboardRole } from "@/lib/data/dashboard";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { LinkPendingIcon } from "@/components/ui/link-pending-icon";
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -102,7 +103,7 @@ function DashboardNavLink({
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={active} tooltip={{ children: item.label, side: "left" }}>
         <Link href={dashboardHref(role, item.path)} onClick={onNavigate} aria-current={active ? "page" : undefined}>
-          <NavIcon name={item.icon} />
+          <LinkPendingIcon><NavIcon name={item.icon} /></LinkPendingIcon>
           <span>{item.label}</span>
         </Link>
       </SidebarMenuButton>
