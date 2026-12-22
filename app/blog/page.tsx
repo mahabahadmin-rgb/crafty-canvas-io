@@ -8,6 +8,7 @@ import { FinalCTA } from "@/components/sections/final-cta";
 
 export const metadata: Metadata = {
   title: "المدونة",
+  alternates: { canonical: "/blog" },
   description: "مقالات وتحليلات متخصصة في القطاع العقاري والمساهمات العقارية.",
 };
 

@@ -39,10 +39,23 @@ import {
   XCircle,
   type LucideIcon,
 } from "lucide-react";
+import { AdminPageHeader, shortRef } from "@/components/admin/admin-ui";
+import { AdminStatusTabs } from "@/components/admin/admin-list";
 import { AdminAccountStatusButton, AdminManagementActionButton, DashboardDocumentUploadButton, DashboardRequestFormSubmitButton, InterestActionButton, ReviewDecisionButton, SaveAccountSettingsButton, SubmitVerificationRequestButton } from "@/components/dashboard/dashboard-actions";
 import { AdminArchiveConversationButton, AdminMessageThread, AdminNotificationReadButton, AdminNotificationSendForm, AdminSupportTicketReplyForm, AdminSupportTicketUpdateButton, ArchiveConversationButton, DashboardMessageThread, DashboardSupportTicketForm, DashboardSupportTicketReplyForm, DashboardSupportTicketUpdateButton, MarkNotificationsReadButton } from "@/components/dashboard/communication-actions";
 import { FinancialExportButton, PayInvoiceButton, SubscriptionPlanButton } from "@/components/dashboard/financial-actions";
-import { cn, formatArea, formatSar } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
+// Dashboards show Gregorian dates and Latin digits (e.g. "29 يونيو 2026", "250,000,000 ر.س").
+const DASHBOARD_LOCALE = "ar-SA-u-ca-gregory-nu-latn";
+const sarFormatter = new Intl.NumberFormat(DASHBOARD_LOCALE, { style: "currency", currency: "SAR", maximumFractionDigits: 0 });
+const numberFormatter = new Intl.NumberFormat(DASHBOARD_LOCALE);
+function formatSar(value: number) {
+  return sarFormatter.format(value);
+}
+function formatArea(areaSqm: number) {
+  return `${numberFormatter.format(areaSqm)} م²`;
+}
 import { realEstateServices } from "@/lib/data/services";
 import {
   listDashboardFinancial,
@@ -50,6 +63,7 @@ import {
   listDashboardAdminAccounts,
   listDashboardAdminAssets,
   listDashboardAdminAuditLogs,
+  listDashboardOwnAuditLogs,
   listDashboardAdminContributions,
   listDashboardAdminContentComments,
   listDashboardAdminContentItems,
@@ -125,6 +139,11 @@ import {
   type StaticRow,
   type TrendTone,
 } from "@/lib/data/dashboard";
+import { subscriptionPlanPrice } from "@/lib/subscription-plans";
+
+function planPrice(title: string, scope: "individual" | "business" | "admin") {
+  return scope === "admin" ? 0 : subscriptionPlanPrice(title, scope) ?? 0;
+}
 
 const icons: Record<string, LucideIcon> = {
   building: Building2,
@@ -187,6 +206,7 @@ function StatusPill({ label, tone = "gold" }: { label: string; tone?: TrendTone 
 }
 
 export function DashboardTopbar({ config }: { config: DashboardRoleConfig }) {
+  if (config.role === "admin") return null;
   const badges = config.topbarBadges ?? {};
   return (
     <div className="mb-4 hidden items-center justify-between gap-4 lg:flex">
@@ -1222,7 +1242,7 @@ function normalizeDashboardSearch(value: string) {
   return value.toLocaleLowerCase("ar-SA").replace(/\s+/g, " ").trim();
 }
 
-function matchesDashboardSearch(query: string, values: Array<string | number | null | undefined>) {
+export function matchesDashboardSearch(query: string, values: Array<string | number | null | undefined>) {
   const normalizedQuery = normalizeDashboardSearch(query);
   if (!normalizedQuery) return true;
   return values.some((value) => normalizeDashboardSearch(String(value ?? "")).includes(normalizedQuery));
@@ -1345,7 +1365,7 @@ async function IndividualBrowseAssetsPage({ config, variant, actor = null, searc
             scope: "individual",
             entityId: row.id,
             entityRef: row.slug,
-            entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "real_estate_asset"],
+            entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission", "real_estate_asset"],
             actor,
           }),
         ),
@@ -1855,7 +1875,7 @@ async function IndividualAssetDetailsPage({ config, actor = null, searchParams =
       scope: "individual",
       entityId: asset.id,
       entityRef: asset.slug,
-      entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "real_estate_asset"],
+      entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission", "real_estate_asset"],
       actor,
     }),
     listDashboardNotifications("individual", actor),
@@ -2307,7 +2327,7 @@ async function IndividualContributionDetailsPage({ config, actor = null, searchP
       scope: "individual",
       entityId: contribution.id,
       entityRef: contribution.slug,
-      entityTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement"],
+      entityTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement", "contribution_submission"],
       actor,
     }),
     listDashboardNotifications("individual", actor),
@@ -2987,7 +3007,7 @@ function DashboardDocumentsPanel({ title, documents, error, emptyLabel }: { titl
       ) : documents.map((doc) => (
         <div key={doc.id} className="flex items-center justify-between gap-4 border-b border-[#eee4dc] py-3 last:border-b-0">
           <div className="min-w-0">
-            <span className="block truncate text-sm font-bold text-[#1D1916]">{doc.fileName}</span>
+            <a href={`/api/dashboard/document/file?id=${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener noreferrer" className="block truncate text-sm font-bold text-[#1D1916] underline-offset-4 hover:text-[#8F6B4C] hover:underline">{doc.fileName}</a>
             <span className="mt-1 block text-xs font-bold text-[#6E6258]">{formatDashboardDate(doc.createdAt)}</span>
           </div>
           <span className="shrink-0 text-xs font-extrabold text-[#A7815E]">{documentSizeLabel(doc.sizeBytes)}</span>
@@ -3056,7 +3076,7 @@ async function IndividualProfilePage({ config, actor = null }: { config: Dashboa
   const [profileResult, notificationsResult, auditLogsResult] = await Promise.all([
     getDashboardIndividualProfile(actor),
     listDashboardNotifications("individual", actor),
-    listDashboardAdminAuditLogs("activity"),
+    listDashboardOwnAuditLogs(actor, "activity"),
   ]);
   const profile = profileResult.data;
   const verified = profile.verificationStatus === "approved";
@@ -3475,8 +3495,8 @@ async function IndividualNotificationsPage({ config, actor = null, searchParams 
   );
 }
 
-async function IndividualSecurityPage({ config }: { config: DashboardRoleConfig }) {
-  const auditLogsResult = await listDashboardAdminAuditLogs("login");
+async function IndividualSecurityPage({ config, actor = null }: { config: DashboardRoleConfig; actor?: DashboardActorContext | null }) {
+  const auditLogsResult = await listDashboardOwnAuditLogs(actor, "login");
   const loginLogs = auditLogsResult.data.slice(0, 5);
   const trustedDevices = loginLogs.slice(0, 3).map((log) => ({
     label: log.target && log.target !== "auth_session" ? log.target : log.event,
@@ -3547,7 +3567,7 @@ async function IndividualSecurityPage({ config }: { config: DashboardRoleConfig 
         <SectionBox title="الأجهزة الموثوقة" icon={<BriefcaseBusiness className="h-5 w-5" />}>
           {(trustedDevices.length ? trustedDevices : [{ label: "لا توجد أجهزة موثوقة مسجلة", activity: "غير محدد" }]).map((item) => (
             <div key={item.label} className="flex items-center justify-between border-b border-[#eee4dc] py-3 last:border-b-0">
-              <Link href="/api/auth/logout" className="rounded-md border border-[#B89A7A] px-3 py-2 text-xs font-extrabold text-[#A7815E]">تسجيل الخروج</Link>
+              <Link prefetch={false} href="/api/auth/logout" className="rounded-md border border-[#B89A7A] px-3 py-2 text-xs font-extrabold text-[#A7815E]">تسجيل الخروج</Link>
               <div className="text-right"><p className="text-sm font-extrabold text-[#1D1916]">{item.label}</p><p className="text-xs font-bold text-[#6E6258]">آخر نشاط: {item.activity}</p></div>
             </div>
           ))}
@@ -3558,7 +3578,7 @@ async function IndividualSecurityPage({ config }: { config: DashboardRoleConfig 
           <div className="mt-6 font-display text-5xl font-extrabold text-[#1D1916]">{activeSessionCount}</div>
           <p className="mt-2 text-sm font-bold text-[#6E6258]">جلسات نشطة الآن</p>
           <div className="relative mx-auto mt-5 h-28 w-40"><Image src="/images/final-cta-map-building.png" alt="" fill className="object-cover opacity-35" sizes="180px" /></div>
-          <Link href="/api/auth/logout" className="mt-4 grid min-h-10 place-items-center rounded-md border border-[#B89A7A] px-5 text-sm font-extrabold text-[#A7815E]">تسجيل الخروج</Link>
+          <Link prefetch={false} href="/api/auth/logout" className="mt-4 grid min-h-10 place-items-center rounded-md border border-[#B89A7A] px-5 text-sm font-extrabold text-[#A7815E]">تسجيل الخروج</Link>
         </article>
         <SectionBox title="سجل تسجيل الدخول" icon={<Clock3 className="h-5 w-5" />}>
           {loginLogs.length ? loginLogs.map((log) => (
@@ -3630,14 +3650,14 @@ function formatDashboardDate(value?: string | null) {
   if (!value) return "غير محدد";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("ar-SA", { year: "numeric", month: "long", day: "numeric" }).format(date);
+  return new Intl.DateTimeFormat(DASHBOARD_LOCALE, { year: "numeric", month: "long", day: "numeric" }).format(date);
 }
 
 function formatDashboardDateTime(value?: string | null) {
   if (!value) return "غير محدد";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("ar-SA", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
+  return new Intl.DateTimeFormat(DASHBOARD_LOCALE, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
 function paymentMethodLabel(method: string) {
@@ -3891,9 +3911,9 @@ async function IndividualSubscriptionsPage({ config, actor = null }: { config: D
       </section>
 
       <section className="grid gap-4 xl:grid-cols-3">
-        <PlanBox scope={scope} title="أساسية" price="0 ريال" amount={0} subtitle="للبداية واستكشاف الفرص" active={planName.includes("أساسية")} features={["استعراض الأصول", "حفظ 5 اهتمامات", "إشعارات محدودة", "دعم عبر البريد"]} />
-        <PlanBox scope={scope} title="احترافية" price={formatSar(scope === "business" ? 5000 : 500)} amount={scope === "business" ? 5000 : 500} subtitle={scope === "business" ? "الخطة المناسبة لحساب المنشآت" : "الخطة المناسبة للمستثمر الفردي"} active={planName.includes("احترافية")} features={["حفظ غير محدود", "مقارنات متقدمة", "تقارير شهرية", "دعم أولوية"]} />
-        <PlanBox scope={scope} title="نخبة" price={formatSar(scope === "business" ? 12000 : 1200)} amount={scope === "business" ? 12000 : 1200} subtitle="للمتابعة المكثفة والفرص الخاصة" active={planName.includes("نخبة")} features={["فرص مبكرة", "مستشار مخصص", "تقارير تفصيلية", "جلسة شهرية"]} />
+        <PlanBox scope={scope} title="أساسية" price="0 ريال" amount={planPrice("أساسية", scope)} subtitle="للبداية واستكشاف الفرص" active={planName.includes("أساسية")} features={["استعراض الأصول", "حفظ 5 اهتمامات", "إشعارات محدودة", "دعم عبر البريد"]} />
+        <PlanBox scope={scope} title="احترافية" price={formatSar(planPrice("احترافية", scope))} amount={planPrice("احترافية", scope)} subtitle={scope === "business" ? "الخطة المناسبة لحساب المنشآت" : "الخطة المناسبة للمستثمر الفردي"} active={planName.includes("احترافية")} features={["حفظ غير محدود", "مقارنات متقدمة", "تقارير شهرية", "دعم أولوية"]} />
+        <PlanBox scope={scope} title="نخبة" price={formatSar(planPrice("نخبة", scope))} amount={planPrice("نخبة", scope)} subtitle="للمتابعة المكثفة والفرص الخاصة" active={planName.includes("نخبة")} features={["فرص مبكرة", "مستشار مخصص", "تقارير تفصيلية", "جلسة شهرية"]} />
       </section>
 
       <section className="grid gap-4 xl:grid-cols-[1fr_0.55fr]">
@@ -4230,16 +4250,7 @@ async function AdminMessagesPage({ config, actor = null, searchParams = {} }: { 
   return (
     <div className="grid gap-5">
       <DashboardTopbar config={config} />
-      <section className="rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}>
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <StatusPill label="مركز الرسائل" tone="gold" />
-            <h1 className="mt-3 font-display text-3xl font-extrabold text-[#1D1916]">رسائل العملاء والمنشآت</h1>
-            <p className="mt-2 max-w-2xl text-sm font-bold leading-7 text-[#6E6258]">متابعة محادثات الأفراد وحسابات الأعمال والرد عليها مباشرة من بيانات Supabase مع تسجيل الأثر في سجل النشاط.</p>
-          </div>
-          <Link href={dashboardHref("admin", "support")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>فتح تذاكر الدعم</Link>
-        </div>
-      </section>
+      <AdminPageHeader title="رسائل العملاء والمنشآت" description="متابعة محادثات الأفراد وحسابات الأعمال والرد عليها مباشرة مع تسجيل الأثر في سجل النشاط." />
 
       {conversationsResult.error || messagesResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بعض بيانات الرسائل الحية.</section> : null}
 
@@ -4479,16 +4490,7 @@ async function AdminSupportPage({ config, searchParams = {}, actor = null }: { c
   return (
     <div className="grid gap-5">
       <DashboardTopbar config={config} />
-      <section className="rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}>
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <StatusPill label="مركز الدعم" tone="gold" />
-            <h1 className="mt-3 font-display text-3xl font-extrabold text-[#1D1916]">الدعم والرسائل</h1>
-            <p className="mt-2 max-w-2xl text-sm font-bold leading-7 text-[#6E6258]">إدارة تذاكر الدعم الواردة من حسابات الأفراد والأعمال، تحديث الحالات، والرد على العملاء من قاعدة البيانات.</p>
-          </div>
-          <Link href={dashboardHref("admin", "settings/messages")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إعدادات الرسائل</Link>
-        </div>
-      </section>
+      <AdminPageHeader title="الدعم الفني" description="إدارة تذاكر الدعم الواردة من حسابات الأفراد والأعمال، تحديث الحالات، والرد على العملاء." />
 
       {ticketsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل تذاكر الدعم الحية، وتم عرض البيانات المتاحة.</section> : null}
 
@@ -4608,16 +4610,7 @@ async function AdminNotificationsPage({ config }: { config: DashboardRoleConfig 
   return (
     <div className="grid gap-5">
       <DashboardTopbar config={config} />
-      <section className="rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}>
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <StatusPill label="مركز الإشعارات" tone="gold" />
-            <h1 className="mt-3 font-display text-3xl font-extrabold text-[#1D1916]">إدارة الإشعارات</h1>
-            <p className="mt-2 max-w-2xl text-sm font-bold leading-7 text-[#6E6258]">إرسال ومتابعة إشعارات الأفراد والأعمال والإدارة من جدول الإشعارات مباشرة.</p>
-          </div>
-          <Link href={dashboardHref("admin", "settings/notifications")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إعدادات الإشعارات</Link>
-        </div>
-      </section>
+      <AdminPageHeader title="إدارة الإشعارات" description="إرسال ومتابعة إشعارات الأفراد والأعمال والإدارة." />
 
       {result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل الإشعارات الحية، وتم عرض البيانات المتاحة.</section> : null}
 
@@ -4676,7 +4669,7 @@ async function AdminNotificationsPage({ config }: { config: DashboardRoleConfig 
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-xl font-extrabold text-[#1D1916]">إرسال إشعار</h2>
-                <p className="mt-1 text-sm font-bold leading-6 text-[#6E6258]">سيتم حفظ الإشعار في Supabase ويظهر في لوحة المستهدف.</p>
+                <p className="mt-1 text-sm font-bold leading-6 text-[#6E6258]">سيُحفظ الإشعار ويظهر في لوحة الحساب المستهدف.</p>
               </div>
               <Send className="h-6 w-6 text-[#A7815E]" />
             </div>
@@ -5169,7 +5162,7 @@ const adminAssetStatusMeta: Record<AdminAssetStatus, { label: string; tone: Tren
   rejected: { label: "مرفوض", tone: "red", action: "عرض سبب الرفض" },
 };
 
-function adminAssetExportRows(rows: DashboardAdminAssetRow[]) {
+export function adminAssetExportRows(rows: DashboardAdminAssetRow[]) {
   return rows.map((row) => ({
     "رقم الأصل": row.id,
     "اسم الأصل": row.titleAr,
@@ -5220,22 +5213,7 @@ function AdminAssetKpis({ rows, activeStatus }: { rows: DashboardAdminAssetRow[]
 }
 
 function AdminAssetsHeader({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <section className="relative overflow-hidden rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}>
-      <Image src="/images/asset-land-masterplan.png" alt="" fill className="object-cover opacity-[0.12] grayscale-[12%] sepia-[12%]" sizes="80vw" />
-      <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <StatusPill label="إدارة الأصول العقارية" tone="gold" />
-          <h1 className="mt-3 font-display text-3xl font-extrabold text-[#1D1916]">{title}</h1>
-          <p className="mt-2 max-w-3xl text-sm font-bold leading-7 text-[#5f5953]">{subtitle}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={dashboardHref("admin", "assets/pending")} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#A7815E] px-5 text-sm font-extrabold text-white">بدء المراجعة</Link>
-          <Link href={dashboardHref("admin", "reports/assets")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تقرير الأصول</Link>
-        </div>
-      </div>
-    </section>
-  );
+  return <AdminPageHeader title={title} description={subtitle} />;
 }
 
 function AdminAssetFilters({ title, rows, q, activePath }: { title: string; rows: DashboardAdminAssetRow[]; q: string; activePath: string }) {
@@ -5364,7 +5342,6 @@ async function AdminAssetDetailsPage({ config, searchParams = {} }: { config: Da
                 ["رقم الصك", asset.deedNumber],
                 ["تاريخ الإرسال", formatDashboardDate(asset.submittedAt)],
                 ["المراجع", asset.reviewer],
-                ["مصدر البيانات", assetsResult.source === "supabase" ? "Supabase" : "بيانات تجريبية"],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl border bg-[#fffdf9] p-3" style={{ borderColor: uiColors.border }}>
                   <p className="text-xs font-bold text-[#6E6258]">{label}</p>
@@ -5465,7 +5442,7 @@ const adminContributionStatusMeta: Record<AdminContributionStatus, { label: stri
   rejected: { label: "مرفوضة", tone: "red", action: "عرض سبب الرفض" },
 };
 
-function adminContributionExportRows(rows: DashboardAdminContributionRow[]) {
+export function adminContributionExportRows(rows: DashboardAdminContributionRow[]) {
   return rows.map((row) => ({
     "رقم المساهمة": row.id,
     "اسم المساهمة": row.titleAr,
@@ -5516,22 +5493,7 @@ function AdminContributionKpis({ rows, activeStatus }: { rows: DashboardAdminCon
 }
 
 function AdminContributionsHeader({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <section className="relative overflow-hidden rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}>
-      <Image src="/images/contribution-dark-art.png" alt="" fill className="object-cover opacity-[0.12] grayscale-[12%] sepia-[12%]" sizes="80vw" />
-      <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <StatusPill label="إدارة المساهمات العقارية" tone="gold" />
-          <h1 className="mt-3 font-display text-3xl font-extrabold text-[#1D1916]">{title}</h1>
-          <p className="mt-2 max-w-3xl text-sm font-bold leading-7 text-[#5f5953]">{subtitle}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={dashboardHref("admin", "contributions/pending")} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#A7815E] px-5 text-sm font-extrabold text-white">بدء المراجعة</Link>
-          <Link href={dashboardHref("admin", "reports/contributions")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تقرير المساهمات</Link>
-        </div>
-      </div>
-    </section>
-  );
+  return <AdminPageHeader title={title} description={subtitle} />;
 }
 
 function AdminContributionFilters({ title, rows, q, activePath }: { title: string; rows: DashboardAdminContributionRow[]; q: string; activePath: string }) {
@@ -5698,7 +5660,6 @@ async function AdminContributionDetailsPage({ config, searchParams = {} }: { con
                 ["المنشأة", contribution.sponsor],
                 ["تاريخ الإرسال", formatDashboardDate(contribution.submittedAt)],
                 ["المراجع", contribution.reviewer],
-                ["مصدر البيانات", contributionsResult.source === "supabase" ? "Supabase" : "بيانات تجريبية"],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl border bg-[#fffdf9] p-3" style={{ borderColor: uiColors.border }}>
                   <p className="text-xs font-bold text-[#6E6258]">{label}</p>
@@ -5797,7 +5758,7 @@ function adminServiceRequestsForCatalog(service: DashboardAdminServiceCatalogIte
   return requests.filter((request) => request.serviceType === service.titleAr || request.title.includes(service.titleAr)).length;
 }
 
-function adminServiceRequestExportRows(rows: DashboardAdminServiceRequest[]) {
+export function adminServiceRequestExportRows(rows: DashboardAdminServiceRequest[]) {
   return rows.map((row) => ({
     "رقم الطلب": row.id,
     "عنوان الطلب": row.title,
@@ -5816,22 +5777,7 @@ function adminServiceRequestExportRows(rows: DashboardAdminServiceRequest[]) {
 }
 
 function AdminServicesHeader({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <section className="relative overflow-hidden rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}>
-      <Image src="/images/hero-completed.png" alt="" fill className="object-cover opacity-[0.12] grayscale-[12%] sepia-[12%]" sizes="80vw" />
-      <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <StatusPill label="إدارة الخدمات العقارية" tone="gold" />
-          <h1 className="mt-3 font-display text-3xl font-extrabold text-[#1D1916]">{title}</h1>
-          <p className="mt-2 max-w-3xl text-sm font-bold leading-7 text-[#5f5953]">{subtitle}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={dashboardHref("admin", "services/add")} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#A7815E] px-5 text-sm font-extrabold text-white">إضافة خدمة</Link>
-          <Link href={dashboardHref("admin", "services/pricing")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إدارة الأسعار</Link>
-        </div>
-      </div>
-    </section>
-  );
+  return <AdminPageHeader title={title} description={subtitle} />;
 }
 
 function AdminServiceKpis({ active = "requests", requests, serviceCount = 0 }: { active?: "requests" | "catalog" | "pricing"; requests: DashboardAdminServiceRequest[]; serviceCount?: number }) {
@@ -5867,24 +5813,10 @@ function AdminServiceKpis({ active = "requests", requests, serviceCount = 0 }: {
   );
 }
 
-function AdminServiceNav({ activePath, requestDetailPath = "service-requests/details" }: { activePath: string; requestDetailPath?: string }) {
-  const items = [
-    { label: "طلبات الخدمات", path: "service-requests", active: "service-requests" },
-    { label: "تفاصيل الطلب", path: requestDetailPath, active: "service-requests/details" },
-    { label: "الخدمات العقارية", path: "services", active: "services" },
-    { label: "إضافة خدمة", path: "services/add", active: "services/add" },
-    { label: "تعديل خدمة", path: "services/edit", active: "services/edit" },
-    { label: "أسعار الخدمات", path: "services/pricing", active: "services/pricing" },
-  ];
-  return (
-    <section className="flex flex-wrap gap-2">
-      {items.map((item) => (
-        <Link key={item.active} href={dashboardHref("admin", item.path)} className={cn("inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-sm font-extrabold", activePath === item.active ? "bg-[#A7815E] text-white" : "bg-white text-[#1D1916]")} style={{ borderColor: activePath === item.active ? "#A7815E" : uiColors.border }}>
-          {item.label}
-        </Link>
-      ))}
-    </section>
-  );
+function AdminServiceNav({ activePath }: { activePath: string; requestDetailPath?: string }) {
+  const items: Array<[string, string]> = [["الخدمات العقارية", "services"], ["أسعار الخدمات", "services/pricing"]];
+  if (!(activePath === "services/pricing")) return null;
+  return <AdminStatusTabs tabs={items.map(([label, path]) => ({ label, href: dashboardHref("admin", path), active: activePath === path }))} />;
 }
 
 function AdminServiceFilters({ title, rows, q = "", activePath = "service-requests" }: { title: string; rows?: DashboardAdminServiceRequest[]; q?: string; activePath?: string }) {
@@ -6029,7 +5961,7 @@ async function AdminServiceRequestDetailsPage({ config, searchParams = {} }: { c
             <p className="mt-3 text-sm font-bold leading-8 text-[#5f5953]">{request.description}</p>
             <div className="mt-5 grid gap-3 md:grid-cols-4">
               {[
-                ["رقم الطلب", request.id],
+                ["رقم الطلب", shortRef(request.id)],
                 ["نوع الخدمة", request.serviceType],
                 ["طالب الخدمة", request.requester],
                 ["مزود الخدمة", request.provider],
@@ -6275,22 +6207,7 @@ const adminProviderRows: DashboardAdminProvider[] = providerNames.map((name, ind
 }));
 
 function AdminProvidersHeader({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <section className="relative overflow-hidden rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}>
-      <Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-[0.12] grayscale-[12%] sepia-[12%]" sizes="80vw" />
-      <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <StatusPill label="إدارة مزودي الخدمات" tone="gold" />
-          <h1 className="mt-3 font-display text-3xl font-extrabold text-[#1D1916]">{title}</h1>
-          <p className="mt-2 max-w-3xl text-sm font-bold leading-7 text-[#5f5953]">{subtitle}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={dashboardHref("admin", "providers/add")} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#A7815E] px-5 text-sm font-extrabold text-white">إضافة مزود خدمة</Link>
-          <Link href={dashboardHref("admin", "providers/categories")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>التصنيفات</Link>
-        </div>
-      </div>
-    </section>
-  );
+  return <AdminPageHeader title={title} description={subtitle} />;
 }
 
 function AdminProviderKpis({ rows, activeStatus }: { rows: DashboardAdminProvider[]; activeStatus?: AdminProviderStatus }) {
@@ -6321,20 +6238,10 @@ function AdminProviderKpis({ rows, activeStatus }: { rows: DashboardAdminProvide
   );
 }
 
-function AdminProviderNav({ activePath, detailPath = "providers/details", editPath = "providers/edit" }: { activePath: string; detailPath?: string; editPath?: string }) {
-  const items = [
-    { label: "مزودو الخدمات", path: "providers", active: "providers" },
-    { label: "تفاصيل المزود", path: detailPath, active: "providers/details" },
-    { label: "بانتظار المراجعة", path: "providers/pending", active: "providers/pending" },
-    { label: "المعتمدون", path: "providers/approved", active: "providers/approved" },
-    { label: "المرفوضون", path: "providers/rejected", active: "providers/rejected" },
-    { label: "إضافة", path: "providers/add", active: "providers/add" },
-    { label: "تعديل", path: editPath, active: "providers/edit" },
-    { label: "المستندات", path: "providers/documents", active: "providers/documents" },
-    { label: "التقييمات", path: "providers/ratings", active: "providers/ratings" },
-    { label: "التصنيفات", path: "providers/categories", active: "providers/categories" },
-  ];
-  return <section className="flex flex-wrap gap-2">{items.map((item) => <Link key={item.active} href={dashboardHref("admin", item.path)} className={cn("inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-sm font-extrabold", activePath === item.active ? "bg-[#A7815E] text-white" : "bg-white text-[#1D1916]")} style={{ borderColor: activePath === item.active ? "#A7815E" : uiColors.border }}>{item.label}</Link>)}</section>;
+function AdminProviderNav({ activePath }: { activePath: string; detailPath?: string; editPath?: string }) {
+  const items: Array<[string, string]> = [["مزودو الخدمات", "providers"], ["المستندات", "providers/documents"], ["التقييمات", "providers/ratings"], ["التصنيفات", "providers/categories"]];
+  if (!(items.some(([, path]) => path === activePath && path !== "providers"))) return null;
+  return <AdminStatusTabs tabs={items.map(([label, path]) => ({ label, href: dashboardHref("admin", path), active: activePath === path }))} />;
 }
 
 function AdminProviderFilters({ title, q, sort, activePath, category }: { title: string; q: string; sort: string; activePath: string; category?: string }) {
@@ -6432,7 +6339,7 @@ async function AdminProviderDetailsPage({ config, searchParams = {} }: { config:
           <StatusPill label={meta.label} tone={meta.tone} />
           <h2 className="mt-4 font-display text-3xl font-extrabold text-[#1D1916]">{provider.name}</h2>
           <p className="mt-3 text-sm font-bold leading-8 text-[#5f5953]">مزود خدمة متخصص في {provider.category} ضمن شبكة مهابة لمزودي الخدمات العقارية.</p>
-          <div className="mt-5 grid gap-3 md:grid-cols-4">{[["رقم المزود", provider.id], ["التصنيف", provider.category], ["المدينة", provider.city], ["رقم التواصل", provider.contact], ["رقم الترخيص", provider.license], ["عدد الطلبات", String(provider.requests)], ["التقييم", `${provider.rating} / 5`], ["تاريخ الانضمام", provider.joinedAt]].map(([label, value]) => <div key={label} className="rounded-xl border bg-[#fffdf9] p-3" style={{ borderColor: uiColors.border }}><p className="text-xs font-bold text-[#6E6258]">{label}</p><p className="mt-1 text-sm font-extrabold text-[#1D1916]">{value}</p></div>)}</div>
+          <div className="mt-5 grid gap-3 md:grid-cols-4">{[["رقم المزود", shortRef(provider.id)], ["التصنيف", provider.category], ["المدينة", provider.city], ["رقم التواصل", provider.contact], ["رقم الترخيص", provider.license], ["عدد الطلبات", String(provider.requests)], ["التقييم", `${provider.rating} / 5`], ["تاريخ الانضمام", provider.joinedAt]].map(([label, value]) => <div key={label} className="rounded-xl border bg-[#fffdf9] p-3" style={{ borderColor: uiColors.border }}><p className="text-xs font-bold text-[#6E6258]">{label}</p><p className="mt-1 text-sm font-extrabold text-[#1D1916]">{value}</p></div>)}</div>
         </article>
       </section>
     </div>
@@ -6497,7 +6404,7 @@ async function AdminProviderDocumentsPage({ config }: { config: DashboardRoleCon
       entityTypes: ["provider_document", "provider_license", "provider_commercial_record", "provider_national_address"],
     }),
   })));
-  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminProvidersHeader title="مستندات المزود" subtitle="متابعة مستندات الاعتماد والهوية المهنية لكل مزود خدمة." /><AdminProviderNav activePath="providers/documents" />{providersResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مزودي الخدمات الحية، وتم عرض البيانات المتاحة مع الاحتياطي.</section> : null}<section className="grid gap-4 xl:grid-cols-3">{providerDocumentRows.map(({ provider, documents }) => <article key={provider.id} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex items-start justify-between gap-3"><div><h3 className="font-display text-lg font-extrabold text-[#1D1916]">{provider.name}</h3><p className="mt-1 text-xs font-bold text-[#6E6258]">{provider.license} · {provider.category}</p></div><StatusPill label={`${documents.data.length} ملفات`} tone={documents.data.length ? "green" : "gold"} /></div>{documents.error ? <p className="mt-3 rounded-xl border bg-[#fff7ec] p-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مستندات هذا المزود من Supabase.</p> : null}<div className="mt-4 grid gap-2">{documents.data.length === 0 ? <p className="rounded-xl border bg-[#fffdf9] p-3 text-sm font-bold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد مستندات مرفوعة لهذا المزود بعد.</p> : documents.data.map((doc) => <div key={doc.id} className="flex items-center justify-between gap-3 border-b pb-2 last:border-b-0" style={{ borderColor: uiColors.border }}><div className="min-w-0"><span className="block truncate text-sm font-bold text-[#1D1916]">{doc.fileName}</span><span className="mt-1 block text-xs font-bold text-[#6E6258]">{formatDashboardDate(doc.createdAt)}</span></div><span className="shrink-0 text-xs font-extrabold text-[#A7815E]">{documentSizeLabel(doc.sizeBytes)}</span></div>)}</div><div className="mt-4 flex flex-wrap gap-2"><DashboardDocumentUploadButton scope="admin" entityType="provider_document" entityId={provider.id} label={`مستندات ${provider.name}`} className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>رفع مستند</DashboardDocumentUploadButton><Link href={dashboardHref("admin", `providers/details?provider=${encodeURIComponent(provider.slug || provider.id)}`)} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تفاصيل المزود</Link></div></article>)}</section></div>;
+  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminProvidersHeader title="مستندات المزود" subtitle="متابعة مستندات الاعتماد والهوية المهنية لكل مزود خدمة." /><AdminProviderNav activePath="providers/documents" />{providersResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مزودي الخدمات الحية، وتم عرض البيانات المتاحة مع الاحتياطي.</section> : null}<section className="grid gap-4 xl:grid-cols-3">{providerDocumentRows.map(({ provider, documents }) => <article key={provider.id} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex items-start justify-between gap-3"><div><h3 className="font-display text-lg font-extrabold text-[#1D1916]">{provider.name}</h3><p className="mt-1 text-xs font-bold text-[#6E6258]">{provider.license} · {provider.category}</p></div><StatusPill label={`${documents.data.length} ملفات`} tone={documents.data.length ? "green" : "gold"} /></div>{documents.error ? <p className="mt-3 rounded-xl border bg-[#fff7ec] p-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مستندات هذا المزود من Supabase.</p> : null}<div className="mt-4 grid gap-2">{documents.data.length === 0 ? <p className="rounded-xl border bg-[#fffdf9] p-3 text-sm font-bold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد مستندات مرفوعة لهذا المزود بعد.</p> : documents.data.map((doc) => <div key={doc.id} className="flex items-center justify-between gap-3 border-b pb-2 last:border-b-0" style={{ borderColor: uiColors.border }}><div className="min-w-0"><a href={`/api/dashboard/document/file?id=${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener noreferrer" className="block truncate text-sm font-bold text-[#1D1916] underline-offset-4 hover:text-[#8F6B4C] hover:underline">{doc.fileName}</a><span className="mt-1 block text-xs font-bold text-[#6E6258]">{formatDashboardDate(doc.createdAt)}</span></div><span className="shrink-0 text-xs font-extrabold text-[#A7815E]">{documentSizeLabel(doc.sizeBytes)}</span></div>)}</div><div className="mt-4 flex flex-wrap gap-2"><DashboardDocumentUploadButton scope="admin" entityType="provider_document" entityId={provider.id} label={`مستندات ${provider.name}`} className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>رفع مستند</DashboardDocumentUploadButton><Link href={dashboardHref("admin", `providers/details?provider=${encodeURIComponent(provider.slug || provider.id)}`)} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تفاصيل المزود</Link></div></article>)}</section></div>;
 }
 
 async function AdminProviderRatingsPage({ config }: { config: DashboardRoleConfig }) {
@@ -6545,7 +6452,7 @@ async function AdminProviderRatingsPage({ config }: { config: DashboardRoleConfi
     activeRequests: row.activeCount,
     source: providersResult.source,
   }));
-  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminProvidersHeader title="تقييمات المزود" subtitle="متابعة تقييمات مزودي الخدمات وجودة التنفيذ وملاحظات العملاء." /><AdminProviderNav activePath="providers/ratings" />{providersResult.error || requestsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل جزء من بيانات التقييم الحية، وتم استخدام البيانات المتاحة مع الاحتياطي.</section> : null}<section className="grid gap-4 md:grid-cols-4">{[["متوسط التقييم", avgRating, "من 5"], ["مزودون نشطون", String(providerRows.filter((row) => row.status === "approved").length), "مزود"], ["طلبات مكتملة", String(completedRequests.length || providerRatingRows.reduce((sum, row) => sum + row.completedCount, 0)), "طلب"], ["مصدر البيانات", providersResult.source === "supabase" ? "Supabase" : "احتياطي", ""]].map(([label, value, unit]) => <article key={label} className="rounded-[18px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><p className="text-xs font-extrabold text-[#6E6258]">{label}</p><strong className="mt-2 block font-display text-2xl font-extrabold text-[#1D1916]">{value}</strong>{unit ? <span className="text-xs font-bold text-[#A7815E]">{unit}</span> : null}</article>)}</section><section className="rounded-[20px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex flex-wrap items-center gap-3"><Link href={dashboardHref("admin", "providers?status=approved")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>المزودون المعتمدون</Link><Link href={dashboardHref("admin", "service-requests")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>طلبات الخدمات</Link><FinancialExportButton filename="mahabah-provider-ratings.csv" rows={exportRows} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تصدير التقييمات</FinancialExportButton></div></section><section className="grid gap-4 xl:grid-cols-2">{providerRatingRows.length === 0 ? <article className="rounded-[20px] border bg-white p-8 text-center text-sm font-extrabold text-[#6E6258] shadow-card xl:col-span-2" style={{ borderColor: uiColors.border }}>لا توجد تقييمات مزودين متاحة حالياً.</article> : providerRatingRows.map((row) => <article key={row.provider.id} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex items-start justify-between gap-3"><div><h3 className="font-display text-lg font-extrabold text-[#1D1916]">{row.provider.name}</h3><p className="mt-1 text-xs font-bold text-[#6E6258]">{row.provider.category} · {row.provider.city}</p></div><div className="text-left"><span className="block font-display text-2xl font-extrabold text-[#A7815E]">{row.provider.rating}</span><StatusPill label={row.statusMeta.label} tone={row.statusMeta.tone} /></div></div><div className="mt-4 h-2 rounded-full bg-[#EFE8E1]"><span className="block h-2 rounded-full bg-[#A7815E]" style={{ width: `${Math.min(100, Math.max(0, row.provider.rating * 20))}%` }} /></div><div className="mt-4 grid gap-3 md:grid-cols-3">{[["مكتملة", row.completedCount], ["قيد المتابعة", row.activeCount], ["طلبات مرتبطة", row.relatedRequests.length]].map(([label, value]) => <div key={label} className="rounded-xl border bg-[#fffdf9] p-3 text-center" style={{ borderColor: uiColors.border }}><strong className="font-display text-xl text-[#1D1916]">{value}</strong><p className="mt-1 text-xs font-bold text-[#6E6258]">{label}</p></div>)}</div><p className="mt-4 text-sm font-bold leading-7 text-[#5f5953]">{row.note}</p><div className="mt-4 flex flex-wrap gap-2"><Link href={dashboardHref("admin", `providers/details?provider=${encodeURIComponent(row.provider.slug || row.provider.id)}`)} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تفاصيل المزود</Link><Link href={dashboardHref("admin", `service-requests?q=${encodeURIComponent(row.provider.name)}`)} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>الطلبات المرتبطة</Link><StatusPill label={row.ratingTone === "green" ? "ممتاز" : row.ratingTone === "gold" ? "مستقر" : "بحاجة متابعة"} tone={row.ratingTone} /></div></article>)}</section></div>;
+  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminProvidersHeader title="تقييمات المزود" subtitle="متابعة تقييمات مزودي الخدمات وجودة التنفيذ وملاحظات العملاء." /><AdminProviderNav activePath="providers/ratings" />{providersResult.error || requestsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل جزء من بيانات التقييم الحية، وتم استخدام البيانات المتاحة مع الاحتياطي.</section> : null}<section className="grid gap-4 md:grid-cols-4">{[["متوسط التقييم", avgRating, "من 5"], ["مزودون نشطون", String(providerRows.filter((row) => row.status === "approved").length), "مزود"], ["طلبات مكتملة", String(completedRequests.length || providerRatingRows.reduce((sum, row) => sum + row.completedCount, 0)), "طلب"]].map(([label, value, unit]) => <article key={label} className="rounded-[18px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><p className="text-xs font-extrabold text-[#6E6258]">{label}</p><strong className="mt-2 block font-display text-2xl font-extrabold text-[#1D1916]">{value}</strong>{unit ? <span className="text-xs font-bold text-[#A7815E]">{unit}</span> : null}</article>)}</section><section className="rounded-[20px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex flex-wrap items-center gap-3"><Link href={dashboardHref("admin", "providers?status=approved")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>المزودون المعتمدون</Link><Link href={dashboardHref("admin", "service-requests")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>طلبات الخدمات</Link><FinancialExportButton filename="mahabah-provider-ratings.csv" rows={exportRows} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تصدير التقييمات</FinancialExportButton></div></section><section className="grid gap-4 xl:grid-cols-2">{providerRatingRows.length === 0 ? <article className="rounded-[20px] border bg-white p-8 text-center text-sm font-extrabold text-[#6E6258] shadow-card xl:col-span-2" style={{ borderColor: uiColors.border }}>لا توجد تقييمات مزودين متاحة حالياً.</article> : providerRatingRows.map((row) => <article key={row.provider.id} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex items-start justify-between gap-3"><div><h3 className="font-display text-lg font-extrabold text-[#1D1916]">{row.provider.name}</h3><p className="mt-1 text-xs font-bold text-[#6E6258]">{row.provider.category} · {row.provider.city}</p></div><div className="text-left"><span className="block font-display text-2xl font-extrabold text-[#A7815E]">{row.provider.rating}</span><StatusPill label={row.statusMeta.label} tone={row.statusMeta.tone} /></div></div><div className="mt-4 h-2 rounded-full bg-[#EFE8E1]"><span className="block h-2 rounded-full bg-[#A7815E]" style={{ width: `${Math.min(100, Math.max(0, row.provider.rating * 20))}%` }} /></div><div className="mt-4 grid gap-3 md:grid-cols-3">{[["مكتملة", row.completedCount], ["قيد المتابعة", row.activeCount], ["طلبات مرتبطة", row.relatedRequests.length]].map(([label, value]) => <div key={label} className="rounded-xl border bg-[#fffdf9] p-3 text-center" style={{ borderColor: uiColors.border }}><strong className="font-display text-xl text-[#1D1916]">{value}</strong><p className="mt-1 text-xs font-bold text-[#6E6258]">{label}</p></div>)}</div><p className="mt-4 text-sm font-bold leading-7 text-[#5f5953]">{row.note}</p><div className="mt-4 flex flex-wrap gap-2"><Link href={dashboardHref("admin", `providers/details?provider=${encodeURIComponent(row.provider.slug || row.provider.id)}`)} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تفاصيل المزود</Link><Link href={dashboardHref("admin", `service-requests?q=${encodeURIComponent(row.provider.name)}`)} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>الطلبات المرتبطة</Link><StatusPill label={row.ratingTone === "green" ? "ممتاز" : row.ratingTone === "gold" ? "مستقر" : "بحاجة متابعة"} tone={row.ratingTone} /></div></article>)}</section></div>;
 }
 
 async function AdminProviderCategoriesPage({ config }: { config: DashboardRoleConfig }) {
@@ -6563,25 +6470,10 @@ const adminAccountStatusMeta: Record<DashboardAdminAccountStatus, { label: strin
 };
 
 function AdminAccountsHeader({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <section className="relative overflow-hidden rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}>
-      <Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-[0.12] grayscale-[12%] sepia-[12%]" sizes="80vw" />
-      <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <StatusPill label="إدارة الحسابات" tone="gold" />
-          <h1 className="mt-3 font-display text-3xl font-extrabold text-[#1D1916]">{title}</h1>
-          <p className="mt-2 max-w-3xl text-sm font-bold leading-7 text-[#5f5953]">{subtitle}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={dashboardHref("admin", "accounts/pending")} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#A7815E] px-5 text-sm font-extrabold text-white">مراجعة التوثيق</Link>
-          <Link href={dashboardHref("admin", "accounts/settings")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إعدادات الحسابات</Link>
-        </div>
-      </div>
-    </section>
-  );
+  return <AdminPageHeader title={title} description={subtitle} />;
 }
 
-function adminAccountExportRows(rows: DashboardAdminAccount[]) {
+export function adminAccountExportRows(rows: DashboardAdminAccount[]) {
   return rows.map((row) => ({
     "رقم الحساب": row.id,
     "اسم الحساب": row.name,
@@ -6623,18 +6515,10 @@ function AdminAccountKpis({ rows, activeStatus, activeKind }: { rows: DashboardA
   );
 }
 
-function AdminAccountNav({ activePath, detailPath = "accounts/details" }: { activePath: string; detailPath?: string }) {
-  const items = [
-    { label: "جميع الحسابات", path: "accounts", active: "accounts" },
-    { label: "تفاصيل الحساب", path: detailPath, active: "accounts/details" },
-    { label: "الأفراد", path: "accounts/individuals", active: "accounts/individuals" },
-    { label: "المنشآت", path: "accounts/businesses", active: "accounts/businesses" },
-    { label: "بانتظار التوثيق", path: "accounts/pending", active: "accounts/pending" },
-    { label: "الموثقة", path: "accounts/verified", active: "accounts/verified" },
-    { label: "الموقوفة", path: "accounts/suspended", active: "accounts/suspended" },
-    { label: "الإعدادات", path: "accounts/settings", active: "accounts/settings" },
-  ];
-  return <section className="flex flex-wrap gap-2">{items.map((item) => <Link key={item.active} href={dashboardHref("admin", item.path)} className={cn("inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-sm font-extrabold", activePath === item.active ? "bg-[#A7815E] text-white" : "bg-white text-[#1D1916]")} style={{ borderColor: activePath === item.active ? "#A7815E" : uiColors.border }}>{item.label}</Link>)}</section>;
+function AdminAccountNav({ activePath }: { activePath: string; detailPath?: string }) {
+  const items: Array<[string, string]> = [["الحسابات", "accounts"], ["إعدادات الحسابات", "accounts/settings"]];
+  if (!(activePath === "accounts/settings")) return null;
+  return <AdminStatusTabs tabs={items.map(([label, path]) => ({ label, href: dashboardHref("admin", path), active: activePath === path }))} />;
 }
 
 function AdminAccountFilters({ title, rows, q, sort, activePath }: { title: string; rows: DashboardAdminAccount[]; q: string; sort: string; activePath: string }) {
@@ -6735,13 +6619,13 @@ async function AdminAccountDetailsPage({ config, searchParams = {} }: { config: 
       <section className="grid gap-5 lg:grid-cols-3">
         <aside className="grid content-start gap-4">
           <article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">إجراءات الحساب</h3><div className="mt-4 grid gap-2"><AdminAccountStatusButton accountId={account.id} kind={account.kind} status="verified" className="min-h-11 rounded-xl px-4 text-sm font-extrabold text-white" style={{ backgroundColor: "#087342" }}>اعتماد التوثيق</AdminAccountStatusButton><AdminAccountStatusButton accountId={account.id} kind={account.kind} status="pending" className="min-h-11 rounded-xl border bg-white px-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>طلب تحديث بيانات</AdminAccountStatusButton><AdminAccountStatusButton accountId={account.id} kind={account.kind} status="suspended" className="min-h-11 rounded-xl border bg-[#fff0eb] px-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#efc5b9" }}>إيقاف الحساب</AdminAccountStatusButton></div></article>
-          <article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">سجل مختصر</h3>{[["آخر تحديث", formatDashboardDate(account.lastLogin)], ["تاريخ الانضمام", formatDashboardDate(account.joinedAt)], ["نسبة اكتمال الملف", `${account.profileCompletion}%`], ["مصدر البيانات", accounts.source === "supabase" ? "Supabase" : "بيانات تجريبية"]].map(([item, value]) => <div key={item} className="border-b py-3 last:border-b-0" style={{ borderColor: uiColors.border }}><p className="text-sm font-extrabold text-[#1D1916]">{item}</p><p className="mt-1 text-xs font-bold text-[#6E6258]">{value}</p></div>)}</article>
+          <article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">سجل مختصر</h3>{[["آخر تحديث", formatDashboardDate(account.lastLogin)], ["تاريخ الانضمام", formatDashboardDate(account.joinedAt)], ["نسبة اكتمال الملف", `${account.profileCompletion}%`]].map(([item, value]) => <div key={item} className="border-b py-3 last:border-b-0" style={{ borderColor: uiColors.border }}><p className="text-sm font-extrabold text-[#1D1916]">{item}</p><p className="mt-1 text-xs font-bold text-[#6E6258]">{value}</p></div>)}</article>
         </aside>
         <article className="rounded-[22px] border bg-white p-5 shadow-card lg:col-span-2" style={{ borderColor: uiColors.border }}>
           <StatusPill label={meta.label} tone={meta.tone} />
           <h2 className="mt-4 font-display text-3xl font-extrabold text-[#1D1916]">{account.name}</h2>
           <p className="mt-3 text-sm font-bold leading-8 text-[#5f5953]">حساب {account.typeLabel} ضمن منصة مهابة، مرتبط بملف توثيق ونشاط عقاري قابل للمراجعة من مركز الإدارة.</p>
-          <div className="mt-5 grid gap-3 md:grid-cols-4">{[["رقم الحساب", account.id], ["نوع الحساب", account.typeLabel], ["المدينة", account.city], ["الجوال", account.phone], ["البريد", account.email], ["الأصول", String(account.assets)], ["المساهمات", String(account.contributions)], ["تاريخ الانضمام", formatDashboardDate(account.joinedAt)], ["السجل التجاري", account.commercialRegistration ?? "---"], ["نسبة الاكتمال", `${account.profileCompletion}%`]].map(([label, value]) => <div key={label} className={cn("rounded-xl border bg-[#fffdf9] p-3", label === "البريد" || label === "تاريخ الانضمام" || label === "رقم الحساب" ? "md:col-span-2" : "")} style={{ borderColor: uiColors.border }}><p className="text-xs font-bold text-[#6E6258]">{label}</p><p className={cn("mt-1 break-words font-extrabold text-[#1D1916]", label === "البريد" || label === "رقم الحساب" ? "text-xs leading-6" : "text-sm")}>{value}</p></div>)}</div>
+          <div className="mt-5 grid gap-3 md:grid-cols-4">{[["رقم الحساب", shortRef(account.id)], ["نوع الحساب", account.typeLabel], ["المدينة", account.city], ["الجوال", account.phone], ["البريد", account.email], ["الأصول", String(account.assets)], ["المساهمات", String(account.contributions)], ["تاريخ الانضمام", formatDashboardDate(account.joinedAt)], ["السجل التجاري", account.commercialRegistration ?? "---"], ["نسبة الاكتمال", `${account.profileCompletion}%`]].map(([label, value]) => <div key={label} className={cn("rounded-xl border bg-[#fffdf9] p-3", label === "البريد" || label === "تاريخ الانضمام" || label === "رقم الحساب" ? "md:col-span-2" : "")} style={{ borderColor: uiColors.border }}><p className="text-xs font-bold text-[#6E6258]">{label}</p><p className={cn("mt-1 break-words font-extrabold text-[#1D1916]", label === "البريد" || label === "رقم الحساب" ? "text-xs leading-6" : "text-sm")}>{value}</p></div>)}</div>
         </article>
       </section>
     </div>
@@ -6816,22 +6700,7 @@ const adminContentRows: DashboardAdminContentItem[] = [
 ];
 
 function AdminContentHeader({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <section className="relative overflow-hidden rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}>
-      <Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-[0.12] grayscale-[12%] sepia-[12%]" sizes="80vw" />
-      <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <StatusPill label="إدارة المحتوى" tone="gold" />
-          <h1 className="mt-3 font-display text-3xl font-extrabold text-[#1D1916]">{title}</h1>
-          <p className="mt-2 max-w-3xl text-sm font-bold leading-7 text-[#5f5953]">{subtitle}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={dashboardHref("admin", "content/add-page")} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#A7815E] px-5 text-sm font-extrabold text-white">إضافة صفحة</Link>
-          <Link href={dashboardHref("admin", "content/add-article")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إضافة خبر</Link>
-        </div>
-      </div>
-    </section>
-  );
+  return <AdminPageHeader title={title} description={subtitle} />;
 }
 
 function AdminContentKpis({ rows, activeKind, activeStatus }: { rows: DashboardAdminContentItem[]; activeKind?: AdminContentKind; activeStatus?: AdminContentStatus }) {
@@ -6854,23 +6723,10 @@ function AdminContentKpis({ rows, activeKind, activeStatus }: { rows: DashboardA
   );
 }
 
-function AdminContentNav({ activePath, pageDetailPath = "content/details", articleDetailPath = "content/article-details", pageEditPath = "content/edit-page", articleEditPath = "content/edit-article" }: { activePath: string; pageDetailPath?: string; articleDetailPath?: string; pageEditPath?: string; articleEditPath?: string }) {
-  const items = [
-    { label: "الصفحات", path: "content", active: "content" },
-    { label: "تفاصيل الصفحة", path: pageDetailPath, active: "content/details" },
-    { label: "إضافة صفحة", path: "content/add-page", active: "content/add-page" },
-    { label: "تعديل صفحة", path: pageEditPath, active: "content/edit-page" },
-    { label: "الأخبار", path: "content/articles", active: "content/articles" },
-    { label: "تفاصيل خبر", path: articleDetailPath, active: "content/article-details" },
-    { label: "إضافة خبر", path: "content/add-article", active: "content/add-article" },
-    { label: "تعديل خبر", path: articleEditPath, active: "content/edit-article" },
-    { label: "التصنيفات", path: "content/categories", active: "content/categories" },
-    { label: "الوسائط", path: "content/media", active: "content/media" },
-    { label: "البنرات", path: "content/banners", active: "content/banners" },
-    { label: "الأسئلة", path: "content/faq", active: "content/faq" },
-    { label: "الشركاء", path: "content/partners", active: "content/partners" },
-  ];
-  return <section className="flex flex-wrap gap-2">{items.map((item) => <Link key={item.active} href={dashboardHref("admin", item.path)} className={cn("inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-sm font-extrabold", activePath === item.active ? "bg-[#A7815E] text-white" : "bg-white text-[#1D1916]")} style={{ borderColor: activePath === item.active ? "#A7815E" : uiColors.border }}>{item.label}</Link>)}</section>;
+function AdminContentNav({ activePath }: { activePath: string; pageDetailPath?: string; articleDetailPath?: string; pageEditPath?: string; articleEditPath?: string }) {
+  const items: Array<[string, string]> = [["صفحات الموقع", "content"], ["الأخبار والمقالات", "content/articles"], ["التصنيفات", "content/categories"], ["الوسائط", "content/media"], ["البنرات", "content/banners"], ["الأسئلة الشائعة", "content/faq"], ["الشركاء", "content/partners"]];
+  if (!(items.some(([, path]) => path === activePath && path !== "content" && path !== "content/articles"))) return null;
+  return <AdminStatusTabs tabs={items.map(([label, path]) => ({ label, href: dashboardHref("admin", path), active: activePath === path }))} />;
 }
 
 function AdminContentFilters({ title, q, sort, activePath }: { title: string; q: string; sort: string; activePath: string }) {
@@ -6991,7 +6847,7 @@ async function AdminContentDetailsPage({ config, kind = "page", searchParams = {
           <StatusPill label={meta.label} tone={meta.tone} />
           <h2 className="mt-4 font-display text-3xl font-extrabold text-[#1D1916]">{item.title}</h2>
           <p className="mt-3 text-sm font-bold leading-8 text-[#5f5953]">محتوى {item.typeLabel} ضمن منصة مهابة، قابل للإدارة من ناحية النشر والتصنيف والوسائط وتحسين الظهور.</p>
-          <div className="mt-5 grid gap-3 md:grid-cols-4">{[["رقم المحتوى", item.id], ["النوع", item.typeLabel], ["التصنيف", item.category], ["المحرر", item.author], ["المشاهدات", item.views], ["آخر تحديث", item.updatedAt], ["الرابط", kind === "article" ? "/media/market-update" : "/about"], ["لغة المحتوى", "العربية"]].map(([label, value]) => <div key={label} className={cn("rounded-xl border bg-[#fffdf9] p-3", label === "الرابط" ? "md:col-span-2" : "")} style={{ borderColor: uiColors.border }}><p className="text-xs font-bold text-[#6E6258]">{label}</p><p className="mt-1 break-words text-sm font-extrabold text-[#1D1916]">{value}</p></div>)}</div>
+          <div className="mt-5 grid gap-3 md:grid-cols-4">{[["رقم المحتوى", shortRef(item.id)], ["النوع", item.typeLabel], ["التصنيف", item.category], ["المحرر", item.author], ["المشاهدات", item.views], ["آخر تحديث", item.updatedAt], ["الرابط", kind === "article" ? "/media/market-update" : "/about"], ["لغة المحتوى", "العربية"]].map(([label, value]) => <div key={label} className={cn("rounded-xl border bg-[#fffdf9] p-3", label === "الرابط" ? "md:col-span-2" : "")} style={{ borderColor: uiColors.border }}><p className="text-xs font-bold text-[#6E6258]">{label}</p><p className="mt-1 break-words text-sm font-extrabold text-[#1D1916]">{value}</p></div>)}</div>
         </article>
       </section>
     </div>
@@ -7123,32 +6979,11 @@ const revenueSourceDefinitions = [
 ] as const;
 
 function AdminFinanceHeader({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <section className="relative overflow-hidden rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}>
-      <Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-[0.12] grayscale-[12%] sepia-[12%]" sizes="80vw" />
-      <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <StatusPill label="المالية" tone="gold" />
-          <h1 className="mt-3 font-display text-3xl font-extrabold text-[#1D1916]">{title}</h1>
-          <p className="mt-2 max-w-3xl text-sm font-bold leading-7 text-[#5f5953]">{subtitle}</p>
-        </div>
-        <Link href={dashboardHref("admin")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>العودة إلى القائمة الرئيسية</Link>
-      </div>
-    </section>
-  );
+  return <AdminPageHeader title={title} description={subtitle} />;
 }
 
-function AdminFinanceNav({ activePath, invoiceDetailPath = "billing/details", paymentDetailPath = "payments/details" }: { activePath: string; invoiceDetailPath?: string; paymentDetailPath?: string }) {
-  const items = [
-    { label: "الفواتير", path: "billing", active: "billing" },
-    { label: "تفاصيل الفاتورة", path: invoiceDetailPath, active: "billing/details" },
-    { label: "المدفوعات", path: "payments", active: "payments" },
-    { label: "تفاصيل عملية الدفع", path: paymentDetailPath, active: "payments/details" },
-    { label: "الاشتراكات", path: "subscriptions", active: "subscriptions" },
-    { label: "الباقات", path: "plans", active: "plans" },
-    { label: "الإيرادات", path: "revenue", active: "revenue" },
-  ];
-  return <section className="flex flex-wrap gap-2">{items.map((item) => <Link key={item.active} href={dashboardHref("admin", item.path)} className={cn("inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-sm font-extrabold", activePath === item.active ? "bg-[#A7815E] text-white" : "bg-white text-[#1D1916]")} style={{ borderColor: activePath === item.active ? "#A7815E" : uiColors.border }}>{item.label}</Link>)}</section>;
+function AdminFinanceNav(_props: { activePath: string; invoiceDetailPath?: string; paymentDetailPath?: string }) {
+  return null;
 }
 
 function AdminFinanceKpis({ cards }: { cards: { label: string; value: string; unit: string; icon: string; tone: TrendTone }[] }) {
@@ -7269,7 +7104,7 @@ function buildAdminRevenueMetrics(financial: DashboardFinancialData): AdminReven
   const series = Array.from({ length: 11 }, (_, index) => {
     const date = new Date(today.getFullYear(), today.getMonth() - (10 - index), 1);
     return {
-      label: new Intl.DateTimeFormat("ar-SA", { month: "short", year: "numeric" }).format(date),
+      label: new Intl.DateTimeFormat(DASHBOARD_LOCALE, { month: "short", year: "numeric" }).format(date),
       value: monthTotals.get(adminRevenueMonthKey(date)) ?? 0,
     };
   });
@@ -7409,7 +7244,7 @@ async function AdminInvoiceDetailsPage({ config, searchParams = {} }: { config: 
   const selectedInvoiceRef = stringParam(searchParams, "invoice");
   const invoice = selectedInvoiceRef ? financial.invoices.find((item) => item.id === selectedInvoiceRef || item.invoiceNumber === selectedInvoiceRef) ?? financial.invoices[0] : financial.invoices[0];
   const method = invoice ? adminInvoicePaymentMethod(invoice, financial.payments) : "---";
-  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminFinanceHeader title="تفاصيل الفاتورة" subtitle="عرض ملخص الفاتورة ومعلومات العميل والتفاصيل الضريبية والإجراءات." /><AdminFinanceNav activePath="billing/details" />{invoice ? <><section className="grid gap-4 lg:grid-cols-3"><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><StatusPill label={invoice.statusLabel} tone={invoice.tone} /><h2 className="mt-4 font-display text-3xl font-extrabold text-[#1D1916]">{formatSar(invoice.amount)}</h2><p className="mt-1 text-sm font-bold text-[#6E6258]">ملخص الفاتورة</p><FinanceFacts facts={[["المبلغ الأساسي", formatSar(invoice.amount / 1.15)], ["ضريبة القيمة المضافة (15%)", formatSar(invoice.amount - invoice.amount / 1.15)], ["المبلغ الإجمالي", formatSar(invoice.amount)]]} /></article><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">معلومات العميل</h3><FinanceFacts facts={[["اسم العميل", invoice.customer], ["نوع العميل", adminCustomerTypeLabel(invoice.customerType)], ["مصدر البيانات", financial.source === "supabase" ? "Supabase" : "بيانات تجريبية"], ["حالة الحساب", invoice.customerType === "business" ? "منشأة" : "فرد"]]} /></article><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">معلومات الفاتورة</h3><FinanceFacts facts={[["رقم الفاتورة", invoice.invoiceNumber], ["نوع الفاتورة", invoice.title], ["تاريخ الإصدار", formatDashboardDate(invoice.issuedAt)], ["تاريخ الاستحقاق", formatDashboardDate(invoice.dueDate)], ["طريقة الدفع", method], ["رقم المرجع", invoice.id]]} /></article></section><FinanceBreakdown title={invoice.title} amount={invoice.amount} /><FinanceActions primaryHref={dashboardQueryHref("admin", "payments", { q: invoice.invoiceNumber || invoice.customer })} primary="عرض المدفوعات" secondary="تحميل CSV" dangerHref={dashboardQueryHref("admin", "billing", { q: invoice.invoiceNumber || invoice.customer })} danger="رجوع للفواتير" rows={[{ invoiceNumber: invoice.invoiceNumber, customer: invoice.customer, title: invoice.title, amount: invoice.amount, status: invoice.statusLabel }]} /></> : <section className="rounded-[22px] border bg-white p-8 text-center text-sm font-extrabold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد فواتير لعرض تفاصيلها.</section>}</div>;
+  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminFinanceHeader title="تفاصيل الفاتورة" subtitle="عرض ملخص الفاتورة ومعلومات العميل والتفاصيل الضريبية والإجراءات." /><AdminFinanceNav activePath="billing/details" />{invoice ? <><section className="grid gap-4 lg:grid-cols-3"><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><StatusPill label={invoice.statusLabel} tone={invoice.tone} /><h2 className="mt-4 font-display text-3xl font-extrabold text-[#1D1916]">{formatSar(invoice.amount)}</h2><p className="mt-1 text-sm font-bold text-[#6E6258]">ملخص الفاتورة</p><FinanceFacts facts={[["المبلغ الأساسي", formatSar(invoice.amount / 1.15)], ["ضريبة القيمة المضافة (15%)", formatSar(invoice.amount - invoice.amount / 1.15)], ["المبلغ الإجمالي", formatSar(invoice.amount)]]} /></article><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">معلومات العميل</h3><FinanceFacts facts={[["اسم العميل", invoice.customer], ["نوع العميل", adminCustomerTypeLabel(invoice.customerType)], ["حالة الحساب", invoice.customerType === "business" ? "منشأة" : "فرد"]]} /></article><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">معلومات الفاتورة</h3><FinanceFacts facts={[["رقم الفاتورة", invoice.invoiceNumber], ["نوع الفاتورة", invoice.title], ["تاريخ الإصدار", formatDashboardDate(invoice.issuedAt)], ["تاريخ الاستحقاق", formatDashboardDate(invoice.dueDate)], ["طريقة الدفع", method], ["رقم المرجع", shortRef(invoice.id)]]} /></article></section><FinanceBreakdown title={invoice.title} amount={invoice.amount} /><FinanceActions primaryHref={dashboardQueryHref("admin", "payments", { q: invoice.invoiceNumber || invoice.customer })} primary="عرض المدفوعات" secondary="تحميل CSV" dangerHref={dashboardQueryHref("admin", "billing", { q: invoice.invoiceNumber || invoice.customer })} danger="رجوع للفواتير" rows={[{ invoiceNumber: invoice.invoiceNumber, customer: invoice.customer, title: invoice.title, amount: invoice.amount, status: invoice.statusLabel }]} /></> : <section className="rounded-[22px] border bg-white p-8 text-center text-sm font-extrabold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد فواتير لعرض تفاصيلها.</section>}</div>;
 }
 
 async function AdminPaymentsPage({ config, searchParams = {} }: { config: DashboardRoleConfig; searchParams?: DashboardSearchParams }) {
@@ -7435,7 +7270,7 @@ async function AdminPaymentDetailsPage({ config, searchParams = {} }: { config: 
   const financial = await listDashboardFinancial("admin");
   const selectedPaymentRef = stringParam(searchParams, "payment");
   const payment = selectedPaymentRef ? financial.payments.find((item) => item.id === selectedPaymentRef || item.providerReference === selectedPaymentRef) ?? financial.payments[0] : financial.payments[0];
-  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminFinanceHeader title="تفاصيل عملية الدفع" subtitle="عرض معلومات العملية والعميل ومسار معالجة الدفع والإيصال." /><AdminFinanceNav activePath="payments/details" />{payment ? <><section className="grid gap-4 lg:grid-cols-3"><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><StatusPill label={payment.statusLabel} tone={payment.tone} /><h2 className="mt-4 font-display text-3xl font-extrabold text-[#1D1916]">{formatSar(payment.amount)}</h2><FinanceFacts facts={[["طريقة الدفع", paymentMethodLabel(payment.method)], ["تاريخ الدفع", formatDashboardDate(payment.paidAt ?? payment.createdAt)]]} /></article><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">معلومات العملية</h3><FinanceFacts facts={[["رقم الفاتورة", payment.invoiceNumber ?? "---"], ["رقم العملية", payment.providerReference ?? payment.id], ["المبلغ", formatSar(payment.amount)], ["رسوم العملية", formatSar(0)], ["الحالة", payment.statusLabel], ["رقم المرجع", payment.id]]} /></article><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">معلومات العميل</h3><FinanceFacts facts={[["اسم العميل", payment.customer], ["نوع العميل", adminCustomerTypeLabel(payment.customerType)], ["مصدر البيانات", financial.source === "supabase" ? "Supabase" : "بيانات تجريبية"]]} /></article></section><section className="grid gap-4 lg:grid-cols-2"><FinanceBreakdown compact title={payment.title} amount={payment.amount} /><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">تفاصيل الدفع</h3>{["تم إنشاء عملية الدفع", payment.status === "pending" ? "بانتظار المعالجة" : "جاري معالجة الدفع", payment.status === "succeeded" ? "تم إتمام عملية الدفع بنجاح" : payment.statusLabel].map((step, index) => <div key={`${step}-${index}`} className="flex items-start gap-3 border-b py-3 last:border-b-0" style={{ borderColor: uiColors.border }}><StatusPill label="✓" tone={payment.status === "failed" && index === 2 ? "red" : "green"} /><div><p className="text-sm font-extrabold text-[#1D1916]">{step}</p><p className="text-xs font-bold text-[#6E6258]">{formatDashboardDate(payment.paidAt ?? payment.createdAt)}</p></div></div>)}</article></section><FinanceActions primaryHref={dashboardQueryHref("admin", "payments", { q: payment.providerReference || payment.id })} primary="عرض المدفوعات" secondary="تحميل CSV" dangerHref={payment.invoiceNumber ? dashboardHref("admin", `billing/details?invoice=${encodeURIComponent(payment.invoiceNumber)}`) : dashboardQueryHref("admin", "billing", { q: payment.customer })} danger="عرض الفاتورة" rows={[{ payment: payment.providerReference ?? payment.id, invoice: payment.invoiceNumber, customer: payment.customer, amount: payment.amount, status: payment.statusLabel }]} /></> : <section className="rounded-[22px] border bg-white p-8 text-center text-sm font-extrabold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد عمليات دفع لعرض تفاصيلها.</section>}</div>;
+  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminFinanceHeader title="تفاصيل عملية الدفع" subtitle="عرض معلومات العملية والعميل ومسار معالجة الدفع والإيصال." /><AdminFinanceNav activePath="payments/details" />{payment ? <><section className="grid gap-4 lg:grid-cols-3"><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><StatusPill label={payment.statusLabel} tone={payment.tone} /><h2 className="mt-4 font-display text-3xl font-extrabold text-[#1D1916]">{formatSar(payment.amount)}</h2><FinanceFacts facts={[["طريقة الدفع", paymentMethodLabel(payment.method)], ["تاريخ الدفع", formatDashboardDate(payment.paidAt ?? payment.createdAt)]]} /></article><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">معلومات العملية</h3><FinanceFacts facts={[["رقم الفاتورة", payment.invoiceNumber ?? "---"], ["رقم العملية", payment.providerReference ?? payment.id], ["المبلغ", formatSar(payment.amount)], ["رسوم العملية", formatSar(0)], ["الحالة", payment.statusLabel], ["رقم المرجع", shortRef(payment.id)]]} /></article><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">معلومات العميل</h3><FinanceFacts facts={[["اسم العميل", payment.customer], ["نوع العميل", adminCustomerTypeLabel(payment.customerType)]]} /></article></section><section className="grid gap-4 lg:grid-cols-2"><FinanceBreakdown compact title={payment.title} amount={payment.amount} /><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">تفاصيل الدفع</h3>{["تم إنشاء عملية الدفع", payment.status === "pending" ? "بانتظار المعالجة" : "جاري معالجة الدفع", payment.status === "succeeded" ? "تم إتمام عملية الدفع بنجاح" : payment.statusLabel].map((step, index) => <div key={`${step}-${index}`} className="flex items-start gap-3 border-b py-3 last:border-b-0" style={{ borderColor: uiColors.border }}><StatusPill label="✓" tone={payment.status === "failed" && index === 2 ? "red" : "green"} /><div><p className="text-sm font-extrabold text-[#1D1916]">{step}</p><p className="text-xs font-bold text-[#6E6258]">{formatDashboardDate(payment.paidAt ?? payment.createdAt)}</p></div></div>)}</article></section><FinanceActions primaryHref={dashboardQueryHref("admin", "payments", { q: payment.providerReference || payment.id })} primary="عرض المدفوعات" secondary="تحميل CSV" dangerHref={payment.invoiceNumber ? dashboardHref("admin", `billing/details?invoice=${encodeURIComponent(payment.invoiceNumber)}`) : dashboardQueryHref("admin", "billing", { q: payment.customer })} danger="عرض الفاتورة" rows={[{ payment: payment.providerReference ?? payment.id, invoice: payment.invoiceNumber, customer: payment.customer, amount: payment.amount, status: payment.statusLabel }]} /></> : <section className="rounded-[22px] border bg-white p-8 text-center text-sm font-extrabold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد عمليات دفع لعرض تفاصيلها.</section>}</div>;
 }
 
 async function AdminSubscriptionsPage({ config, searchParams = {} }: { config: DashboardRoleConfig; searchParams?: DashboardSearchParams }) {
@@ -7567,12 +7402,12 @@ const adminReportRows: AdminReportRow[] = [
 const reportSeries = [72, 86, 64, 118, 104, 138, 126, 168, 154, 182, 171, 205];
 
 function AdminReportsHeader({ title, subtitle, exportRows, filename }: { title: string; subtitle: string; exportRows: Array<Record<string, string | number | null | undefined>>; filename: string }) {
-  return <section className="relative overflow-hidden rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}><Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-[0.12] grayscale-[12%] sepia-[12%]" sizes="80vw" /><div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between"><div><StatusPill label="التقارير" tone="gold" /><h1 className="mt-3 font-display text-3xl font-extrabold text-[#1D1916]">{title}</h1><p className="mt-2 max-w-3xl text-sm font-bold leading-7 text-[#5f5953]">{subtitle}</p></div><div className="flex flex-wrap gap-2"><FinancialExportButton filename={filename} rows={exportRows} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#A7815E] px-5 text-sm font-extrabold text-white">تصدير CSV</FinancialExportButton><FinancialExportButton filename={filename.replace(".csv", "-excel.csv")} rows={exportRows} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تصدير Excel</FinancialExportButton></div></div></section>;
+  return <AdminPageHeader title={title} description={subtitle} actions={<FinancialExportButton filename={filename} rows={exportRows} className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#E5DED6] bg-white px-3 text-xs font-extrabold text-[#3B332C] transition hover:border-[#A7815E]/60">تصدير CSV</FinancialExportButton>} />;
 }
 
 function AdminReportsNav({ activePath }: { activePath: string }) {
-  const items = [["لوحة التقارير", "reports"], ["الأصول العقارية", "reports/assets"], ["المساهمات", "reports/contributions"], ["الخدمات", "reports/services"], ["المالي", "reports/financial"], ["سجل التصدير", "reports/exports"]];
-  return <section className="flex flex-wrap gap-2">{items.map(([label, path]) => <Link key={path} href={dashboardHref("admin", path)} className={cn("inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-sm font-extrabold", activePath === path ? "bg-[#A7815E] text-white" : "bg-white text-[#1D1916]")} style={{ borderColor: activePath === path ? "#A7815E" : uiColors.border }}>{label}</Link>)}</section>;
+  const items: Array<[string, string]> = [["نظرة عامة", "reports"], ["الأصول العقارية", "reports/assets"], ["المساهمات", "reports/contributions"], ["الخدمات", "reports/services"], ["سجل التصدير", "reports/exports"]];
+  return <AdminStatusTabs tabs={items.map(([label, path]) => ({ label, href: dashboardHref("admin", path), active: activePath === path }))} />;
 }
 
 type AdminReportKpiCard = { label: string; value: string; unit: string; icon: string; tone: TrendTone };
@@ -7742,7 +7577,7 @@ function reportGrowthPercent(current: number, previous: number) {
 function compactDashboardMoney(value: number) {
   if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`;
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  return new Intl.NumberFormat("ar-SA").format(value);
+  return new Intl.NumberFormat(DASHBOARD_LOCALE).format(value);
 }
 
 function adminReportKpiCards(kind: AdminReportKind, data: Awaited<ReturnType<typeof loadAdminReportMetricsData>>): AdminReportKpiCard[] {
@@ -7870,11 +7705,12 @@ const settingsMeta: Record<AdminSettingsKind, { no: string; title: string; activ
 const settingTabs = Object.values(settingsMeta).map((item) => [item.title.replace("إعدادات ", ""), item.active]);
 
 function AdminSettingsHeader({ meta }: { meta: (typeof settingsMeta)[AdminSettingsKind] }) {
-  return <section className="relative overflow-hidden rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}><Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-[0.12] grayscale sepia-[18%]" sizes="80vw" /><div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between"><div><p className="text-sm font-extrabold text-[#A7815E]">الرئيسية ‹ الإعدادات ‹ {meta.title}</p><h1 className="mt-2 font-display text-3xl font-extrabold text-[#1D1916] md:text-4xl">{meta.no} {meta.title}</h1><p className="mt-2 max-w-3xl text-sm font-bold leading-7 text-[#5f5953]">{meta.subtitle}</p></div><Link href={dashboardHref("admin", "settings")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}><ArrowLeft className="ml-2 h-4 w-4" />عودة إلى الإعدادات</Link></div></section>;
+  return <AdminPageHeader title={meta.title} description={meta.subtitle} />;
 }
 
 function AdminSettingsNav({ activePath }: { activePath: string }) {
-  return <section className="flex flex-wrap gap-2">{settingTabs.map(([label, path]) => <Link key={path} href={dashboardHref("admin", path)} className={cn("inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-sm font-extrabold", activePath === path ? "bg-[#A7815E] text-white" : "bg-white text-[#1D1916]")} style={{ borderColor: activePath === path ? "#A7815E" : uiColors.border }}>{label}</Link>)}</section>;
+  const items: Array<[string, string]> = settingTabs as Array<[string, string]>;
+  return <AdminStatusTabs tabs={items.map(([label, path]) => ({ label, href: dashboardHref("admin", path), active: activePath === path }))} />;
 }
 
 function SettingsPanel({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
@@ -8367,11 +8203,12 @@ const systemMeta: Record<AdminSystemKind, { no: string; title: string; active: s
 const systemTabs = Object.values(systemMeta).map((item) => [item.title, item.active]);
 
 function AdminSystemHeader({ meta }: { meta: (typeof systemMeta)[AdminSystemKind] }) {
-  return <section className="relative overflow-hidden rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}><Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-[0.12] grayscale sepia-[18%]" sizes="80vw" /><div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between"><div><p className="text-sm font-extrabold text-[#A7815E]">الرئيسية ‹ النظام والصلاحيات ‹ {meta.title}</p><h1 className="mt-2 font-display text-3xl font-extrabold text-[#1D1916] md:text-4xl">{meta.no} {meta.title}</h1><p className="mt-2 max-w-3xl text-sm font-bold leading-7 text-[#5f5953]">{meta.subtitle}</p></div><Link href={dashboardHref("admin", "system/roles")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}><ArrowLeft className="ml-2 h-4 w-4" />العودة إلى النظام</Link></div></section>;
+  return <AdminPageHeader title={meta.title} description={meta.subtitle} />;
 }
 
 function AdminSystemNav({ activePath }: { activePath: string }) {
-  return <section className="flex flex-wrap gap-2">{systemTabs.map(([label, path]) => <Link key={path} href={dashboardHref("admin", path)} className={cn("inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-sm font-extrabold", activePath === path ? "bg-[#A7815E] text-white" : "bg-white text-[#1D1916]")} style={{ borderColor: activePath === path ? "#A7815E" : uiColors.border }}>{label}</Link>)}</section>;
+  const items: Array<[string, string]> = (systemTabs as Array<[string, string]>).filter(([, path]) => !/\/(add|edit|details)$/.test(path));
+  return <AdminStatusTabs tabs={items.map(([label, path]) => ({ label, href: dashboardHref("admin", path), active: activePath === path }))} />;
 }
 
 function AdminSystemShell({ config, kind, children }: { config: DashboardRoleConfig; kind: AdminSystemKind; children: ReactNode }) {
@@ -8613,14 +8450,13 @@ const reviewMeta: Record<ReviewKind, { no: string; title: string; active: string
   approvals: { no: "12.10", title: "سجل الاعتمادات", active: "review-center/approvals", subtitle: "سجل العمليات الاعتمادية واستهلاك الاعتمادات حسب النوع." },
 };
 
-const reviewTabs = Object.values(reviewMeta).map((item) => [item.title, item.active]);
 
 function ReviewHeader({ meta }: { meta: (typeof reviewMeta)[ReviewKind] }) {
-  return <section className="relative overflow-hidden rounded-[24px] border bg-white p-5 shadow-card md:p-6" style={{ borderColor: uiColors.border }}><Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-[0.12] grayscale sepia-[18%]" sizes="80vw" /><div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between"><div><p className="text-sm font-extrabold text-[#A7815E]">الرئيسية ‹ مركز المراجعة والاعتماد ‹ {meta.title}</p><h1 className="mt-2 font-display text-3xl font-extrabold text-[#1D1916] md:text-4xl">{meta.no} {meta.title}</h1><p className="mt-2 max-w-3xl text-sm font-bold leading-7 text-[#5f5953]">{meta.subtitle}</p></div><Link href={dashboardHref("admin", "review-center")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}><ArrowLeft className="ml-2 h-4 w-4" />العودة إلى المركز</Link></div></section>;
+  return <AdminPageHeader title={meta.title} description={meta.subtitle} />;
 }
 
-function ReviewNav({ activePath }: { activePath: string }) {
-  return <section className="flex flex-wrap gap-2">{reviewTabs.map(([label, path]) => <Link key={path} href={dashboardHref("admin", path)} className={cn("inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-sm font-extrabold", activePath === path ? "bg-[#A7815E] text-white" : "bg-white text-[#1D1916]")} style={{ borderColor: activePath === path ? "#A7815E" : uiColors.border }}>{label}</Link>)}</section>;
+function ReviewNav(_props: { activePath: string }) {
+  return null;
 }
 
 function ReviewShell({ config, kind, children }: { config: DashboardRoleConfig; kind: ReviewKind; children: ReactNode }) {
@@ -8755,7 +8591,7 @@ const adminVerificationStatusMeta: Record<AdminVerificationStatus, { label: stri
   rejected: { label: "مرفوض", tone: "red" },
 };
 
-function stringParam(params: Record<string, string | string[] | undefined>, key: string) {
+export function stringParam(params: Record<string, string | string[] | undefined>, key: string) {
   const value = params[key];
   return Array.isArray(value) ? value[0] ?? "" : value ?? "";
 }
@@ -8796,7 +8632,7 @@ function verificationReviewHref(input: { status?: AdminVerificationStatus; q?: s
   return dashboardHref("admin", `review-center/verification${qs ? `?${qs}` : ""}`);
 }
 
-function verificationExportRows(rows: DashboardAdminVerificationRequest[]) {
+export function verificationExportRows(rows: DashboardAdminVerificationRequest[]) {
   return rows.map((row) => ({
     "رقم الطلب": row.id,
     "طالب التوثيق": row.requester,
@@ -8880,7 +8716,6 @@ async function AdminVerificationRequestsPage({ config, searchParams = {} }: { co
               {[
                 ["متوسط اكتمال الملفات", `${Math.round(result.data.reduce((sum, row) => sum + row.completionPercent, 0) / Math.max(result.data.length, 1))}%`],
                 ["طلبات تحتاج مراجعة", String(result.data.filter((row) => row.status === "pending").length)],
-                ["مصدر البيانات", result.source === "supabase" ? "Supabase" : "بيانات تجريبية"],
               ].map(([label, value]) => <div key={label} className="flex items-center justify-between rounded-xl border p-3 text-sm font-bold" style={{ borderColor: uiColors.border }}><span className="text-[#5f5953]">{label}</span><strong className="text-[#1D1916]">{value}</strong></div>)}
             </div>
           </SettingsPanel>
@@ -9027,7 +8862,7 @@ async function ReviewDetailPage({ config, kind, searchParams = {} }: { config: D
         reviewer: selectedContribution.reviewer,
         risk: selectedContribution.risk,
         rawStatus: selectedContribution.rawStatus,
-        documentTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement"],
+        documentTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement", "contribution_submission"],
         criteria: [
           ["بيانات المساهمة", selectedContribution.titleAr && selectedContribution.cityAr ? 18 : 10, "البيانات الأساسية"],
           ["الرخصة ورابط الطرح", selectedContribution.licenseNumber && selectedContribution.offeringUrl ? 18 : selectedContribution.licenseNumber || selectedContribution.offeringUrl ? 12 : 7, "الامتثال"],
@@ -9054,7 +8889,7 @@ async function ReviewDetailPage({ config, kind, searchParams = {} }: { config: D
           reviewer: selectedAsset.reviewer,
           risk: selectedAsset.risk,
           rawStatus: selectedAsset.rawStatus,
-          documentTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation"],
+          documentTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission"],
           criteria: [
             ["بيانات الأصل", selectedAsset.titleAr && selectedAsset.cityAr ? 18 : 10, "البيانات الأساسية"],
             ["الصك والموقع", selectedAsset.deedNumber ? 18 : 8, "المستندات"],
@@ -9371,7 +9206,7 @@ async function BusinessAssetDetailsPage({ config, actor = null, searchParams = {
     scope: businessScope(config),
     entityId: row.id,
     entityRef: row.slug,
-    entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "real_estate_asset"],
+    entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission", "real_estate_asset"],
     actor,
   });
 
@@ -9493,7 +9328,7 @@ async function BusinessContributionDetailsPage({ config, actor = null, searchPar
     scope: businessScope(config),
     entityId: row.id,
     entityRef: row.slug,
-    entityTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement"],
+    entityTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement", "contribution_submission"],
     actor,
   });
 
@@ -9749,7 +9584,7 @@ export function StaticTablePage({ config, activePath, searchParams = {}, actor =
   if (config.role === "individual" && activePath.startsWith("service-details")) return <IndividualServiceDetailsPage config={config} actor={actor} searchParams={searchParams} />;
   if (config.role === "individual" && activePath === "profile") return <IndividualProfilePage config={config} actor={actor} />;
   if (config.role === "individual" && activePath === "account-notifications") return <IndividualNotificationsPage config={config} actor={actor} searchParams={searchParams} />;
-  if (config.role === "individual" && activePath === "security") return <IndividualSecurityPage config={config} />;
+  if (config.role === "individual" && activePath === "security") return <IndividualSecurityPage config={config} actor={actor} />;
   if (config.role === "individual" && activePath === "invoices") return <IndividualInvoicesPage config={config} actor={actor} searchParams={searchParams} />;
   if (config.role === "individual" && activePath === "subscriptions") return <IndividualSubscriptionsPage config={config} actor={actor} />;
   if (config.role === "individual" && activePath === "payments") return <IndividualPaymentsPage config={config} actor={actor} />;

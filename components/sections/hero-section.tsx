@@ -78,7 +78,7 @@ export function HeroSection() {
               <span className="block text-[#A7815E]">مساهمات عقارية منظمة</span>
               وفق أعلى معايير الحوكمة والشفافية والامتثال.
             </motion.h1>
-            <motion.p variants={fadeUp} className="mt-6 max-w-2xl text-[15px] font-bold leading-8 text-muted">
+            <motion.p variants={fadeUp} className="mt-6 max-w-[600px] text-balance text-[15px] font-bold leading-8 text-muted">
               منصة متخصصة في تطوير الأصول العقارية وتحويلها إلى مساهمات عقارية ذات قيمة مستدامة تحقق عوائد مجزية وتنمو عبر الزمن.
             </motion.p>
           </motion.div>
@@ -89,11 +89,11 @@ export function HeroSection() {
           initial={initial}
           animate="visible"
           variants={searchReveal}
-          className="relative z-10 mx-auto mt-8 flex w-full max-w-[min(1100px,100%)] flex-col gap-3 rounded-lg border border-line bg-white p-4 shadow-[0_18px_34px_rgb(29_25_22/0.14)] md:flex-row"
+          className="relative z-10 mx-auto mt-8 flex w-full max-w-[min(880px,100%)] flex-col gap-3 rounded-lg border border-line bg-white p-4 shadow-[0_18px_34px_rgb(29_25_22/0.14)] md:flex-row"
           aria-label="بحث عن مزودي الخدمات العقارية"
         >
           <SelectBox
-            label="التخصص"
+            label="الخدمة"
             name="type"
             icon={Briefcase}
             options={providerSpecializations.map((specialization) => ({ label: specialization.label, value: specialization.value }))}

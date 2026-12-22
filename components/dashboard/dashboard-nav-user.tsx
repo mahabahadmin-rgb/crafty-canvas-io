@@ -40,7 +40,7 @@ export function DashboardNavUser({
           </DropdownMenuTrigger>
           <DropdownMenuContent className="min-w-56 rounded-lg" side="top" align="end">
             <DropdownMenuItem asChild>
-              <Link href="/api/auth/logout" onClick={onNavigate}>
+              <Link prefetch={false} href="/api/auth/logout" onClick={onNavigate}>
                 <LogOut className="me-2 h-4 w-4" />
                 تسجيل الخروج
               </Link>

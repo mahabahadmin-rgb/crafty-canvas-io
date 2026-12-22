@@ -54,14 +54,15 @@ function handleAuthError(error: unknown, router: ReturnType<typeof useRouter>) {
   return false;
 }
 
+// Online payment is disabled until a real payment gateway is integrated.
+// Invoices stay visible; settlement is handled by the platform administrators.
+const ONLINE_PAYMENT_DISABLED_MESSAGE = "الدفع الإلكتروني غير متاح حالياً، سيتم تفعيل بوابة الدفع قريباً";
+
 export function PayInvoiceButton({
-  scope,
   invoiceId,
   invoiceNumber,
-  method = "mada",
   testId,
   className,
-  children = "ادفع الآن",
 }: {
   scope: DashboardFinancialScope;
   invoiceId?: string;
@@ -71,39 +72,22 @@ export function PayInvoiceButton({
   className?: string;
   children?: string;
 }) {
-  const router = useRouter();
-  const [state, setState] = useState<ActionState>("idle");
-  const [errorMessage, setErrorMessage] = useState("");
   const resolvedTestId = testId ?? `pay-invoice-${(invoiceNumber || invoiceId || "unknown").replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 
-  async function handleClick() {
-    setState("loading");
-    setErrorMessage("");
-    try {
-      await postJson("/api/dashboard/financial/pay", {
-        scope,
-        invoiceId,
-        invoiceNumber,
-        method,
-      });
-      setState("success");
-      router.refresh();
-    } catch (error) {
-      if (handleAuthError(error, router)) return;
-      setErrorMessage(error instanceof Error ? error.message : "تعذر الدفع");
-      setState("error");
-    }
-  }
-
   return (
-    <button type="button" data-testid={resolvedTestId} onClick={handleClick} disabled={state === "loading" || state === "success"} className={className} aria-busy={state === "loading"} title={state === "error" ? errorMessage || "تعذر الدفع" : undefined}>
-      {state === "loading" ? (
-        <span className="inline-flex items-center justify-center gap-2">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          جاري الدفع...
-        </span>
-      ) : state === "success" ? "تم الدفع" : state === "error" ? "تعذر الدفع" : children}
-    </button>
+    <span className="inline-flex flex-col items-center gap-1">
+      <button
+        type="button"
+        data-testid={resolvedTestId}
+        disabled
+        aria-disabled="true"
+        title={ONLINE_PAYMENT_DISABLED_MESSAGE}
+        className={`${className ?? ""} cursor-not-allowed opacity-60`}
+      >
+        الدفع غير متاح حالياً
+      </button>
+      <small className="max-w-56 text-center text-[11px] font-bold leading-5 text-[#6E6258]">{ONLINE_PAYMENT_DISABLED_MESSAGE}</small>
+    </span>
   );
 }
 

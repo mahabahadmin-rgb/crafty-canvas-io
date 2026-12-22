@@ -1,12 +1,24 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "account_id": "8877102753428a2155e1dc1935e772cb",
+  "account_id": "e72b54b870fc24b6ea90b63ce1b82469",
   "name": "mahabah",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-06-29",
   "compatibility_flags": [
     "nodejs_compat"
   ],
+  // Supabase keys and URLs are Worker secrets (wrangler secret bulk);
+  // NEXT_PUBLIC_* values are also passed at build time.
+  "vars": {
+    "MAHABAH_EMAIL_VERIFICATION": "required"
+  },
+  // Paid plan: allow up to 30s CPU per request (free plan caps at 10ms).
+  "limits": {
+    "cpu_ms": 30000
+  },
+  "observability": {
+    "enabled": true
+  },
   "assets": {
     "binding": "ASSETS",
     "directory": ".open-next/assets"

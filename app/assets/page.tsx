@@ -12,6 +12,7 @@ import { InterestActionButton } from "@/components/dashboard/dashboard-actions";
 
 export const metadata: Metadata = {
   title: "الأصول العقارية",
+  alternates: { canonical: "/assets" },
   description: "استعرض الأصول العقارية الجاهزة للدراسة والتطوير والتحويل إلى مشاريع استثمارية ومساهمات عقارية منظمة.",
 };
 

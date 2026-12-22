@@ -9,6 +9,7 @@ import { FinalCTA } from "@/components/sections/final-cta";
 
 export const metadata: Metadata = {
   title: "الخدمات العقارية",
+  alternates: { canonical: "/services" },
   description: "خدمات عقارية متخصصة لدعم الأصول والمشاريع والمساهمات العقارية.",
 };
 

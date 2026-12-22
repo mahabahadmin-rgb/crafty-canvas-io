@@ -39,6 +39,12 @@ export default [
       globals: {
         console: "readonly",
         process: "readonly",
+        fetch: "readonly",
+        Blob: "readonly",
+        Buffer: "readonly",
+        FormData: "readonly",
+        URL: "readonly",
+        setTimeout: "readonly",
       },
     },
   },

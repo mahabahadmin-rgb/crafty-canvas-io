@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { getServices } from "@/lib/supabase/mahabah";
 import { Reveal, Stagger, StaggerItem } from "@/components/ui/landing-motion";
@@ -5,6 +6,7 @@ import { Reveal, Stagger, StaggerItem } from "@/components/ui/landing-motion";
 export async function RealEstateServices() {
   const servicesResult = await getServices();
   const services = servicesResult.data.slice(0, 12);
+  const columns = Math.min(Math.max(services.length, 1), 6);
 
   return (
     <section className="pb-3 pt-4" id="services">
@@ -13,7 +15,11 @@ export async function RealEstateServices() {
           <h2 className="gold-divider justify-center font-display text-3xl font-extrabold text-[#1D1916]">الخدمات العقارية</h2>
           <p className="mt-2 text-sm font-bold text-muted">نقدم لك حلولاً متكاملة لإدارة وتطوير أصولك العقارية باحترافية</p>
         </Reveal>
-        <Stagger className="landing-services-grid grid gap-3 md:grid-cols-3" stagger={0.045}>
+        <Stagger
+          className="landing-services-grid mx-auto grid gap-3 md:grid-cols-3"
+          style={{ "--service-cols": columns, maxWidth: columns < 6 ? `${columns * 300}px` : undefined } as CSSProperties}
+          stagger={0.045}
+        >
           {services.map((service, index) => {
             const Icon = service.icon;
 

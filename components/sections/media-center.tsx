@@ -27,6 +27,7 @@ function NewsStripCard({ article }: { article: Article }) {
 export async function MediaCenter() {
   const result = await getPublicNewsArticles();
   const articles = result.data.slice(0, 2);
+  if (articles.length === 0) return null;
 
   return (
     <section className="py-3" id="media">
@@ -40,7 +41,7 @@ export async function MediaCenter() {
           </div>
           <div />
         </div>
-        <Stagger className="no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-2 lg:overflow-visible" delay={0.1}>
+        <Stagger className={`no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:grid lg:overflow-visible ${articles.length > 1 ? "lg:grid-cols-2" : "lg:mx-auto lg:w-1/2 lg:grid-cols-1"}`} delay={0.1}>
           {articles.map((article) => (
             <StaggerItem key={article.id} className="min-w-[310px] lg:min-w-0">
               <NewsStripCard article={article} />

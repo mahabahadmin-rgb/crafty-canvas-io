@@ -8,6 +8,7 @@ import { getContributionBySlug, getContributions, getServices } from "@/lib/supa
 import type { Contribution } from "@/lib/types";
 import { FinalCTA } from "@/components/sections/final-cta";
 import { InterestActionButton } from "@/components/dashboard/dashboard-actions";
+import { decodeSlug } from "@/lib/utils";
 
 export async function generateStaticParams() {
   const result = await getContributions();
@@ -15,9 +16,9 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params;
+  const slug = decodeSlug((await params).slug);
   const { data: contribution } = await getContributionBySlug(slug);
-  return { title: contribution?.titleAr ?? "مساهمة عقارية", description: contribution?.excerptAr };
+  return { title: contribution?.titleAr ?? "مساهمة عقارية", description: contribution?.excerptAr, alternates: { canonical: `/contributions/${slug}` } };
 }
 
 function InfoCard({ label, value, icon: Icon }: { label: string; value: string; icon: LucideIcon }) {
@@ -50,7 +51,7 @@ function SimilarCard({ item, index }: { item: Contribution; index: number }) {
 }
 
 export default async function ContributionDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+  const slug = decodeSlug((await params).slug);
   const { data: contribution } = await getContributionBySlug(slug);
   if (!contribution) notFound();
   const [relatedResult, servicesResult] = await Promise.all([getContributions(), getServices()]);

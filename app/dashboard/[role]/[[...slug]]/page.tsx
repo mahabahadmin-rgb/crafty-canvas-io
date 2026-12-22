@@ -8,6 +8,7 @@ import { hydrateDashboardConfig } from "@/lib/supabase/dashboard";
 
 export const metadata: Metadata = {
   title: "لوحة التحكم",
+  robots: { index: false, follow: false },
   description: "لوحات تحكم مهابة للأفراد والأعمال وإدارة المنصة.",
 };
 

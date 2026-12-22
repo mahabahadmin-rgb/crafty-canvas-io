@@ -4,7 +4,8 @@ import { AuthPage } from "@/components/auth/auth-pages";
 
 export const metadata: Metadata = {
   title: "الدخول إلى مهابة",
-  description: "واجهات دخول وتسجيل ثابتة للوحة تحكم مهابة.",
+  robots: { index: false, follow: true },
+  description: "تسجيل الدخول وإنشاء حساب في منصة مهابة.",
 };
 
 type PageProps = {
@@ -20,6 +21,12 @@ function safeNextPath(value: string | string[] | undefined) {
   return candidate;
 }
 
+function safeEmail(value: string | string[] | undefined) {
+  const candidate = (Array.isArray(value) ? value[0] : value)?.trim().toLowerCase();
+  if (!candidate || candidate.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate)) return undefined;
+  return candidate;
+}
+
 export default async function AuthRoutePage({ params, searchParams }: PageProps) {
   const { slug = [] } = await params;
   const resolvedSearchParams = await searchParams;
@@ -30,7 +37,10 @@ export default async function AuthRoutePage({ params, searchParams }: PageProps)
   if (path === "register/individual") return <AuthPage kind="register-individual" />;
   if (path === "register/business") return <AuthPage kind="register-business" />;
   if (path === "account-type") return <AuthPage kind="account-type" />;
-  if (path === "verify") return <AuthPage kind="verify" />;
+  const email = safeEmail(resolvedSearchParams.email);
+  if (path === "verify") return <AuthPage kind="verify" email={email} />;
+  if (path === "forgot") return <AuthPage kind="forgot" />;
+  if (path === "reset") return <AuthPage kind="reset" email={email} invite={resolvedSearchParams.type === "invite"} />;
   if (path === "onboarding/individual") return <AuthPage kind="onboarding-individual" />;
   if (path === "onboarding/business") return <AuthPage kind="onboarding-business" />;
   notFound();

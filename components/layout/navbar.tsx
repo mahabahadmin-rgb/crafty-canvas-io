@@ -7,7 +7,7 @@ import { Building2, LogIn, Menu, Plus, X } from "lucide-react";
 import { navigation } from "@/lib/data/navigation";
 import { ButtonLink } from "@/components/ui/button-link";
 import { cn } from "@/lib/utils";
-import { BrandLogo } from "@/components/layout/brand-logo";
+import { BetaBadge, BrandLogo } from "@/components/layout/brand-logo";
 
 const responsiveLandingCss = `
 .landing-desktop-nav,
@@ -20,6 +20,9 @@ const responsiveLandingCss = `
   display: grid !important;
 }
 @media (min-width: 940px) {
+  .landing-beta-badge {
+    margin-inline: auto !important;
+  }
   .landing-desktop-nav,
   .landing-desktop-actions {
     display: flex !important;
@@ -62,7 +65,7 @@ const responsiveLandingCss = `
     grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   }
   .landing-services-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(var(--service-cols, 6), minmax(0, 1fr)) !important;
   }
 }
 @media (min-width: 1280px) {
@@ -107,12 +110,13 @@ export function Navbar() {
             scrolled ? "min-h-[72px]" : "min-h-[86px]",
           )}
         >
-          <div className="flex justify-start">
+          <div className="flex grow items-center justify-start">
             <BrandLogo
               priority
               height={scrolled ? 66 : 78}
               className="transition-transform duration-300 hover:-translate-y-0.5"
             />
+            <BetaBadge className="landing-beta-badge ms-2.5" />
           </div>
 
           <nav className="landing-desktop-nav justify-self-center gap-1 text-[13px] font-extrabold text-navy xl:gap-2 xl:text-[14px]" aria-label="التنقل الرئيسي">
@@ -135,7 +139,7 @@ export function Navbar() {
             })}
           </nav>
 
-          <div className="landing-desktop-actions items-center justify-end gap-2">
+          <div className="landing-desktop-actions grow items-center justify-end gap-2">
             <ButtonLink href="/submit-asset" variant="primary" className="min-h-11 rounded-md px-4 text-xs shadow-[0_12px_24px_rgb(167_129_94/0.22)]">
               <Plus className="ml-2 h-3.5 w-3.5" />
               إضافة أصل عقاري
@@ -166,7 +170,7 @@ export function Navbar() {
             aria-label="القائمة الجانبية"
           >
             <div className="flex items-center justify-between gap-3 pb-5">
-              <BrandLogo height={80} />
+              <BrandLogo height={80} beta />
               <button type="button" className="grid h-11 w-11 place-items-center rounded-lg bg-white text-navy shadow-[0_10px_22px_rgb(24_23_21/0.07)] transition hover:bg-[#fff7ea] hover:text-gold" onClick={() => setOpen(false)} aria-label="إغلاق القائمة">
                 <X className="h-5 w-5" />
               </button>

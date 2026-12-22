@@ -3,6 +3,7 @@ import { LegalPage } from "@/components/sections/legal-page";
 
 export const metadata: Metadata = {
   title: "سياسة الخصوصية",
+  alternates: { canonical: "/privacy" },
   description: "سياسة خصوصية منصة مهابة وحماية بيانات المستخدمين.",
 };
 

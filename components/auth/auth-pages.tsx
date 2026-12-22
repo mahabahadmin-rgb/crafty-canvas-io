@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   UserRound,
 } from "lucide-react";
-import { AuthLoginForm, AuthOnboardingForm, AuthRegisterForm, AuthVerifyForm } from "@/components/auth/auth-client-forms";
+import { AuthForgotPasswordForm, AuthLoginForm, AuthOnboardingForm, AuthRegisterForm, AuthResetPasswordForm, AuthVerifyForm } from "@/components/auth/auth-client-forms";
 import { Card, CardContent } from "@/components/ui/card";
 
 type AuthKind =
@@ -17,6 +17,8 @@ type AuthKind =
   | "register-business"
   | "account-type"
   | "verify"
+  | "forgot"
+  | "reset"
   | "onboarding-individual"
   | "onboarding-business";
 
@@ -66,9 +68,11 @@ function AuthShell({ children, wide = false }: { children: ReactNode; wide?: boo
   );
 }
 
-export function AuthPage({ kind, nextPath }: { kind: AuthKind; nextPath?: string }) {
+export function AuthPage({ kind, nextPath, email, invite }: { kind: AuthKind; nextPath?: string; email?: string; invite?: boolean }) {
   if (kind === "login") return <LoginPage nextPath={nextPath} />;
-  if (kind === "verify") return <VerifyPage />;
+  if (kind === "verify") return <VerifyPage email={email} />;
+  if (kind === "forgot") return <NarrowPage><AuthForgotPasswordForm /></NarrowPage>;
+  if (kind === "reset") return <NarrowPage><AuthResetPasswordForm email={email} invite={invite} /></NarrowPage>;
   if (kind === "register" || kind === "account-type") return <RegisterTypePage />;
   if (kind === "onboarding-individual" || kind === "onboarding-business") return <OnboardingPage business={kind === "onboarding-business"} />;
   if (kind === "register-business") return <RegisterPage active="business" />;
@@ -158,13 +162,19 @@ function LoginPage({ nextPath }: { nextPath?: string }) {
   );
 }
 
-function VerifyPage() {
+function NarrowPage({ children }: { children: ReactNode }) {
   return (
     <AuthShell>
-      <div className="mx-auto w-full max-w-xl">
-        <AuthVerifyForm />
-      </div>
+      <div className="mx-auto w-full max-w-xl">{children}</div>
     </AuthShell>
+  );
+}
+
+function VerifyPage({ email }: { email?: string }) {
+  return (
+    <NarrowPage>
+      <AuthVerifyForm email={email} />
+    </NarrowPage>
   );
 }
 

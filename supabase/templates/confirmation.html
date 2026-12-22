@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تأكيد بريدك الإلكتروني</title></head>
+<body style="margin:0;padding:0;background:#f6f1eb;font-family:Tahoma,Arial,sans-serif;color:#1d1916;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f1eb;padding:32px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #eadfd3;border-radius:18px;">
+        <tr><td style="padding:28px 28px 8px;text-align:right;">
+          <div style="font-size:24px;font-weight:bold;color:#8f6b4c;">مهابة</div>
+          <div style="font-size:12px;color:#6e6258;">إدارة المساهمات العقارية</div>
+        </td></tr>
+        <tr><td style="padding:12px 28px;text-align:right;">
+          <h1 style="margin:0 0 12px;font-size:20px;color:#1d1916;">تأكيد بريدك الإلكتروني</h1>
+          <p style="margin:0 0 20px;font-size:15px;line-height:1.8;color:#3d3530;">شكراً لتسجيلك في مهابة. أدخل الرمز التالي في صفحة التحقق لتفعيل حسابك.</p>
+          <p style="margin:0 0 8px;font-size:13px;color:#6e6258;">رمز التحقق</p>
+          <div dir="ltr" style="font-size:32px;letter-spacing:8px;font-weight:bold;text-align:center;background:#f4ede5;border-radius:12px;padding:16px 8px;color:#1d1916;">{{ .Token }}</div>
+          <p style="margin:20px 0 0;text-align:center;">
+            <a href="{{ .SiteURL }}/auth/verify" style="display:inline-block;background:#8f6b4c;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 22px;border-radius:12px;">فتح صفحة التحقق</a>
+          </p>
+          <p style="margin:20px 0 0;font-size:13px;line-height:1.8;color:#6e6258;">إذا لم تقم بإنشاء حساب في مهابة، تجاهل هذه الرسالة.</p>
+        </td></tr>
+        <tr><td style="padding:16px 28px 26px;text-align:right;font-size:12px;color:#9a8f86;border-top:1px solid #f0e8df;">
+          هذه رسالة تلقائية من منصة مهابة، لا ترد عليها. الرمز صالح لمدة ساعة واحدة ولا تشاركه مع أي شخص.
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

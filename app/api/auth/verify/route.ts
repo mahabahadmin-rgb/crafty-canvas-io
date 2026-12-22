@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getMahabahAuthContext, verifyMahabahAccessCode } from "@/lib/supabase/auth";
+import {
+  clearMahabahPendingEmailCookie,
+  pendingEmailFromCookieHeader,
+  setMahabahAuthCookies,
+  verifyMahabahEmailCode,
+} from "@/lib/supabase/auth";
 import { routeErrorBody } from "@/lib/api/route-errors";
 
 const schema = z.object({
-  code: z.string().trim().regex(/^\d{4,6}$/),
+  email: z.string().trim().email().max(320).optional(),
+  code: z.string().trim().regex(/^\d{6,8}$/),
 });
 
 export async function POST(request: Request) {
@@ -13,18 +19,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "رمز التحقق غير مكتمل", issues: result.error.flatten() }, { status: 400 });
   }
 
-  const context = await getMahabahAuthContext(request);
-  if (!context) {
-    return NextResponse.json({ error: "يجب تسجيل الدخول قبل تأكيد الرمز" }, { status: 401 });
+  const email = result.data.email ?? pendingEmailFromCookieHeader(request.headers.get("cookie"));
+  if (!email) {
+    return NextResponse.json({ error: "أدخل بريدك الإلكتروني مع رمز التحقق", errorCode: "email_required" }, { status: 400 });
   }
 
   try {
-    const verification = await verifyMahabahAccessCode(context, result.data.code);
+    const verification = await verifyMahabahEmailCode(email, result.data.code);
     if (!verification.persisted) {
       return NextResponse.json({ ...verification, error: "اتصال Supabase غير مكتمل، لا يمكن تأكيد الرمز حالياً" }, { status: 503 });
     }
-    return NextResponse.json({ ...verification, message: "تم تأكيد الرمز" });
+    const { session, ...body } = verification as typeof verification & { session?: Parameters<typeof setMahabahAuthCookies>[1] };
+    const response = NextResponse.json({ ...body, message: "تم تأكيد البريد الإلكتروني" });
+    setMahabahAuthCookies(response, session);
+    clearMahabahPendingEmailCookie(response);
+    return response;
   } catch (error) {
-    return NextResponse.json(routeErrorBody(error, "تعذر تأكيد رمز التحقق"), { status: 500 });
+    const body = routeErrorBody(error, "رمز التحقق غير صحيح أو انتهت صلاحيته");
+    return NextResponse.json(body, { status: body.errorCode === "over_request_rate_limit" ? 429 : 400 });
   }
 }

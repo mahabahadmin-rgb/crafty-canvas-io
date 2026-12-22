@@ -18,6 +18,8 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
+    url: "https://mahabah.sa",
+    siteName: "مهابة",
     title: "مهابة - إدارة المساهمات العقارية",
     description: "حيث تتحول الأصول العقارية إلى مساهمات منظمة عالية الحوكمة.",
     locale: "ar_SA",

@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
 const REFRESH_WINDOW_SECONDS = 5 * 60;
+const REFRESH_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 const MAHABAH_AUTH_COOKIES = {
   accessToken: "mahabah_access_token",
   refreshToken: "mahabah_refresh_token",
@@ -24,47 +25,81 @@ function tokenExpiresSoon(accessToken?: string) {
   }
 }
 
-async function refreshMahabahSession(request: NextRequest, response: NextResponse) {
+type RefreshOutcome =
+  | { kind: "unchanged" }
+  | { kind: "refreshed"; accessToken: string; refreshToken: string }
+  | { kind: "invalid" };
+
+async function refreshIfNeeded(request: NextRequest): Promise<RefreshOutcome> {
   const accessToken = request.cookies.get(MAHABAH_AUTH_COOKIES.accessToken)?.value;
   const refreshToken = request.cookies.get(MAHABAH_AUTH_COOKIES.refreshToken)?.value;
-  if (!refreshToken || !tokenExpiresSoon(accessToken)) return;
+  if (!refreshToken || refreshToken.startsWith("dev-admin:")) return { kind: "unchanged" };
+  if (!tokenExpiresSoon(accessToken)) return { kind: "unchanged" };
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) return;
+  if (!url || !anonKey) return { kind: "unchanged" };
 
   const supabase = createClient(url, anonKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
-  const { data, error } = await supabase.auth.refreshSession({ refresh_token: refreshToken });
-  if (error || !data.session) return;
 
-  const secure = process.env.NODE_ENV === "production";
-  response.cookies.set(MAHABAH_AUTH_COOKIES.accessToken, data.session.access_token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure,
-    path: "/",
-    maxAge: Math.max(60, data.session.expires_in ?? 60 * 60 * 24 * 7),
-  });
-  response.cookies.set(MAHABAH_AUTH_COOKIES.refreshToken, data.session.refresh_token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure,
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  try {
+    const { data, error } = await supabase.auth.refreshSession({ refresh_token: refreshToken });
+    if (error || !data.session) {
+      // Revoked / unknown / already-used refresh token: the session is dead.
+      // Network or 5xx errors keep the cookies so the next request can retry.
+      const status = error?.status ?? 0;
+      return status >= 400 && status < 500 ? { kind: "invalid" } : { kind: "unchanged" };
+    }
+    return { kind: "refreshed", accessToken: data.session.access_token, refreshToken: data.session.refresh_token };
+  } catch {
+    return { kind: "unchanged" };
+  }
 }
 
 export async function middleware(request: NextRequest) {
-  const response = NextResponse.next();
-  await refreshMahabahSession(request, response);
+  // One canonical host: www.mahabah.sa would otherwise serve a duplicate copy.
+  if (request.headers.get("host")?.toLowerCase() === "www.mahabah.sa") {
+    const target = new URL(request.nextUrl.pathname + request.nextUrl.search, "https://mahabah.sa");
+    return NextResponse.redirect(target, 308);
+  }
+
+  const outcome = await refreshIfNeeded(request);
+  if (outcome.kind === "unchanged") return NextResponse.next();
+
+  // Forward the new state to the route handler / server component handling
+  // THIS request, and persist it in the browser via the response.
+  if (outcome.kind === "refreshed") {
+    request.cookies.set(MAHABAH_AUTH_COOKIES.accessToken, outcome.accessToken);
+    request.cookies.set(MAHABAH_AUTH_COOKIES.refreshToken, outcome.refreshToken);
+  } else {
+    request.cookies.delete(MAHABAH_AUTH_COOKIES.accessToken);
+    request.cookies.delete(MAHABAH_AUTH_COOKIES.refreshToken);
+  }
+
+  const response = NextResponse.next({ request: { headers: request.headers } });
+  const cookieOptions = {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: REFRESH_COOKIE_MAX_AGE,
+  };
+
+  if (outcome.kind === "refreshed") {
+    response.cookies.set(MAHABAH_AUTH_COOKIES.accessToken, outcome.accessToken, cookieOptions);
+    response.cookies.set(MAHABAH_AUTH_COOKIES.refreshToken, outcome.refreshToken, cookieOptions);
+  } else {
+    response.cookies.delete(MAHABAH_AUTH_COOKIES.accessToken);
+    response.cookies.delete(MAHABAH_AUTH_COOKIES.refreshToken);
+  }
   return response;
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/api/dashboard/:path*", "/api/auth/verify", "/api/auth/onboarding"],
+  // Every page and API route (session-aware), but not static assets.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|brand/|images/|.*\\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|css|js|map|txt|xml|woff2?)$).*)",
+  ],
 };

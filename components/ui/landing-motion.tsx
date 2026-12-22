@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import type { ReactNode } from "react";
 
@@ -86,10 +88,12 @@ export function Stagger({
   stagger = 0.075,
   delay = 0,
   amount = 0.18,
+  style,
 }: MotionProps & {
   stagger?: number;
   delay?: number;
   amount?: number;
+  style?: CSSProperties;
 }) {
   const reduceMotion = useReducedMotion();
   const shouldReduceMotion = reduceMotion === true;
@@ -107,6 +111,7 @@ export function Stagger({
     <motion.div
       id={id}
       className={className}
+      style={style}
       initial={shouldReduceMotion ? false : "hidden"}
       whileInView="visible"
       viewport={{ once: true, amount, margin: "0px 0px -10% 0px" }}
