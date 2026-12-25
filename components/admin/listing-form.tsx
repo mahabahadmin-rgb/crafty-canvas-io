@@ -31,7 +31,7 @@ function Field({ label, name, value, required, type = "text", placeholder }: { l
   return (
     <label className="grid gap-1.5 text-sm font-extrabold text-[#3B332C]">
       <span>{label}{required ? <span className="text-[#B42318]"> *</span> : null}</span>
-      <input name={name} type={type} defaultValue={value ?? ""} required={required} placeholder={placeholder} min={type === "number" ? 0 : undefined} step={type === "number" ? "any" : undefined} className={control} />
+      <input name={name} type={type} defaultValue={value ?? ""} required={required} placeholder={placeholder} min={type === "number" ? 0 : undefined} step={type === "number" ? "any" : undefined} dir={type === "url" ? "ltr" : undefined} className={control} />
     </label>
   );
 }

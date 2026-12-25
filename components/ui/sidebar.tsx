@@ -243,7 +243,7 @@ const Sidebar = React.forwardRef<
         ref={ref}
         style={{ width: outerWidthValue }}
         className={cn(
-          "group peer hidden shrink-0 overflow-hidden text-sidebar-foreground md:block",
+          "group peer hidden shrink-0 overflow-x-clip text-sidebar-foreground md:block",
           "transition-[width] duration-200 ease-linear"
         )}
         data-state={state}
