@@ -164,6 +164,8 @@ const adminNav: DashboardNavGroup[] = [
   { title: "العناصر", items: [{ label: "لوحة التحكم", path: "", icon: "home" }] },
   { title: "إدارة الأصول العقارية", items: [
     { label: "جميع الأصول العقارية", path: "assets", icon: "box" },
+    { label: "إضافة أصل عقاري", path: "assets/add", icon: "plus" },
+    { label: "تعديل أصل عقاري", path: "assets/edit", icon: "file-text" },
     { label: "تفاصيل الأصل العقاري", path: "assets/details", icon: "file-text" },
     { label: "الأصول بانتظار المراجعة", path: "assets/pending", icon: "clock" },
     { label: "الأصول المعتمدة", path: "assets/approved", icon: "shield" },
@@ -171,6 +173,8 @@ const adminNav: DashboardNavGroup[] = [
   ] },
   { title: "إدارة المساهمات العقارية", items: [
     { label: "جميع المساهمات العقارية", path: "contributions", icon: "clipboard" },
+    { label: "إضافة مساهمة عقارية", path: "contributions/add", icon: "plus" },
+    { label: "تعديل مساهمة عقارية", path: "contributions/edit", icon: "file-text" },
     { label: "تفاصيل المساهمة", path: "contributions/details", icon: "file-text" },
     { label: "المساهمات بانتظار المراجعة", path: "contributions/pending", icon: "clock" },
     { label: "المساهمات المعتمدة", path: "contributions/approved", icon: "shield" },

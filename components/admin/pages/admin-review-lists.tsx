@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Building2, Handshake } from "lucide-react";
+import { Building2, Handshake, Plus } from "lucide-react";
 import {
   listDashboardAdminAssets,
   listDashboardAdminContributions,
@@ -9,7 +9,7 @@ import { dashboardHref } from "@/lib/data/dashboard";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { adminAssetExportRows, adminContributionExportRows, matchesDashboardSearch } from "@/components/dashboard/dashboard-ui";
 import { AdminEmpty, AdminPageHeader, AdminStatus, formatAdminDate, formatAdminSar, reviewStatusMeta, shortRef } from "@/components/admin/admin-ui";
-import { AdminRowMenu, AdminSearchBar, AdminStatusTabs, AdminTable, AdminTitleCell, adminResultFooter } from "@/components/admin/admin-list";
+import { AdminHeaderLink, AdminRowMenu, AdminSearchBar, AdminStatusTabs, AdminTable, AdminTitleCell, adminResultFooter } from "@/components/admin/admin-list";
 import { ReviewRowActions } from "@/components/admin/review-row-actions";
 import type { AdminRowMenuItem } from "@/components/admin/admin-row-menu";
 
@@ -50,6 +50,7 @@ const copy = {
     reviewKind: "asset" as const,
     publicPath: "/assets",
     detailsParam: "asset",
+    addLabel: "إضافة أصل",
   },
   contributions: {
     title: "المساهمات العقارية",
@@ -62,6 +63,7 @@ const copy = {
     reviewKind: "contribution" as const,
     publicPath: "/contributions",
     detailsParam: "contribution",
+    addLabel: "إضافة مساهمة",
   },
 };
 
@@ -98,19 +100,23 @@ export async function AdminReviewList({ kind, status, searchParams }: { kind: Ki
   const meta = copy[kind];
   const q = param(searchParams, "q");
   const statusFilter = status ?? (param(searchParams, "status") === "needs_changes" ? "needs_changes" : undefined);
+  const drafts = !status && param(searchParams, "status") === "draft";
   const { rows: all, error, exportFor } = await loadRows(kind);
 
-  const count = (value?: DashboardAdminReviewStatus) => (value ? all.filter((row) => row.status === value).length : all.length);
+  // A draft has not been sent to anyone, so it is not waiting for review.
+  const inTab = (value: DashboardAdminReviewStatus) => (row: ListRow) => (value === "pending" ? WAITING.has(row.rawStatus) : row.status === value);
+  const count = (value?: DashboardAdminReviewStatus) => (value ? all.filter(inTab(value)).length : all.length);
   const base = dashboardHref("admin", kind);
   const tabs = [
-    { label: "الكل", href: base, count: count(), active: !statusFilter },
+    { label: "الكل", href: base, count: count(), active: !statusFilter && !drafts },
     { label: "بانتظار المراجعة", href: dashboardHref("admin", `${kind}/pending`), count: count("pending"), active: statusFilter === "pending" },
     { label: "بحاجة لتعديل", href: `${base}?status=needs_changes`, count: count("needs_changes"), active: statusFilter === "needs_changes" },
     { label: "معتمدة", href: dashboardHref("admin", `${kind}/approved`), count: count("approved"), active: statusFilter === "approved" },
     { label: "مرفوضة", href: dashboardHref("admin", `${kind}/rejected`), count: count("rejected"), active: statusFilter === "rejected" },
+    { label: "مسودات", href: `${base}?status=draft`, count: all.filter((row) => row.rawStatus === "draft").length, active: drafts },
   ];
 
-  const inStatus = statusFilter ? all.filter((row) => row.status === statusFilter) : all;
+  const inStatus = drafts ? all.filter((row) => row.rawStatus === "draft") : statusFilter ? all.filter(inTab(statusFilter)) : all;
   const rows = inStatus
     .filter((row) => matchesDashboardSearch(q, row.search))
     .sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)));
@@ -119,13 +125,13 @@ export async function AdminReviewList({ kind, status, searchParams }: { kind: Ki
 
   return (
     <div className="mx-auto w-full max-w-[1400px]">
-      <AdminPageHeader title={meta.title} description={meta.description} />
+      <AdminPageHeader title={meta.title} description={meta.description} actions={<AdminHeaderLink href={dashboardHref("admin", `${kind}/add`)} icon={Plus}>{meta.addLabel}</AdminHeaderLink>} />
       <AdminStatusTabs tabs={tabs} />
       <AdminSearchBar
         action={currentPath}
         q={q}
         placeholder={meta.search}
-        hidden={statusFilter === "needs_changes" ? { status: "needs_changes" } : undefined}
+        hidden={statusFilter === "needs_changes" ? { status: "needs_changes" } : drafts ? { status: "draft" } : undefined}
         exportFile={{ filename: `mahabah-${kind}.csv`, rows: exportRows }}
       />
       {error ? <p className="mb-4 rounded-lg border border-[#F0D8B8] bg-[#FFF7EC] px-4 py-3 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل البيانات الحية حالياً. حاول تحديث الصفحة.</p> : null}
@@ -149,6 +155,7 @@ export async function AdminReviewList({ kind, status, searchParams }: { kind: Ki
           const reviewHref = dashboardHref("admin", `review-center/${kind}/details?id=${encodeURIComponent(row.id)}`);
           const detailsHref = dashboardHref("admin", `${kind}/details?${meta.detailsParam}=${encodeURIComponent(row.slug || row.id)}`);
           const menu: AdminRowMenuItem[] = [
+            { label: "تعديل", href: dashboardHref("admin", `${kind}/edit?id=${encodeURIComponent(row.id)}`), icon: "edit" },
             { label: "عرض التفاصيل", href: detailsHref, icon: "view" },
             { label: "صفحة المراجعة", href: reviewHref, icon: "reopen" },
           ];

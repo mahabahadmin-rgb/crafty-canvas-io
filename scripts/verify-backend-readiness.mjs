@@ -42,6 +42,7 @@ const serverSource = read("lib/supabase/server.ts");
 const supabaseDashboardSource = read("lib/supabase/dashboard.ts");
 const dashboardSource = read("lib/data/dashboard.ts");
 const dashboardPageSource = read("components/dashboard/dashboard-page.tsx");
+const adminRouterSource = read("components/admin/admin-router.tsx");
 const dashboardIndexRouteSource = read("app/dashboard/page.tsx");
 const dashboardRoleRouteSource = read("app/dashboard/[role]/[[...slug]]/page.tsx");
 const dashboardUiSource = read("components/dashboard/dashboard-ui.tsx");
@@ -672,6 +673,7 @@ function dispatcherLineHandles(source, role, navPath) {
 
 function dispatcherHandles(role, navPath) {
   if (!navPath) return true;
+  if (role === "admin" && adminRouterSource.includes(`case "${navPath}":`)) return true;
   if (dispatcherLineHandles(dashboardPageSource, role, navPath) || dispatcherLineHandles(dashboardUiSource, role, navPath)) return true;
   if (dashboardPageSource.includes(`config.role === "${role}" && activePath === "${navPath}"`)) return true;
   if (dashboardUiSource.includes(`config.role === "${role}" && activePath === "${navPath}"`)) return true;

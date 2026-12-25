@@ -1305,7 +1305,7 @@ function contributionStage(stage: string): ContributionStage {
   return "تحت الدراسة";
 }
 
-function slugify(input: string) {
+export function slugify(input: string) {
   const slug = input
     .trim()
     .toLowerCase()
@@ -1701,22 +1701,27 @@ export async function getContentImageFile(documentId: string, options: { include
 
   const { data: document } = await supabase
     .from("documents")
-    .select("bucket, storage_path, mime_type, entity_id")
+    .select("bucket, storage_path, mime_type, entity_id, entity_type")
     .eq("id", documentId)
-    .eq("entity_type", "content_image")
+    .in("entity_type", ["content_image", "listing_image"])
     .like("mime_type", "image/%")
     .maybeSingle();
   if (!document) return null;
 
   let published = false;
   if (document.entity_id) {
-    const { data: content } = await supabase
-      .from("content_items")
-      .select("id")
-      .eq("id", document.entity_id as string)
-      .eq("status", "published")
-      .maybeSingle();
-    published = Boolean(content);
+    const sources = document.entity_type === "content_image"
+      ? [["content_items", "published"]]
+      : [["real_estate_assets", "approved"], ["real_estate_contributions", "approved"]];
+    for (const [table, status] of sources) {
+      const { data: owner } = await supabase
+        .from(table)
+        .select("id")
+        .eq("id", document.entity_id as string)
+        .eq("status", status)
+        .maybeSingle();
+      if (owner) published = true;
+    }
   }
   if (!published && !options.includeUnpublished) return null;
 
@@ -2029,6 +2034,7 @@ function reviewHistoryFromMetadata(metadata: Json) {
 
 function publicSubmissionOwnerLabel(metadata: Json, fallback = "طلب عام من الموقع") {
   const record = metadataRecord(metadata);
+  if (record.source === "admin") return "إدارة مهابة";
   if (record.source !== "public") return fallback;
 
   const contact = metadataRecord(record.contact);

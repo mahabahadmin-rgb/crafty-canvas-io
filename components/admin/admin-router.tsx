@@ -9,12 +9,17 @@ import { AdminProvidersList } from "@/components/admin/pages/admin-providers";
 import { AdminReviewCenter } from "@/components/admin/pages/admin-review-center";
 import { AdminContentList } from "@/components/admin/pages/admin-content";
 import { AdminServicesCatalog } from "@/components/admin/pages/admin-services";
+import { AdminListingPage } from "@/components/admin/pages/admin-listing";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
 /** Admin routes that use the new page modules; null means "use the legacy page". */
 export async function adminRoute({ activePath, searchParams }: { config: DashboardRoleConfig; activePath: string; searchParams: SearchParams; actor: DashboardActorContext | null }): Promise<ReactNode | null> {
   switch (activePath) {
+    case "assets/add": return <AdminListingPage kind="asset" />;
+    case "assets/edit": return <AdminListingPage kind="asset" searchParams={searchParams} />;
+    case "contributions/add": return <AdminListingPage kind="contribution" />;
+    case "contributions/edit": return <AdminListingPage kind="contribution" searchParams={searchParams} />;
     case "assets": return <AdminReviewList kind="assets" searchParams={searchParams} />;
     case "assets/pending": return <AdminReviewList kind="assets" status="pending" searchParams={searchParams} />;
     case "assets/approved": return <AdminReviewList kind="assets" status="approved" searchParams={searchParams} />;
