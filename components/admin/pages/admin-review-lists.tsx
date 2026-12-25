@@ -176,7 +176,7 @@ export async function AdminReviewList({ kind, status, searchParams }: { kind: Ki
               <TableCell className="hidden text-sm font-bold tabular-nums text-[#6E6258] lg:table-cell">{formatAdminDate(row.submittedAt)}</TableCell>
               <TableCell><AdminStatus tone={statusMeta.tone}>{statusMeta.label}</AdminStatus></TableCell>
               <TableCell className="pe-5">
-                {waiting ? <ReviewRowActions entityType={meta.reviewKind} entityId={row.id} href={reviewHref} /> : <div className="flex justify-end"><AdminRowMenu items={menu} /></div>}
+                {waiting ? <ReviewRowActions entityType={meta.reviewKind} entityId={row.id} href={reviewHref} editHref={dashboardHref("admin", `${kind}/edit?id=${encodeURIComponent(row.id)}`)} /> : <div className="flex justify-end"><AdminRowMenu items={menu} /></div>}
               </TableCell>
             </TableRow>
           );

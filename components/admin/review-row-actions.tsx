@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, Eye, Loader2, MoreHorizontal, PencilLine, X } from "lucide-react";
+import { Check, Eye, Loader2, MoreHorizontal, Pencil, PencilLine, X } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,11 +21,11 @@ const decisionText: Record<Decision, string> = {
   rejected: "تم الرفض",
 };
 
-/** One compact "⋯" menu per row: open, approve, ask for changes, reject. */
+/** One compact "⋯" menu per row: open, edit, approve, ask for changes, reject. */
 export type ReviewActionLabels = { approve: string; changes: string; reject: string };
 const defaultLabels: ReviewActionLabels = { approve: "اعتماد", changes: "طلب تعديل", reject: "رفض" };
 
-export function ReviewRowActions({ entityType, entityId, href, labels = defaultLabels, openLabel = "مراجعة" }: { entityType: ReviewEntity; entityId: string; href: string; labels?: ReviewActionLabels; openLabel?: string }) {
+export function ReviewRowActions({ entityType, entityId, href, labels = defaultLabels, openLabel = "مراجعة", editHref }: { entityType: ReviewEntity; entityId: string; href: string; labels?: ReviewActionLabels; openLabel?: string; editHref?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -70,6 +70,11 @@ export function ReviewRowActions({ entityType, entityId, href, labels = defaultL
           <DropdownMenuItem asChild>
             <Link href={href} className="gap-2"><Eye className="size-4" />عرض التفاصيل</Link>
           </DropdownMenuItem>
+          {editHref ? (
+            <DropdownMenuItem asChild>
+              <Link href={editHref} className="gap-2"><Pencil className="size-4" />تعديل</Link>
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuSeparator />
           <DropdownMenuItem className="gap-2 text-[#1E7A44] focus:text-[#1E7A44]" onSelect={() => decide("approved")}>
             <Check className="size-4" />{labels.approve}
