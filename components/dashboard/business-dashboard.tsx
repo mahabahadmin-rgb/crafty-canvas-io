@@ -59,12 +59,12 @@ type BusinessPerformanceCard = {
 };
 
 const mainCards: BusinessCard[] = [
-  { label: "حالة المنشأة", value: "مكتمل", unit: "جميع البيانات محدثة", icon: ShieldCheck, status: "محدث" },
-  { label: "الأصول العقارية", value: "24", unit: "أصل عقاري", icon: Building2 },
-  { label: "المساهمات العقارية", value: "8", unit: "مساهمة", icon: Users },
-  { label: "الخدمات العقارية", value: "12", unit: "خدمة", icon: SlidersHorizontal },
-  { label: "الطلبات المفتوحة", value: "7", unit: "طلب", icon: FileText },
-  { label: "العمليات المالية", value: "32", unit: "عملية", icon: WalletCards },
+  { label: "حالة المنشأة", value: "0", unit: "جميع البيانات محدثة", icon: ShieldCheck, status: "محدث" },
+  { label: "الأصول العقارية", value: "0", unit: "أصل عقاري", icon: Building2 },
+  { label: "المساهمات العقارية", value: "0", unit: "مساهمة", icon: Users },
+  { label: "الخدمات العقارية", value: "0", unit: "خدمة", icon: SlidersHorizontal },
+  { label: "الطلبات المفتوحة", value: "0", unit: "طلب", icon: FileText },
+  { label: "العمليات المالية", value: "0", unit: "عملية", icon: WalletCards },
 ];
 
 const summaryIcons: Record<string, LucideIcon> = {
@@ -89,12 +89,12 @@ function businessCardsFromConfig(config: DashboardRoleConfig): BusinessCard[] {
 }
 
 const performanceCards: BusinessPerformanceCard[] = [
-  { label: "آخر تحديث", value: "منذ 15 دقيقة", sub: "تحديث البيانات", icon: CalendarDays, status: "محدث", kind: "text" },
-  { label: "الطلبات المكتملة", value: "85%", sub: "من إجمالي الطلبات", icon: CheckCircle2, status: "ممتاز", kind: "ring" },
-  { label: "متوسط الاستجابة", value: "2.1", unit: "ساعة", sub: "متوسط الوقت", icon: Headphones, status: "ممتاز", kind: "ring" },
-  { label: "مستوى النشاط", value: "78%", sub: "مستوى النشاط", icon: TrendingUp, status: "جيد", kind: "ring" },
-  { label: "حالة التوثيق", value: "100%", sub: "مستوى التوثيق", icon: ShieldCheck, status: "موثوق", kind: "ring" },
-  { label: "اكتمال ملف المنشأة", value: "96%", sub: "مستوى الاكتمال", icon: Building2, status: "ممتاز", kind: "ring" },
+  { label: "آخر تحديث", value: "0", sub: "تحديث البيانات", icon: CalendarDays, status: "محدث", kind: "text" },
+  { label: "الطلبات المكتملة", value: "0", sub: "من إجمالي الطلبات", icon: CheckCircle2, status: "ممتاز", kind: "ring" },
+  { label: "متوسط الاستجابة", value: "0", unit: "ساعة", sub: "متوسط الوقت", icon: Headphones, status: "ممتاز", kind: "ring" },
+  { label: "مستوى النشاط", value: "0", sub: "مستوى النشاط", icon: TrendingUp, status: "جيد", kind: "ring" },
+  { label: "حالة التوثيق", value: "0", sub: "مستوى التوثيق", icon: ShieldCheck, status: "موثوق", kind: "ring" },
+  { label: "اكتمال ملف المنشأة", value: "0", sub: "مستوى الاكتمال", icon: Building2, status: "ممتاز", kind: "ring" },
 ];
 
 function businessPerformanceMetric(config: DashboardRoleConfig, label: string) {
@@ -115,16 +115,9 @@ function percentStatus(value: string) {
 }
 
 function businessPerformanceCardsFromConfig(config: DashboardRoleConfig): BusinessPerformanceCard[] {
-  const assets = businessPerformanceMetric(config, "الفرص المتاحة");
-  const openRequests = businessPerformanceMetric(config, "العروض المرسلة");
-  const activeContributions = businessPerformanceMetric(config, "العقود النشطة");
   const balance = businessPerformanceMetric(config, "الرصيد الحالي");
   const conversion = businessPerformanceMetric(config, "معدل التحويل");
   const verificationProgress = config.verification.progress ?? performanceCards[4].value;
-  const activityBase = metricNumber(assets?.value) + metricNumber(openRequests?.value) + metricNumber(activeContributions?.value);
-  const activityLevel = `${Math.min(100, Math.round((activityBase / 40) * 100))}%`;
-  const responseHours = Math.max(0.5, Math.round(metricNumber(openRequests?.value) * 3) / 10).toFixed(1);
-
   return [
     {
       ...performanceCards[0],
@@ -136,18 +129,6 @@ function businessPerformanceCardsFromConfig(config: DashboardRoleConfig): Busine
       value: conversion?.value ?? performanceCards[1].value,
       sub: conversion?.unit ?? performanceCards[1].sub,
       status: percentStatus(conversion?.value ?? performanceCards[1].value),
-    },
-    {
-      ...performanceCards[2],
-      value: responseHours,
-      sub: openRequests?.delta ?? performanceCards[2].sub,
-      status: metricNumber(openRequests?.value) > 0 ? "قيد المتابعة" : "ممتاز",
-    },
-    {
-      ...performanceCards[3],
-      value: activityLevel,
-      sub: `${assets?.value ?? 0} أصول / ${activeContributions?.value ?? 0} مساهمات`,
-      status: percentStatus(activityLevel),
     },
     {
       ...performanceCards[4],
@@ -208,7 +189,7 @@ function StatCard({ card }: { card: BusinessCard }) {
             </span>
           </>
         )}
-        <p className={cn("mt-3 text-[12px] font-bold", isStatus ? "mb-text-muted" : "mb-text-green-strong")}>{isStatus ? card.unit : card.status ?? "+ عن الشهر الماضي"}</p>
+        <p className={cn("mt-3 text-[12px] font-bold", isStatus ? "mb-text-muted" : "mb-text-green-strong")}>{isStatus ? card.unit : card.status ?? ""}</p>
       </div>
     </article>
   );
@@ -274,7 +255,7 @@ export async function BusinessDashboardHome({ config, actor = null }: { config: 
                 <p className="text-[15px] font-bold mb-text-muted">رقم المنشأة</p>
                 <strong className="mt-2 block text-[24px] font-extrabold tracking-wide mb-text-navy">{facilityNumber}</strong>
               </div>
-              {profileResult.error ? <p className="mt-3 rounded-md border border-[#F0D8B8] bg-[#fff7ec] px-3 py-2 text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات المنشأة الحية، وتم عرض بيانات احتياطية مؤقتة.</p> : null}
+              {profileResult.error ? <p className="mt-3 rounded-md border border-[#F0D8B8] bg-[#fff7ec] px-3 py-2 text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات المنشأة. أعد المحاولة بعد قليل.</p> : null}
             </div>
           </div>
 

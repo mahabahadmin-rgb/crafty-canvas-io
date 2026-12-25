@@ -278,7 +278,7 @@ export function DashboardMessageThread({
       <form onSubmit={handleSubmit} className="mt-auto flex flex-wrap items-center gap-3 border-t border-[#eee4dc] p-4">
         <button type="button" onClick={focusMessageInput} className="grid h-11 w-11 place-items-center rounded-md border border-[#ece1d8] text-[#1D1916]" aria-label="التركيز على كتابة الرسالة">⌕</button>
         <button type="button" onClick={addEmoji} className="grid h-11 w-11 place-items-center rounded-md border border-[#ece1d8] text-[#1D1916]" aria-label="إضافة رمز تعبيري">☺</button>
-        <input ref={inputRef} value={body} onChange={(event) => setBody(event.target.value)} className="h-11 min-w-[14rem] flex-1 rounded-md border border-[#ece1d8] px-4 text-sm font-bold outline-none" placeholder="اكتب رسالتك هنا..." />
+        <input required ref={inputRef} value={body} onChange={(event) => setBody(event.target.value)} className="h-11 min-w-[14rem] flex-1 rounded-md border border-[#ece1d8] px-4 text-sm font-bold outline-none" placeholder="اكتب رسالتك هنا..." />
         <button disabled={state === "loading"} className="grid h-11 w-11 place-items-center rounded-md bg-[#A7815E] text-white disabled:opacity-60" aria-label="إرسال">
           {state === "loading" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
         </button>
@@ -354,7 +354,7 @@ export function AdminMessageThread({ conversationId, initialMessages = [] }: { c
       </div>
       <form onSubmit={handleSubmit} className="mt-auto flex flex-wrap items-center gap-3 border-t border-[#eee4dc] p-4">
         <button type="button" onClick={() => inputRef.current?.focus()} className="grid h-11 w-11 place-items-center rounded-md border border-[#ece1d8] text-[#1D1916]" aria-label="التركيز على كتابة الرد">⌕</button>
-        <input ref={inputRef} value={body} onChange={(event) => setBody(event.target.value)} disabled={!conversationId} className="h-11 min-w-[14rem] flex-1 rounded-md border border-[#ece1d8] px-4 text-sm font-bold outline-none disabled:bg-[#f8f5f1]" placeholder="اكتب رد الإدارة هنا..." />
+        <input required ref={inputRef} value={body} onChange={(event) => setBody(event.target.value)} disabled={!conversationId} className="h-11 min-w-[14rem] flex-1 rounded-md border border-[#ece1d8] px-4 text-sm font-bold outline-none disabled:bg-[#f8f5f1]" placeholder="اكتب رد الإدارة هنا..." />
         <button disabled={!conversationId || state === "loading"} className="grid h-11 w-11 place-items-center rounded-md bg-[#A7815E] text-white disabled:opacity-60" aria-label="إرسال الرد">
           {state === "loading" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
         </button>

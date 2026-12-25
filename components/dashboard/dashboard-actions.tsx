@@ -119,6 +119,7 @@ function collectNamedFormPayload(button: HTMLButtonElement | null): Record<strin
   Array.from(container.querySelectorAll("input, textarea, select")).forEach((element) => {
     if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement)) return;
     if (!element.name || element.disabled) return;
+    if (element instanceof HTMLInputElement && element.type === "radio" && !element.checked) return;
 
     if (element instanceof HTMLInputElement && element.type === "checkbox") {
       payload[element.name] = element.checked;

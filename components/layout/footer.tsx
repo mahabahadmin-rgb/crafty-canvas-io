@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Instagram, Linkedin, Mail, Phone, Twitter } from "lucide-react";
+import { Mail, Phone, Twitter } from "lucide-react";
 import { navigation } from "@/lib/data/navigation";
 import { BrandLogo } from "@/components/layout/brand-logo";
 
@@ -15,7 +15,6 @@ export function SiteFooter() {
               <li className="flex justify-center gap-2 md:justify-start"><Mail className="h-4 w-4 text-gold-light" /> <a href="mailto:info@mahabah.sa">info@mahabah.sa</a></li>
               <li className="flex justify-center gap-2 md:justify-start"><Twitter className="h-4 w-4 text-gold-light" /> @mahabah_sa</li>
             </ul>
-            <div className="mt-4 flex justify-center gap-3 text-white/65 md:justify-start"><Linkedin className="h-4 w-4" /><Twitter className="h-4 w-4" /><Instagram className="h-4 w-4" /></div>
           </div>
           <div>
             <h3 className="mb-3 text-sm font-bold text-gold-light">روابط مهمة</h3>

@@ -68,7 +68,7 @@ export async function AdminContentList({ kind, searchParams }: { kind: Kind; sea
 
   return (
     <div className="mx-auto w-full max-w-[1400px]">
-      <AdminPageHeader title={meta.title} description={meta.description} actions={<><AdminMoreMenu label="عناصر الموقع" items={[{ label: "التصنيفات", path: "content/categories" }, { label: "الوسائط", path: "content/media" }, { label: "البنرات", path: "content/banners" }, { label: "الأسئلة الشائعة", path: "content/faq" }, { label: "الشركاء", path: "content/partners" }]} /><AdminHeaderLink href={dashboardHref("admin", meta.add.path)} icon={Plus}>{meta.add.label}</AdminHeaderLink></>} />
+      <AdminPageHeader title={meta.title} description={meta.description} actions={<><AdminMoreMenu label="عناصر الموقع" items={[{ label: "الوسائط", path: "content/media" }, { label: "الأسئلة الشائعة", path: "content/faq" }]} /><AdminHeaderLink href={dashboardHref("admin", meta.add.path)} icon={Plus}>{meta.add.label}</AdminHeaderLink></>} />
       <AdminStatusTabs tabs={tabs} />
       <AdminSearchBar action={base} q={q} placeholder="ابحث بالعنوان أو التصنيف" hidden={{ ...(filter ? { status: filter } : {}), ...(sort ? { sort } : {}) }} />
       {result.error ? <p className="mb-4 rounded-lg border border-[#F0D8B8] bg-[#FFF7EC] px-4 py-3 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل البيانات الحية حالياً. حاول تحديث الصفحة.</p> : null}

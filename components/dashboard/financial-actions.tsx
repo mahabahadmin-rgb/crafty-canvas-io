@@ -62,7 +62,6 @@ export function PayInvoiceButton({
   invoiceId,
   invoiceNumber,
   testId,
-  className,
 }: {
   scope: DashboardFinancialScope;
   invoiceId?: string;
@@ -75,18 +74,8 @@ export function PayInvoiceButton({
   const resolvedTestId = testId ?? `pay-invoice-${(invoiceNumber || invoiceId || "unknown").replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 
   return (
-    <span className="inline-flex flex-col items-center gap-1">
-      <button
-        type="button"
-        data-testid={resolvedTestId}
-        disabled
-        aria-disabled="true"
-        title={ONLINE_PAYMENT_DISABLED_MESSAGE}
-        className={`${className ?? ""} cursor-not-allowed opacity-60`}
-      >
-        الدفع غير متاح حالياً
-      </button>
-      <small className="max-w-56 text-center text-[11px] font-bold leading-5 text-[#6E6258]">{ONLINE_PAYMENT_DISABLED_MESSAGE}</small>
+    <span data-testid={resolvedTestId} className="block max-w-56 text-center text-[11px] font-bold leading-5 text-[#6E6258]">
+      {ONLINE_PAYMENT_DISABLED_MESSAGE}
     </span>
   );
 }

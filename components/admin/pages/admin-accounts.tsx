@@ -5,7 +5,7 @@ import { dashboardHref } from "@/lib/data/dashboard";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { adminAccountExportRows, matchesDashboardSearch } from "@/components/dashboard/dashboard-ui";
 import { AdminEmpty, AdminPageHeader, AdminStatus, formatAdminDate, formatAdminNumber, type AdminTone } from "@/components/admin/admin-ui";
-import { AdminHeaderLink, AdminSearchBar, AdminStatusTabs, AdminTable, adminResultFooter } from "@/components/admin/admin-list";
+import { AdminSearchBar, AdminStatusTabs, AdminTable, adminResultFooter } from "@/components/admin/admin-list";
 import { AdminActionMenu, type AdminMenuItem } from "@/components/admin/admin-action-menu";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -61,7 +61,7 @@ export async function AdminAccountsList({ kind, status, searchParams }: { kind?:
 
   return (
     <div className="mx-auto w-full max-w-[1400px]">
-      <AdminPageHeader title="الحسابات" description="حسابات الأفراد والمنشآت المسجلة في المنصة، وحالة توثيق كل حساب." actions={<AdminHeaderLink href={dashboardHref("admin", "accounts/settings")} variant="secondary">إعدادات الحسابات</AdminHeaderLink>} />
+      <AdminPageHeader title="الحسابات" description="حسابات الأفراد والمنشآت المسجلة في المنصة، وحالة توثيق كل حساب." />
       <AdminStatusTabs tabs={tabs} />
       <AdminSearchBar action={currentPath} q={q} placeholder="ابحث بالاسم أو البريد أو الجوال" hidden={sort ? { sort } : undefined} exportFile={{ filename: "mahabah-accounts.csv", rows: adminAccountExportRows(rows) }} />
       {result.error ? <p className="mb-4 rounded-lg border border-[#F0D8B8] bg-[#FFF7EC] px-4 py-3 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل البيانات الحية حالياً. حاول تحديث الصفحة.</p> : null}

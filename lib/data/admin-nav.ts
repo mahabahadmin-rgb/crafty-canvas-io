@@ -79,7 +79,6 @@ export const adminNav: AdminNavGroup[] = [
       { label: "التقارير", path: "reports", icon: "chart" },
       { label: "المدراء والصلاحيات", path: "system/admins", icon: "shield", matches: ["system/roles"] },
       { label: "سجل النشاط", path: "system/activity-log", icon: "history", matches: ["system/login-log", "system/sensitive-log"] },
-      { label: "الإعدادات", path: "settings", icon: "settings" },
     ],
   },
 ];

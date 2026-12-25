@@ -253,8 +253,8 @@ assert(!/href=\{?["']#/.test(dashboardUiSource), "Dashboard UI must not contain 
 assert(!/javascript:/.test(dashboardUiSource), "Dashboard UI must not contain javascript: pseudo-links.");
 assert(!/onClick=\{\(\) => \{\}\}/.test(dashboardUiSource), "Dashboard UI must not contain empty click handlers.");
 assert(!/>•••</.test(dashboardUiSource), "Dashboard UI must not expose decorative ellipsis controls without a real menu/action.");
-assert(/const query = stringParam\(searchParams, "q"\)[\s\S]*const status = stringParam\(searchParams, "status"\)[\s\S]*pageRows\(activePath\)\.filter/.test(dashboardUiSource), "Shared dashboard tables must apply submitted q/status filters to their rows.");
-assert(dashboardUiSource.includes("لا توجد نتائج مطابقة للبحث الحالي."), "Shared dashboard tables must show an empty state when filters return no rows.");
+assert(!/pageRows|staticRows|FallbackRows\(/.test(dashboardUiSource), "Dashboard pages must show saved records or an empty state, never sample rows.");
+assert(!/\*\*\*\* |MBH-2024-|static-individual-/.test(dashboardUiSource), "Dashboard must not show invented cards, member numbers or records.");
 assert(dashboardActionsSource.includes("parseLocalizedNumber"), "Dashboard action forms must keep localized number parsing shared.");
 for (const source of [mahabahSource, dashboardActionsSource, localizedNumberSource]) {
   assert(/replace\(\s*\/\[٠-٩\]\/g/.test(source), "Arabic-Indic digit parsing is missing from dashboard numeric handling.");

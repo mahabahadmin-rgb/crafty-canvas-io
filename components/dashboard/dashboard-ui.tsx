@@ -129,19 +129,16 @@ import {
   type DashboardSystemAdmin,
   supabaseRuntimeState,
 } from "@/lib/supabase/mahabah";
-import { hydrateDashboardConfig } from "@/lib/supabase/dashboard";
 import {
   dashboardBrown,
   dashboardHref,
   findNavItem,
   isFormPath,
-  pageRows,
   type DashboardActivity,
   type DashboardMetric,
   type DashboardOpportunity,
   type DashboardRole,
   type DashboardRoleConfig,
-  type StaticRow,
   type TrendTone,
 } from "@/lib/data/dashboard";
 import { subscriptionPlanPrice } from "@/lib/subscription-plans";
@@ -621,11 +618,11 @@ function IndividualDashboardFooter() {
         <div className="border-y border-white/10 py-3 md:border-x md:border-y-0 md:px-8 md:py-0">
           <h3 className="text-sm font-extrabold text-[#B89A7A]">روابط مهمة</h3>
           <div className="mt-2 grid gap-1.5 text-sm text-white/78">
-            {["سياسة الخصوصية", "شروط الاستخدام", "إخلاء المسؤولية"].map((item) => (
-              <span key={item} className="flex items-center justify-between gap-3">
+            {([["سياسة الخصوصية", "/privacy"], ["شروط الاستخدام", "/terms"], ["إخلاء المسؤولية", "/disclaimer"]] as const).map(([item, href]) => (
+              <Link key={item} href={href} className="flex items-center justify-between gap-3">
                 {item}
                 <ArrowLeft className="h-4 w-4 text-[#B89A7A]" />
-              </span>
+              </Link>
             ))}
           </div>
         </div>
@@ -635,7 +632,7 @@ function IndividualDashboardFooter() {
             <span>0510515010</span>
             <span>mahabah.sa</span>
             <span>info@mahabah.sa</span>
-            <span>@mahabah_contrib</span>
+            <span>@mahabah_sa</span>
           </div>
         </div>
       </div>
@@ -656,7 +653,7 @@ function IndividualDashboardHome({ config }: { config: DashboardRoleConfig }) {
         <div className="absolute inset-0 bg-gradient-to-t from-white via-white/70 to-white/0 lg:bg-gradient-to-r lg:from-white/0 lg:via-white/42 lg:to-white" />
         <div dir="ltr" className="individual-hero-body relative z-10 flex items-end p-5 lg:items-center lg:justify-end lg:p-7">
           <div dir="rtl" className="w-full text-right lg:max-w-xl">
-            <h1 className="font-display text-4xl font-extrabold leading-tight text-[#1D1916] lg:text-5xl">أهلاً بك، بندر</h1>
+            <h1 className="font-display text-4xl font-extrabold leading-tight text-[#1D1916] lg:text-5xl">أهلاً بك، {config.ownerName}</h1>
             <p className="mt-4 max-w-xl text-lg font-bold leading-8 text-[#1D1916]">إدارة أصولك العقارية وطلباتك وخدماتك<br className="hidden sm:block" />من مكان واحد.</p>
 
             <div className="mt-8 flex flex-wrap gap-3">
@@ -944,7 +941,7 @@ async function BusinessCompanyProfilePage({ config: _config, actor = null }: { c
     <div className="grid gap-4">
       <IndividualPageHero
         title="بيانات المنشأة"
-        subtitle="إدارة بيانات المنشأة، العنوان الوطني، بيانات التواصل، والمفوض من سجل Supabase."
+        subtitle="إدارة بيانات المنشأة، العنوان الوطني، بيانات التواصل، والمفوض."
         image="/images/dashboard-business-hero-sketch.png"
         actionNode={
           <DashboardDocumentUploadButton
@@ -959,7 +956,7 @@ async function BusinessCompanyProfilePage({ config: _config, actor = null }: { c
         }
       />
 
-      {profileResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات المنشأة الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
+      {profileResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات المنشأة الحية من الخادم. أعد المحاولة بعد قليل.</section> : null}
 
       <section className="grid gap-4 xl:grid-cols-[1fr_0.38fr]">
         <form className="grid gap-4">
@@ -970,7 +967,7 @@ async function BusinessCompanyProfilePage({ config: _config, actor = null }: { c
               <Field name="commercialRegistration" label="رقم السجل التجاري" placeholder="رقم السجل التجاري" value={profile.commercialRegistration} />
               <Field name="activityType" label="نوع النشاط" placeholder="نوع النشاط" value={profile.activityType} />
               <Field name="city" label="المدينة" placeholder="المدينة" value={profile.city} />
-              <Field name="email" label="البريد الإلكتروني" placeholder="البريد الإلكتروني" value={profile.email} type="email" />
+              <Field name="email" label="البريد الإلكتروني (بريد تسجيل الدخول)" placeholder="البريد الإلكتروني" value={profile.email} type="email" />
               <Field name="phone" label="رقم الجوال" placeholder="رقم الجوال" value={profile.phone} />
               <Field name="landline" label="الهاتف الثابت" placeholder="الهاتف الثابت" value={profile.landline} />
               <Field name="website" label="الموقع الإلكتروني" placeholder="الموقع الإلكتروني" value={profile.website} />
@@ -1068,7 +1065,7 @@ async function BusinessPersonalProfilePage({ config, actor = null }: { config: D
                 </div>
               </div>
             </div>
-            <p className="mt-5 text-sm font-bold text-[#6E6258]">بيانات المفوض والمنشأة متصلة بسجل Supabase.</p>
+            <p className="mt-5 text-sm font-bold text-[#6E6258]">بيانات المفوض والمنشأة.</p>
             <Link href={dashboardHref("business", "company-profile")} className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-md border border-[#B89A7A] text-sm font-extrabold text-[#A7815E]">تحديث بيانات المنشأة</Link>
           </article>
         </aside>
@@ -1108,7 +1105,7 @@ async function BusinessPersonalProfilePage({ config, actor = null }: { config: D
                 <Field name="name" label="اسم المنشأة" value={profile.organizationName} placeholder="اسم المنشأة" />
                 <Field name="city" label="المدينة" value={profile.city} placeholder="المدينة" />
                 <Field name="email" label="بريد المنشأة" value={profile.email} placeholder="بريد المنشأة" type="email" />
-                <Field name="phone" label="رقم المنشأة" value={profile.phone} placeholder="رقم المنشأة" />
+                <Field name="phone" label="هاتف المنشأة" value={profile.phone} placeholder="05xxxxxxxx" />
               </div>
             </div>
           </form>
@@ -1127,21 +1124,11 @@ async function BusinessPersonalProfilePage({ config, actor = null }: { config: D
           </section>
         </main>
       </section>
-      {profileResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات الملف الشخصي الحية، وتم عرض بيانات احتياطية.</section> : null}
+      {profileResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات الملف الشخصي الحية. أعد المحاولة بعد قليل.</section> : null}
     </CommunicationPageChrome>
   );
 }
 
-const individualAssets = [
-  { title: "فيلا السالم الفاخرة", city: "الرياض", area: "750 م2", type: "فيلا سكنية", status: "نشط", tone: "green" as TrendTone, image: "/images/faq-villa-bg.png", progress: "استلام الملكية" },
-  { title: "مجمع الربيع الإداري", city: "الدمام", area: "3,120 م2", type: "مبنى إداري", status: "قيد الدراسة", tone: "gold" as TrendTone, image: "/images/asset-commercial-complex.png", progress: "مراجعة البيانات" },
-  { title: "مبنى الريان التجاري", city: "جدة", area: "1,800 م2", type: "مبنى تجاري", status: "نشط", tone: "green" as TrendTone, image: "/images/asset-tower.png", progress: "الدراسة الأولية" },
-  { title: "أرض النخيل", city: "الرياض", area: "25,000 م2", type: "أرض خام", status: "نشط", tone: "green" as TrendTone, image: "/images/asset-residential-land.png", progress: "استلام الملكية" },
-  { title: "أرض الواحة", city: "الرياض", area: "1,950 م2", type: "أرض سكنية", status: "قيد الدراسة", tone: "gold" as TrendTone, image: "/images/hero-raw-land.png", progress: "تحليل" },
-  { title: "مستودع الصناعية", city: "الدمام", area: "2,300 م2", type: "مستودع", status: "نشط", tone: "green" as TrendTone, image: "/images/asset-land-masterplan.png", progress: "استلام الملكية" },
-  { title: "مجمع التلال السكني", city: "الرياض", area: "4,100 م2", type: "مجمع سكني", status: "نشط", tone: "green" as TrendTone, image: "/images/hero-completed.png", progress: "الدراسة الأولية" },
-  { title: "مبنى الخليج التجاري", city: "جدة", area: "2,850 م2", type: "مبنى تجاري", status: "غير نشط", tone: "red" as TrendTone, image: "/images/media-featured.png", progress: "استلام الملكية" },
-];
 
 type IndividualAssetCardItem = {
   id: string;
@@ -1157,14 +1144,6 @@ type IndividualAssetCardItem = {
   value: number;
 };
 
-function individualAssetFallbackRows(): IndividualAssetCardItem[] {
-  return individualAssets.map((item, index) => ({
-    ...item,
-    id: `static-individual-asset-${index + 1}`,
-    slug: `static-individual-asset-${index + 1}`,
-    value: item.city === "الرياض" ? 28500000 : 19800000,
-  }));
-}
 
 function mapDashboardAssetToIndividualCard(row: DashboardAdminAssetRow): IndividualAssetCardItem {
   return {
@@ -1379,7 +1358,7 @@ async function IndividualBrowseAssetsPage({ config, variant, actor = null, searc
   const notificationsResult = mine ? await listDashboardNotifications("individual", actor) : null;
   const q = stringParam(searchParams, "q").trim();
   const activeStatus = stringParam(searchParams, "status").trim();
-  const allRows = result.data.length ? result.data.map((row) => mapDashboardAssetToIndividualCard(row)) : individualAssetFallbackRows();
+  const allRows = result.data.map((row) => mapDashboardAssetToIndividualCard(row));
   const rows = allRows.filter((row) => matchesDashboardSearch(q, [row.title, row.city, row.area, row.type, row.status, row.progress]) && matchesDashboardStatus(row.status, activeStatus));
   const pagination = paginateDashboardRows(rows, searchParams, mine ? 4 : 8);
   const heroTitle = mine ? "أصولي المضافة" : "استعراض الأصول";
@@ -1412,7 +1391,7 @@ async function IndividualBrowseAssetsPage({ config, variant, actor = null, searc
   return (
     <div className="grid gap-4">
       <IndividualPageHero title={heroTitle} subtitle={heroSubtitle} image={heroImage} action={mine ? { label: "إضافة أصل عقاري", href: dashboardHref(config.role, "add-asset") } : { label: "إضافة أصل عقاري", href: dashboardHref(config.role, "add-asset") }} />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل الأصول الحية من الخادم، وتم عرض البيانات الاحتياطية المتاحة.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل الأصول من الخادم. أعد المحاولة بعد قليل.</section> : null}
 
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {stats.map((item) => <IndividualKpiCard key={item.title} {...item} />)}
@@ -1499,10 +1478,9 @@ function IndividualMyAssetsPanels({ assets, documents, notifications }: { assets
       <section className="grid gap-4 xl:grid-cols-3">
         <article className="rounded-lg border border-[#ece1d8] bg-white p-5 shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
           <h2 className="mb-4 font-display text-xl font-extrabold text-[#1D1916]">آخر التحديثات</h2>
-          {(latestUpdates.length ? latestUpdates : ["لا توجد تحديثات أصول حالياً"]).map((item, index) => (
+          {(latestUpdates.length ? latestUpdates : ["لا توجد تحديثات أصول حالياً"]).map((item) => (
             <div key={item} className="flex items-center justify-between border-b border-[#eee4dc] py-3 last:border-b-0">
               <span className="text-sm font-bold text-[#1D1916]">{item}</span>
-              <span className="text-xs font-bold text-[#6E6258]">{index === 0 ? "منذ يومين" : index === 1 ? "منذ 3 أيام" : "منذ 5 أيام"}</span>
             </div>
           ))}
         </article>
@@ -1591,10 +1569,9 @@ function SmallPanel({ title, items, action, actionHref }: { title: string; items
     <article className="rounded-lg border border-[#ece1d8] bg-white p-5 text-right shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
       <h2 className="mb-4 font-display text-xl font-extrabold text-[#1D1916]">{title}</h2>
       <div className="grid gap-2">
-        {items.map((item, index) => (
+        {items.map((item) => (
           <div key={item} className="flex items-center justify-between gap-4 border-b border-[#eee4dc] py-2.5 last:border-b-0">
             <span className="text-sm font-bold leading-6 text-[#1D1916]">{item}</span>
-            <span className="text-xs font-bold text-[#6E6258]">{index === 0 ? "منذ ساعتين" : index === 1 ? "منذ 5 ساعات" : "منذ يوم"}</span>
           </div>
         ))}
       </div>
@@ -1698,7 +1675,7 @@ async function IndividualInterestedAssetsPage({ config, actor = null, searchPara
   const activeStatus = stringParam(searchParams, "status").trim();
   const activeCity = stringParam(searchParams, "city").trim();
   const compareMode = stringParam(searchParams, "compare") === "1";
-  const allRows = result.data.length ? result.data.map((row) => mapDashboardAssetToIndividualCard(row)) : individualAssetFallbackRows().slice(0, 4);
+  const allRows = result.data.map((row) => mapDashboardAssetToIndividualCard(row));
   const rows = allRows.filter((row) => {
     const cityMatches = activeCity === "riyadh" ? row.city === "الرياض" : true;
     return cityMatches && matchesDashboardSearch(q, [row.title, row.city, row.area, row.type, row.status, row.value]) && matchesDashboardStatus(row.status, activeStatus);
@@ -1923,7 +1900,7 @@ async function IndividualAssetDetailsPage({ config, actor = null, searchParams =
         image="/images/asset-land-masterplan.png"
         action={{ label: "طلب خدمة عقارية", href: dashboardHref(config.role, "request-service") }}
       />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل الأصل الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل الأصل الحية من الخادم. أعد المحاولة بعد قليل.</section> : null}
 
       <section className="grid gap-4 xl:grid-cols-2">
         <article className="overflow-hidden rounded-lg border border-[#ece1d8] bg-white shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
@@ -1997,12 +1974,6 @@ async function IndividualAssetDetailsPage({ config, actor = null, searchParams =
   );
 }
 
-const individualContributionCards = [
-  { title: "مساهمة حي الواحة", city: "الدمام", value: "1.2 مليار ريال", duration: "48 شهر", roi: "9%", investors: "1,450", image: "/images/hero-panorama.png", progress: "64%" },
-  { title: "مساهمة مجمع النرجس", city: "جدة", value: "620 مليون ريال", duration: "30 شهر", roi: "12%", investors: "950", image: "/images/asset-commercial-complex.png", progress: "72%" },
-  { title: "مساهمة أبراج الرياض", city: "الرياض", value: "1.8 مليار ريال", duration: "42 شهر", roi: "6%", investors: "1,800", image: "/images/asset-tower.png", progress: "48%" },
-  { title: "مساهمة النخيل التجاري", city: "الرياض", value: "750 مليون ريال", duration: "36 شهر", roi: "7.5%", investors: "1,200", image: "/images/media-featured.png", progress: "58%" },
-];
 
 type IndividualContributionCardItem = {
   id: string;
@@ -2018,14 +1989,6 @@ type IndividualContributionCardItem = {
   status: string;
 };
 
-function individualContributionFallbackRows(): IndividualContributionCardItem[] {
-  return individualContributionCards.map((item, index) => ({
-    ...item,
-    id: `static-individual-contribution-${index + 1}`,
-    slug: `static-individual-contribution-${index + 1}`,
-    status: "معتمد",
-  }));
-}
 
 function mapDashboardContributionToIndividualCard(row: DashboardAdminContributionRow): IndividualContributionCardItem {
   return {
@@ -2168,7 +2131,7 @@ async function IndividualContributionsPage({ config, variant, actor = null, sear
   const q = stringParam(searchParams, "q").trim();
   const activeStatus = stringParam(searchParams, "status").trim();
   const compareMode = interested && stringParam(searchParams, "compare") === "1";
-  const allRows = result.data.length ? result.data.map((row) => mapDashboardContributionToIndividualCard(row)) : individualContributionFallbackRows();
+  const allRows = result.data.map((row) => mapDashboardContributionToIndividualCard(row));
   const rows = allRows.filter((row) => matchesDashboardSearch(q, [row.title, row.city, row.value, row.duration, row.roi, row.investors, row.status]) && matchesDashboardStatus(row.status, activeStatus));
   const pagination = paginateDashboardRows(rows, searchParams, 8);
   const approvedCount = result.data.filter((row) => row.status === "approved").length;
@@ -2370,7 +2333,7 @@ async function IndividualContributionDetailsPage({ config, actor = null, searchP
         image="/images/contribution-request-hero-sketch.png"
         action={{ label: "استعراض المساهمات", href: dashboardHref(config.role, "browse-contributions") }}
       />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل المساهمة الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل المساهمة الحية من الخادم. أعد المحاولة بعد قليل.</section> : null}
 
       <section className="grid gap-4 xl:grid-cols-2">
         <article className="overflow-hidden rounded-lg border border-[#ece1d8] bg-white shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
@@ -2503,7 +2466,7 @@ function IndividualRequestServicePage({ config, searchParams = {}, actor = null 
     ["اختيار الخدمة", "اختيار الخدمة العقارية", <Settings2 key="settings" className="h-6 w-6" />],
     ["بيانات الطلب", "بيانات العميل والأصل", <FileText key="file" className="h-6 w-6" />],
     ["مراجعة الطلب", "مراجعة البيانات والتفاصيل", <Search key="search" className="h-6 w-6" />],
-    ["الدفع", "إتمام السداد الإلكتروني", <CircleDollarSign key="money" className="h-6 w-6" />],
+    ["التأكيد", "تأكيد السعر وموعد التنفيذ", <CircleDollarSign key="money" className="h-6 w-6" />],
     ["التنفيذ", "تنفيذ الخدمة وتسليم المخرجات", <CheckCircle2 key="check" className="h-6 w-6" />],
   ] as const;
   const selectedServiceTitle = stringParam(searchParams, "service").trim() || "دراسة جدوى تفصيلية";
@@ -2531,7 +2494,7 @@ function IndividualRequestServicePage({ config, searchParams = {}, actor = null 
         <article className="rounded-lg border border-[#ece1d8] bg-white p-5 shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
           <h2 className="font-display text-lg font-extrabold text-[#1D1916]">حالة الطلب</h2>
           <p className="mt-3 rounded-md bg-[#e8f7ec] px-4 py-3 text-sm font-extrabold text-[#087342]">اختيار الخدمة</p>
-          <p className="mt-2 text-xs font-bold leading-6 text-[#6E6258]">يمكنك متابعة الطلب والانتقال لمرحلة الدفع بعد استكمال البيانات.</p>
+          <p className="mt-2 text-xs font-bold leading-6 text-[#6E6258]">يمكنك متابعة حالة الطلب من صفحة طلباتي بعد إرساله.</p>
         </article>
         <article className="rounded-lg border border-[#ece1d8] bg-white p-5 shadow-[0_10px_24px_rgb(29_25_22/0.035)] xl:col-span-2">
           <h2 className="mb-4 font-display text-lg font-extrabold text-[#1D1916]">ملخص سريع</h2>
@@ -2649,19 +2612,12 @@ function IndividualRequestServicePage({ config, searchParams = {}, actor = null 
         <IndividualKpiCard title="الحوكمة" value="موثقة" unit="تحت معايير واضحة" icon="shield" />
         <IndividualKpiCard title="الشفافية" value="كاملة" unit="في العمليات والتقارير" icon="target" />
         <IndividualKpiCard title="الامتثال" value="معتمد" unit="وفق اللوائح المحلية" icon="file" />
-        <IndividualKpiCard title="شبكة مزودي خدمات" value="45+" unit="مزود خدمة" icon="users" />
       </section>
       <TrustDigitalStrip />
     </div>
   );
 }
 
-const individualServiceRequests = [
-  { id: "SRV-2026-001", title: "دراسة جدوى تفصيلية", asset: "أرض سكنية شمال الرياض", status: "قيد التنفيذ", tone: "blue" as TrendTone, provider: "مكتب الرؤية للاستشارات", date: "12/06/2026", amount: "2,875 ريال", progress: 64, due: "19/06/2026", icon: FileSearch },
-  { id: "SRV-2026-002", title: "تقييم عقاري", asset: "مبنى الريان التجاري", status: "بانتظار الدفع", tone: "gold" as TrendTone, provider: "شركة معيار للتقييم", date: "10/06/2026", amount: "1,725 ريال", progress: 32, due: "18/06/2026", icon: BadgeCheck },
-  { id: "SRV-2026-003", title: "استشارة هندسية", asset: "مجمع الربيع الإداري", status: "مكتمل", tone: "green" as TrendTone, provider: "مكتب أبعاد الهندسي", date: "06/06/2026", amount: "3,450 ريال", progress: 100, due: "14/06/2026", icon: BriefcaseBusiness },
-  { id: "SRV-2026-004", title: "مراجعة عقود قانونية", asset: "أرض النخيل", status: "بحاجة إجراء", tone: "red" as TrendTone, provider: "مكتب العدل القانوني", date: "02/06/2026", amount: "2,300 ريال", progress: 48, due: "16/06/2026", icon: ShieldCheck },
-];
 
 type IndividualServiceRequestCardItem = {
   id: string;
@@ -2681,9 +2637,6 @@ type IndividualServiceRequestCardItem = {
   reviewAt?: string | null;
 };
 
-function individualServiceRequestFallbackRows(): IndividualServiceRequestCardItem[] {
-  return individualServiceRequests.map((request) => ({ ...request, description: "طلب خدمة عقارية مرتبط بحساب الأفراد." }));
-}
 
 function mapDashboardServiceRequestToIndividualCard(row: DashboardAdminServiceRequest): IndividualServiceRequestCardItem {
   return {
@@ -2759,7 +2712,7 @@ async function IndividualMyRequestsPage({ config, actor = null, searchParams = {
   );
   const q = stringParam(searchParams, "q").trim();
   const activeStatus = stringParam(searchParams, "status").trim();
-  const allRequests = result.data.length ? result.data.map((row) => mapDashboardServiceRequestToIndividualCard(row)) : individualServiceRequestFallbackRows();
+  const allRequests = result.data.map((row) => mapDashboardServiceRequestToIndividualCard(row));
   const requests = allRequests.filter((request) => matchesDashboardSearch(q, [request.id, request.title, request.asset, request.provider, request.status, request.amount]) && matchesDashboardStatus(request.status, activeStatus));
   const pagination = paginateDashboardRows(requests, searchParams, 8);
   const activeCount = result.data.filter((row) => row.status === "assigned").length;
@@ -2794,7 +2747,7 @@ async function IndividualMyRequestsPage({ config, actor = null, searchParams = {
         image="/images/asset-commercial-complex.png"
         action={{ label: "طلب خدمة عقارية", href: dashboardHref(config.role, "request-service") }}
       />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل طلبات الخدمات الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل طلبات الخدمات من الخادم. أعد المحاولة بعد قليل.</section> : null}
 
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <IndividualKpiCard title="إجمالي الطلبات" value={String(allRequests.length)} unit="طلب" icon="file-text" />
@@ -2916,7 +2869,7 @@ async function IndividualServiceDetailsPage({ config, actor = null, searchParams
         image="/images/asset-commercial-complex.png"
         action={{ label: "العودة إلى طلباتي", href: dashboardHref(config.role, "my-requests") }}
       />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل الطلب الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل الطلب الحية من الخادم. أعد المحاولة بعد قليل.</section> : null}
 
       <section className="grid gap-4 xl:grid-cols-2">
         <article className="rounded-lg border border-[#ece1d8] bg-white p-5 text-right shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
@@ -3055,15 +3008,6 @@ async function SavedAccountValues({ role, kind, actor }: { role: DashboardRoleCo
   return <RestoreFormValues values={await getSavedAccountSettings(role === "business" ? "business" : "individual", kind, actor)} />;
 }
 
-function IconTile({ title, subtitle, icon }: { title: string; subtitle: string; icon: ReactNode }) {
-  return (
-    <article className="rounded-lg border border-[#ece1d8] bg-white p-5 text-center shadow-[0_10px_24px_rgb(29_25_22/0.025)]">
-      <span className="mx-auto grid h-11 w-11 place-items-center text-[#A7815E]">{icon}</span>
-      <h3 className="mt-3 text-base font-extrabold text-[#1D1916]">{title}</h3>
-      <p className="mt-2 text-xs font-bold leading-6 text-[#6E6258]">{subtitle}</p>
-    </article>
-  );
-}
 
 function ActivityList({ title, items }: { title: string; items: Array<[string, string, ReactNode]> }) {
   return (
@@ -3077,7 +3021,6 @@ function ActivityList({ title, items }: { title: string; items: Array<[string, s
           </div>
         ))}
       </div>
-      <Link href={`?activity=${encodeURIComponent(title)}`} className="mt-4 inline-flex text-sm font-extrabold text-[#1D1916]">عرض جميع الأنشطة ←</Link>
     </article>
   );
 }
@@ -3145,10 +3088,7 @@ async function IndividualProfilePage({ config, actor = null }: { config: Dashboa
           <div className="grid items-center gap-5 md:grid-cols-[160px_1fr]">
             <ScoreRing value={profile.profileCompletion} />
             <div>
-              <p className="mb-3 text-sm font-extrabold text-[#1D1916]">العناصر المتبقية</p>
-              <DetailRow label="استكمال العنوان" value="مطلوب" icon={<MapPin className="h-4 w-4" />} />
-              <DetailRow label="إضافة صورة الهوية" value="اختياري" icon={<FileText className="h-4 w-4" />} />
-              <Link href={dashboardHref(config.role, "verification")} className="mt-4 grid min-h-10 place-items-center rounded-md border border-[#B89A7A] px-6 text-sm font-extrabold text-[#A7815E]">عرض جميع المتطلبات</Link>
+              <Link href={dashboardHref(config.role, "verification")} className="grid min-h-10 place-items-center rounded-md border border-[#B89A7A] px-6 text-sm font-extrabold text-[#A7815E]">توثيق الحساب</Link>
             </div>
           </div>
         </article>
@@ -3170,7 +3110,6 @@ async function IndividualProfilePage({ config, actor = null }: { config: Dashboa
             <Field name="city" label="المدينة" value={profile.city} placeholder="المدينة" />
             <Field name="postalCode" label="الرمز البريدي" value={profile.postalCode} placeholder="الرمز البريدي" />
             <Field name="country" label="الدولة" value={profile.country} placeholder="الدولة" />
-            <Field name="profileCompletion" label="نسبة اكتمال الملف" value={String(profile.profileCompletion)} placeholder="88" type="number" />
             <Field name="address" label="العنوان" value={profile.address} placeholder="العنوان التفصيلي" textarea />
           </div>
           <SaveAccountSettingsButton
@@ -3184,16 +3123,9 @@ async function IndividualProfilePage({ config, actor = null }: { config: Dashboa
         </SectionBox>
       </form>
 
-      {profileResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات الحساب الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
+      {profileResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات الحساب. أعد المحاولة بعد قليل.</section> : null}
 
       <section className="grid gap-4 xl:grid-cols-2">
-        <SectionBox title="الحسابات المرتبطة" icon={<ShieldCheck className="h-5 w-5" />}>
-          <div className="grid gap-3 md:grid-cols-3">
-            <IconTile title="رقم الجوال" subtitle="موثق" icon={<MessageSquare className="h-8 w-8" />} />
-            <IconTile title="البريد الإلكتروني" subtitle="موثق" icon={<Send className="h-8 w-8" />} />
-            <IconTile title="النفاذ الوطني" subtitle="مرتبط" icon={<ShieldCheck className="h-8 w-8" />} />
-          </div>
-        </SectionBox>
         <SectionBox title="معلومات التوثيق" icon={<CheckCircle2 className="h-5 w-5" />}>
           <DetailRow label="حالة التحقق" value={verificationLabel} />
           <DetailRow label="آخر تحديث" value={formatDashboardDate(lastProfileUpdate)} />
@@ -3237,12 +3169,8 @@ async function IndividualProfilePage({ config, actor = null }: { config: Dashboa
       </section>
 
       <section className="grid gap-4 xl:grid-cols-2">
-        <SectionBox title="الأمان السريع" icon={<ShieldCheck className="h-5 w-5" />}>
-          <div className="grid gap-3 md:grid-cols-3">
-            <IconTile title="تغيير كلمة المرور" subtitle="تحديث كلمة المرور الخاصة" icon={<FileText className="h-8 w-8" />} />
-            <IconTile title="التحقق الثنائي" subtitle="تفعيل التحقق لحماية حسابك" icon={<ShieldCheck className="h-8 w-8" />} />
-            <IconTile title="الأجهزة الموثوقة" subtitle="إدارة الأجهزة المتصلة" icon={<BriefcaseBusiness className="h-8 w-8" />} />
-          </div>
+        <SectionBox title="الأمان" icon={<ShieldCheck className="h-5 w-5" />}>
+          <Link href={dashboardHref(config.role, "security")} className="grid min-h-10 place-items-center rounded-md border border-[#B89A7A] px-6 text-sm font-extrabold text-[#A7815E]">تغيير كلمة المرور وإعدادات الأمان</Link>
         </SectionBox>
         <ActivityList title="سجل النشاط" items={profileActivityItems} />
       </section>
@@ -3486,12 +3414,9 @@ async function IndividualNotificationsPage({ config, actor = null, searchParams 
             <IndividualKpiCard title="الأصول العقارية" value={String(notificationCategoryCount(notifications, "asset"))} unit="إشعار" icon="building" />
           </div>
         </SectionBox>
-        <ActivityList title="النشاط الأخير" items={[
-          ["إضافة أصل جديد", "منذ ساعتين", <Building2 key="a" className="h-5 w-5" />],
-          ["حفظ مساهمة للاهتمام", "منذ 5 ساعات", <Star key="b" className="h-5 w-5" />],
-          ["طلب خدمة عقارية", "منذ يوم", <Settings2 key="c" className="h-5 w-5" />],
-          ["تحديث بيانات الحساب", "منذ يومين", <FileText key="d" className="h-5 w-5" />],
-        ]} />
+        {allNotifications.length ? (
+          <ActivityList title="النشاط الأخير" items={allNotifications.slice(0, 4).map((notification): [string, string, ReactNode] => [notification.title, formatDashboardDateTime(notification.createdAt), <Bell key={notification.id} className="h-5 w-5" />])} />
+        ) : null}
         <SectionBox title="إحصائيات التفاعل" icon={<BarChart3 className="h-5 w-5" />}>
           <div className="grid grid-cols-2 gap-3">
             <IndividualKpiCard title="إشعارات مطابقة" value={String(notifications.length)} unit="إشعارات" icon="star" />
@@ -3509,14 +3434,6 @@ async function IndividualNotificationsPage({ config, actor = null, searchParams 
 async function IndividualSecurityPage({ config, actor = null }: { config: DashboardRoleConfig; actor?: DashboardActorContext | null }) {
   const auditLogsResult = await listDashboardOwnAuditLogs(actor, "login");
   const loginLogs = auditLogsResult.data.slice(0, 5);
-  const trustedDevices = loginLogs.slice(0, 3).map((log) => ({
-    label: log.target && log.target !== "auth_session" ? log.target : log.event,
-    activity: formatDashboardDateTime(log.time),
-  }));
-  const activeSessionCount = Math.max(1, loginLogs.filter((log) => log.status === "ناجح").slice(0, 3).length);
-  const latestLogin = loginLogs[0];
-  const identityCheckDate = latestLogin ? formatDashboardDate(latestLogin.time) : "غير محدد";
-
   return (
     <div className="grid gap-4" data-dashboard-form>
       <IndividualPageHero
@@ -3547,23 +3464,7 @@ async function IndividualSecurityPage({ config, actor = null }: { config: Dashbo
         </SectionBox>
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-3">
-        <SectionBox title="الأجهزة الموثوقة" icon={<BriefcaseBusiness className="h-5 w-5" />}>
-          {(trustedDevices.length ? trustedDevices : [{ label: "لا توجد أجهزة موثوقة مسجلة", activity: "غير محدد" }]).map((item) => (
-            <div key={item.label} className="flex items-center justify-between border-b border-[#eee4dc] py-3 last:border-b-0">
-              <Link prefetch={false} href="/api/auth/logout" className="rounded-md border border-[#B89A7A] px-3 py-2 text-xs font-extrabold text-[#A7815E]">تسجيل الخروج</Link>
-              <div className="text-right"><p className="text-sm font-extrabold text-[#1D1916]">{item.label}</p><p className="text-xs font-bold text-[#6E6258]">آخر نشاط: {item.activity}</p></div>
-            </div>
-          ))}
-          <Link href={dashboardHref(config.role, "security?section=devices")} className="mt-3 inline-flex text-sm font-extrabold text-[#1D1916]">عرض جميع الأجهزة ←</Link>
-        </SectionBox>
-        <article className="rounded-lg border border-[#ece1d8] bg-white p-5 text-center shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
-          <h2 className="font-display text-xl font-extrabold text-[#1D1916]">الجلسات النشطة</h2>
-          <div className="mt-6 font-display text-5xl font-extrabold text-[#1D1916]">{activeSessionCount}</div>
-          <p className="mt-2 text-sm font-bold text-[#6E6258]">جلسات نشطة الآن</p>
-          <div className="relative mx-auto mt-5 h-28 w-40"><Image src="/images/final-cta-map-building.png" alt="" fill className="object-cover opacity-35" sizes="180px" /></div>
-          <Link prefetch={false} href="/api/auth/logout" className="mt-4 grid min-h-10 place-items-center rounded-md border border-[#B89A7A] px-5 text-sm font-extrabold text-[#A7815E]">تسجيل الخروج</Link>
-        </article>
+      <section className="grid gap-4">
         <SectionBox title="سجل تسجيل الدخول" icon={<Clock3 className="h-5 w-5" />}>
           {loginLogs.length ? loginLogs.map((log) => (
             <DetailRow key={log.id} label={formatDashboardDateTime(log.time)} value={log.status} icon={<CheckCircle2 className="h-4 w-4 text-[#087342]" />} />
@@ -3572,51 +3473,7 @@ async function IndividualSecurityPage({ config, actor = null }: { config: Dashbo
         </SectionBox>
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-2">
-        <SectionBox title="إعدادات التنبيهات الأمنية" icon={<Bell className="h-5 w-5" />}>
-          <form className="grid gap-2">
-            <SavedAccountValues role={config.role} kind="security" actor={actor} />
-            <ToggleRow name="loginAlerts" label="إشعار تسجيل الدخول الجديد" />
-            <ToggleRow name="passwordChangeAlerts" label="إشعار تغيير كلمة المرور" />
-            <ToggleRow name="newDeviceAlerts" label="إشعار إضافة جهاز جديد" />
-            <ToggleRow name="sensitiveActionAlerts" label="إشعار الأنشطة الحساسة" />
-            <SaveAccountSettingsButton
-              scope={config.role === "business" ? "business" : "individual"}
-              kind="security"
-              payload={{ securitySection: "alert_preferences" }}
-              className="mt-4 grid min-h-10 w-full place-items-center rounded-md border border-[#B89A7A] text-sm font-extrabold text-[#A7815E]"
-            >
-              تحديث الإعدادات
-            </SaveAccountSettingsButton>
-          </form>
-        </SectionBox>
-        <SectionBox title="التحقق من الهوية" icon={<ShieldCheck className="h-5 w-5" />}>
-          <div className="grid gap-3 md:grid-cols-3">
-            <IconTile title="تاريخ آخر تحقق" subtitle={identityCheckDate} icon={<CalendarCheck className="h-8 w-8" />} />
-            <IconTile title="حالة الهوية" subtitle="سارية" icon={<UserRound className="h-8 w-8" />} />
-            <IconTile title="النفاذ الوطني" subtitle="موثق" icon={<ShieldCheck className="h-8 w-8" />} />
-          </div>
-          <Link href={dashboardHref(config.role, "verification")} className="mt-4 grid min-h-10 w-full place-items-center rounded-md border border-[#B89A7A] text-sm font-extrabold text-[#A7815E]">عرض تفاصيل التحقق</Link>
-        </SectionBox>
-      </section>
-
-      <section className="grid gap-4 xl:grid-cols-2">
-        <SectionBox title="مركز الأمان" icon={<ShieldCheck className="h-5 w-5" />}>
-          <div className="grid gap-3 md:grid-cols-4">
-            <IconTile title="التحقق من الهوية" subtitle="التحقق من الوثائق" icon={<UserRound className="h-8 w-8" />} />
-            <IconTile title="إدارة كلمات المرور" subtitle="قوة كلمة المرور" icon={<FileText className="h-8 w-8" />} />
-            <IconTile title="التحقق الثنائي" subtitle="تفعيل الحماية" icon={<ShieldCheck className="h-8 w-8" />} />
-            <IconTile title="حماية الحساب" subtitle="نصائح أمنية" icon={<Target className="h-8 w-8" />} />
-          </div>
-        </SectionBox>
-        <ActivityList title="النشاط الأمني الأخير" items={[
-          ["تسجيل دخول ناجح من جهاز جديد", "منذ ساعتين", <CheckCircle2 key="a" className="h-5 w-5 text-[#087342]" />],
-          ["تحديث كلمة المرور", "منذ يوم", <CheckCircle2 key="b" className="h-5 w-5 text-[#087342]" />],
-          ["تفعيل التحقق الثنائي عبر الجوال", "منذ يومين", <CheckCircle2 key="c" className="h-5 w-5 text-[#087342]" />],
-          ["إضافة جهاز موثوق جديد", "منذ 3 أيام", <CheckCircle2 key="d" className="h-5 w-5 text-[#087342]" />],
-        ]} />
-      </section>
-      <TrustDigitalStrip />
+            <TrustDigitalStrip />
     </div>
   );
 }
@@ -3800,16 +3657,10 @@ async function IndividualInvoicesPage({ config, actor = null, searchParams = {} 
       </section>
 
       <section className="grid gap-4 xl:grid-cols-3">
-        <SectionBox title="التقارير المالية" icon={<FileText className="h-5 w-5" />}>
-          <div className="grid grid-cols-2 gap-3">
-            {["تحميل كشف حساب", "تقرير المدفوعات", "تقرير الفواتير", "تقرير الضرائب"].map((item) => <FinancialExportButton key={item} filename={`${scope}-${item}.csv`} rows={financeExportRows(financial)} className="rounded-lg border border-[#ece1d8] bg-white p-5 text-center text-sm font-extrabold text-[#1D1916] shadow-[0_10px_24px_rgb(29_25_22/0.025)]" children={item} />)}
-          </div>
-        </SectionBox>
         <ActivityList title="سجل العمليات المالية" items={[
           ...(invoices.slice(0, 2).map((invoice) => [`تم إصدار ${invoice.title}`, formatDashboardDate(invoice.issuedAt), <CheckCircle2 key={invoice.id} className="h-5 w-5 text-[#087342]" />] as [string, string, ReactNode])),
           ...(financial.payments.slice(0, 2).map((payment) => [`تم دفع ${payment.title}`, formatDashboardDate(payment.paidAt ?? payment.createdAt), <CheckCircle2 key={payment.id} className="h-5 w-5 text-[#087342]" />] as [string, string, ReactNode])),
         ]} />
-        <SmallPanel title="إشعارات الفواتير" items={dueInvoice ? [`${dueInvoice.title} بانتظار الدفع`, "تذكير موعد الاستحقاق", "يمكن السداد عبر مدى أو البطاقة"] : ["لا توجد فواتير مستحقة", "تم تحديث السجل المالي", "يمكنك تحميل كشف الحساب"]} action="عرض الكل" actionHref={dashboardHref(config.role, "notifications")} />
       </section>
       <TrustDigitalStrip />
     </div>
@@ -3877,7 +3728,6 @@ async function IndividualSubscriptionsPage({ config, actor = null }: { config: D
   const currentSubscription = financial.subscriptions[0];
   const dueInvoice = financial.invoices.find((invoice) => invoice.status === "due" || invoice.status === "overdue");
   const planName = currentSubscription?.planName ?? financial.summary.activePlan;
-  const defaultPaymentMethod = financial.summary.paymentMethods[0] ?? "mada";
 
   return (
     <div className="grid gap-4">
@@ -3891,7 +3741,6 @@ async function IndividualSubscriptionsPage({ config, actor = null }: { config: D
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <IndividualKpiCard title="الخطة الحالية" value={planName.replace("الباقة ", "")} unit={financial.summary.subscriptionStatus} icon="crown" />
         <IndividualKpiCard title="الأيام المتبقية" value={String(financial.summary.subscriptionDaysRemaining)} unit="يوم" icon="clock" />
-        <IndividualKpiCard title="المزايا المستخدمة" value="64%" unit="من الحدود المتاحة" icon="chart" tone="green" />
         <IndividualKpiCard title="الفاتورة القادمة" value={String(financial.summary.nextInvoiceAmount)} unit="ريال" icon="circle-dollar" />
       </section>
 
@@ -3906,36 +3755,19 @@ async function IndividualSubscriptionsPage({ config, actor = null }: { config: D
           <DetailRow label="اسم الخطة" value={planName} />
           <DetailRow label="حالة الاشتراك" value={financial.summary.subscriptionStatus} icon={<CheckCircle2 className="h-4 w-4 text-[#087342]" />} />
           <DetailRow label="تاريخ التجديد" value={formatDashboardDate(currentSubscription?.endsAt)} />
-          <DetailRow label="طريقة الدفع" value={paymentMethodLabel(defaultPaymentMethod)} />
-          <DetailRow label="عدد المستخدمين" value={scope === "business" ? "5 مستخدمين" : "1 مستخدم"} />
-          <Link href={dashboardHref(config.role, "payments")} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-md border border-[#B89A7A] px-6 text-sm font-extrabold text-[#A7815E]">تعديل الدفع</Link>
         </SectionBox>
-        <article className="rounded-lg border p-5 text-center shadow-[0_10px_24px_rgb(29_25_22/0.035)]" style={{ backgroundColor: "#fff7f0", borderColor: "#D9D1C7" }}>
-          <Bell className="mx-auto h-8 w-8 text-[#A7815E]" />
-          <h2 className="mt-3 font-display text-xl font-extrabold text-[#1D1916]">تجديد قريب</h2>
-          <p className="mt-2 text-sm font-bold leading-7 text-[#6E6258]">سيتم تجديد اشتراكك تلقائياً بعد {financial.summary.subscriptionDaysRemaining} يوم.</p>
-          <strong className="mt-3 block font-display text-3xl text-[#A7815E]">{formatSar(currentSubscription?.amount ?? financial.summary.nextInvoiceAmount)}</strong>
-          {dueInvoice ? (
-            <PayInvoiceButton scope={scope} invoiceId={dueInvoice.id} invoiceNumber={dueInvoice.invoiceNumber} method={defaultPaymentMethod} testId={`pay-subscription-${dueInvoice.invoiceNumber}`} className="mt-4 min-h-11 rounded-md bg-[#A7815E] px-8 text-sm font-extrabold text-white" />
-          ) : (
-            <Link href={dashboardHref(config.role, "payments")} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-md bg-[#A7815E] px-8 text-sm font-extrabold text-white">إدارة الدفع</Link>
-          )}
-        </article>
+{dueInvoice ? (
+          <article className="rounded-lg border border-[#ece1d8] bg-white p-5 text-center">
+            <h2 className="font-display text-xl font-extrabold text-[#1D1916]">فاتورة مستحقة</h2>
+            <p className="mt-3 text-sm font-bold text-[#6E6258]">{dueInvoice.title}</p>
+            <strong className="mt-3 block font-display text-2xl font-extrabold text-[#1D1916]">{formatSar(dueInvoice.amount)}</strong>
+            <PayInvoiceButton scope={scope} invoiceId={dueInvoice.id} invoiceNumber={dueInvoice.invoiceNumber} />
+          </article>
+        ) : null}
       </section>
 
       <section className="grid gap-4 xl:grid-cols-3">
-        <SectionBox title="استخدام المزايا" icon={<BarChart3 className="h-5 w-5" />}>
-          <DetailRow label="الأصول المحفوظة" value="28 / غير محدود" />
-          <DetailRow label="المقارنات" value="7 / 20" />
-          <DetailRow label="تقارير السوق" value="4 / 10" />
-          <DetailRow label="طلبات الخدمة" value="5 / 10" />
-        </SectionBox>
         <SmallPanel title="سجل الفواتير" items={financial.invoices.slice(0, 3).map((invoice) => `${invoice.title} - ${formatSar(invoice.amount)}`)} action="عرض الفواتير" actionHref={dashboardHref(config.role, "invoices")} />
-        <ActivityList title="نشاط الاشتراك" items={[
-          ["تم تجديد الاشتراك", formatDashboardDate(currentSubscription?.startsAt), <CheckCircle2 key="a" className="h-5 w-5 text-[#087342]" />],
-          ["تم تحديث وسيلة الدفع", formatDashboardDate(financial.payments[0]?.createdAt), <CircleDollarSign key="b" className="h-5 w-5" />],
-          ["تم إصدار فاتورة اشتراك", formatDashboardDate(financial.invoices[0]?.issuedAt), <FileText key="c" className="h-5 w-5" />],
-        ]} />
       </section>
       <TrustDigitalStrip />
     </div>
@@ -3965,7 +3797,7 @@ async function IndividualPaymentsPage({ config, actor = null }: { config: Dashbo
     <div className="grid gap-4">
       <IndividualPageHero
         title="المدفوعات"
-        subtitle="متابعة عمليات الدفع ووسائل السداد والمدفوعات المجدولة المرتبطة بحسابك."
+        subtitle="متابعة عمليات الدفع والمبالغ المستحقة على حسابك."
         image="/images/dashboard-individual-hero.png"
         action={{ label: "عرض الفواتير", href: dashboardHref(config.role, "invoices") }}
       />
@@ -3974,7 +3806,6 @@ async function IndividualPaymentsPage({ config, actor = null }: { config: Dashbo
         <IndividualKpiCard title="إجمالي المدفوعات" value={String(financial.summary.totalPaid)} unit="ريال" icon="circle-dollar" />
         <IndividualKpiCard title="عمليات ناجحة" value={String(successfulPayments.length)} unit="عملية" icon="shield" tone="green" />
         <IndividualKpiCard title="بانتظار الدفع" value={String(financial.summary.pendingInvoices + financial.payments.filter((payment) => payment.status === "pending").length)} unit="عمليات" icon="clock" />
-        <IndividualKpiCard title="وسائل محفوظة" value={String(financial.summary.paymentMethods.length)} unit="وسائل" icon="file" />
       </section>
 
       <section className="grid gap-4 xl:grid-cols-[1fr_0.45fr]">
@@ -4008,30 +3839,13 @@ async function IndividualPaymentsPage({ config, actor = null }: { config: Dashbo
             <strong className="mt-3 block font-display text-3xl text-[#A7815E]">{formatSar(dueInvoice?.amount ?? 0)}</strong>
             {dueInvoice ? <PayInvoiceButton scope={scope} invoiceId={dueInvoice.id} invoiceNumber={dueInvoice.invoiceNumber} method={defaultPaymentMethod} testId={`pay-payment-card-${dueInvoice.invoiceNumber}`} className="mt-4 min-h-11 rounded-md bg-[#A7815E] px-8 text-sm font-extrabold text-white" /> : null}
           </article>
-          <SectionBox title="وسائل الدفع" icon={<CircleDollarSign className="h-5 w-5" />}>
-            <div className="grid gap-3">
-              {financial.summary.paymentMethods.map((item, index) => (
-                <div key={item} className="flex items-center justify-between rounded-md border border-[#eee4dc] p-3">
-                  <span className="text-sm font-extrabold text-[#1D1916]">{paymentMethodLabel(item)} {index < 2 ? "**** " + (index === 0 ? "1025" : "8842") : ""}</span>
-                  {index === 0 ? <span className="rounded-md bg-[#e8f7ec] px-2 py-1 text-xs font-extrabold text-[#087342]">افتراضية</span> : null}
-                </div>
-              ))}
-            </div>
-          </SectionBox>
         </div>
       </section>
 
       <section className="grid gap-4 xl:grid-cols-3">
-        <SmallPanel title="إشعارات الدفع" items={dueInvoice ? [`${dueInvoice.title} بانتظار الدفع`, "تذكير بموعد الاشتراك", "وسائل الدفع جاهزة"] : ["تمت عملية الدفع بنجاح", "لا توجد دفعات مستحقة", "وسائل الدفع محدثة"]} action="عرض الكل" actionHref={dashboardHref(config.role, "notifications")} />
         <ActivityList title="آخر العمليات" items={[
           ...(financial.payments.slice(0, 2).map((payment) => [`تم دفع ${payment.title}`, formatDashboardDate(payment.paidAt ?? payment.createdAt), <CheckCircle2 key={payment.id} className="h-5 w-5 text-[#087342]" />] as [string, string, ReactNode])),
-          ["تم إنشاء فاتورة اشتراك", formatDashboardDate(financial.invoices[0]?.issuedAt), <FileText key="c" className="h-5 w-5" />],
         ]} />
-        <SectionBox title="التقارير المالية" icon={<FileText className="h-5 w-5" />}>
-          <div className="grid grid-cols-2 gap-3">
-            {["كشف مدفوعات", "تقرير ضريبي", "كشف حساب", "تقرير اشتراك"].map((item) => <FinancialExportButton key={item} filename={`${scope}-${item}.csv`} rows={financeExportRows(financial)} className="rounded-lg border border-[#ece1d8] bg-white p-5 text-center text-sm font-extrabold text-[#1D1916] shadow-[0_10px_24px_rgb(29_25_22/0.025)]" children={item} />)}
-          </div>
-        </SectionBox>
       </section>
       <TrustDigitalStrip />
     </div>
@@ -4069,21 +3883,21 @@ function CommunicationFooter() {
       <div>
         <h2 className="text-sm font-extrabold text-[#A7815E]">روابط مهمة</h2>
         <div className="mt-3 grid gap-2 text-xs font-bold text-white/78">
-          <span>سياسة الخصوصية</span>
-          <span>شروط الاستخدام</span>
-          <span>إخلاء المسؤولية</span>
+          <Link href="/privacy">سياسة الخصوصية</Link>
+          <Link href="/terms">شروط الاستخدام</Link>
+          <Link href="/disclaimer">إخلاء المسؤولية</Link>
         </div>
       </div>
       <div>
         <h2 className="text-sm font-extrabold text-[#A7815E]">تواصل معنا</h2>
         <div className="mt-3 grid gap-2 text-xs font-bold text-white/78">
-          <span>0510151010</span>
+          <span>0510515010</span>
           <span>info@mahabah.sa</span>
           <span>mahabah.sa</span>
           <span>الرياض - المملكة العربية السعودية</span>
         </div>
       </div>
-      <p className="border-t border-white/10 pt-4 text-center text-xs font-bold text-white/68 md:col-span-3">جميع الحقوق محفوظة © 2025 - مهابة - إدارة المساهمات العقارية</p>
+      <p className="border-t border-white/10 pt-4 text-center text-xs font-bold text-white/68 md:col-span-3">جميع الحقوق محفوظة © 2026 - مهابة - إدارة المساهمات العقارية</p>
     </footer>
   );
 }
@@ -4199,7 +4013,6 @@ async function IndividualMessagesPage({ config, actor = null, searchParams = {} 
             </div>
             <h2 className="mt-4 font-display text-xl font-extrabold text-[#1D1916]">فريق مهابة</h2>
             <p className="mt-1 text-sm font-bold text-[#6E6258]">فريق خدمة العملاء</p>
-            <Link href={dashboardHref(config.role, "profile")} className="mt-5 grid min-h-11 w-full place-items-center rounded-md border border-[#B89A7A] text-sm font-extrabold text-[#A7815E]">عرض الملف الشخصي</Link>
           </article>
           <SectionBox title="تفاصيل المحادثة" icon={<Info className="h-5 w-5" />}>
             <DetailRow label="رقم المحادثة" value={activeConversationId ?? "غير محدد"} />
@@ -4381,11 +4194,6 @@ async function IndividualSupportPage({ config, searchParams = {}, actor = null }
           {ticketsResult.error ? <p className="mt-4 rounded-md border border-[#F0D8B8] bg-[#fff7ec] p-3 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تذاكر الدعم الحية، وتم عرض المتاح فقط.</p> : null}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-[#6E6258]">
             <span>عرض {tickets.length ? `1 - ${tickets.length}` : "0"} من {tickets.length} تذكرة</span>
-            <div className="flex gap-2">
-              {["»", "1", "2", "3", "...", "7", "«"].map((item, index) => (
-                <Link key={`${item}-${index}`} href={dashboardHref(config.role, `support?page=${item === "»" ? "previous" : item === "«" ? "next" : item === "..." ? "more" : item}`)} className={cn("grid h-9 min-w-9 place-items-center rounded-md border border-[#ece1d8] px-2", item === "1" ? "bg-[#A7815E] text-white" : "bg-white text-[#1D1916]")}>{item}</Link>
-              ))}
-            </div>
           </div>
         </article>
       </section>
@@ -4571,7 +4379,7 @@ async function AdminSupportPage({ config, searchParams = {}, actor = null }: { c
       <section className="grid gap-4 lg:grid-cols-3">
         <SettingsPanel title="توزيع الحالات"><div className="grid gap-3">{[["مفتوحة", openTickets.length], ["قيد المعالجة", processingTickets.length], ["مغلقة", closedTickets.length]].map(([label, count]) => <div key={label} className="flex items-center justify-between rounded-xl border p-3 text-sm font-bold" style={{ borderColor: uiColors.border }}><span>{label}</span><strong className="text-[#A7815E]">{count}</strong></div>)}</div></SettingsPanel>
         <SettingsPanel title="آخر العملاء"><div className="grid gap-3">{tickets.slice(0, 4).map((ticket) => <Link key={`${ticket.id}-owner`} href={dashboardHref("admin", `support?ticket=${encodeURIComponent(ticket.id)}`)} className="flex justify-between rounded-xl border p-3 text-sm font-bold" style={{ borderColor: uiColors.border }}><span>{ticket.ownerLabel ?? "غير محدد"}</span><strong>{ticket.ticketNumber}</strong></Link>)}</div></SettingsPanel>
-        <SettingsPanel title="إجراءات سريعة"><div className="grid gap-3"><Link href={dashboardHref("admin", "settings/messages")} className="grid min-h-11 place-items-center rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>قوالب الرسائل</Link><Link href={dashboardHref("admin", "settings/notifications")} className="grid min-h-11 place-items-center rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إعدادات الإشعارات</Link><Link href={dashboardHref("admin", "system/activity-log")} className="grid min-h-11 place-items-center rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>سجل النشاط</Link></div></SettingsPanel>
+        <SettingsPanel title="إجراءات سريعة"><div className="grid gap-3"><Link href={dashboardHref("admin", "system/activity-log")} className="grid min-h-11 place-items-center rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>سجل النشاط</Link></div></SettingsPanel>
       </section>
     </div>
   );
@@ -4584,7 +4392,7 @@ function adminNotificationTargetMeta(notification: DashboardNotification): { lab
   return { label: "عام", tone: "blue" };
 }
 
-async function AdminNotificationsPage({ config }: { config: DashboardRoleConfig }) {
+async function AdminNotificationsPage({ config, actor = null }: { config: DashboardRoleConfig; actor?: DashboardActorContext | null }) {
   const result = await listDashboardAdminNotifications();
   const notifications = result.data;
   const unread = notifications.filter((notification) => notification.unread);
@@ -4635,7 +4443,7 @@ async function AdminNotificationsPage({ config }: { config: DashboardRoleConfig 
                   <span>{notification.category}</span>
                   <InvoiceStatus label={notification.unread ? "غير مقروء" : "مقروء"} tone={notification.unread ? "gold" : "green"} />
                   <span>{formatDashboardDateTime(notification.createdAt)}</span>
-                  {notification.targetType === "admin" ? (
+                  {notification.targetType === "admin" && notification.userId === actor?.userId && !notification.organizationId ? (
                     <AdminNotificationReadButton notificationId={notification.id} read={notification.unread} className="grid min-h-9 place-items-center rounded-md border border-[#B89A7A] px-3 text-xs font-extrabold text-[#A7815E]">
                       {notification.unread ? "تحديد كمقروء" : "إرجاع كغير مقروء"}
                     </AdminNotificationReadButton>
@@ -4717,23 +4525,10 @@ async function IndividualPersonalProfilePage({ config, actor = null }: { config:
               <div className="grid h-28 w-28 place-items-center rounded-full bg-white">
                 <div>
                   <strong className="block font-display text-4xl font-extrabold text-[#1D1916]">{completion}%</strong>
-                  <span className="text-sm font-extrabold text-[#1D1916]">ممتاز</span>
                 </div>
               </div>
             </div>
             <p className="mt-5 text-sm font-bold text-[#6E6258]">أكمل ملفك للاستفادة من جميع المزايا</p>
-            <div className="mt-5 grid gap-3 text-right text-sm font-bold text-[#1D1916]">
-              {["المعلومات الشخصية", "بيانات التواصل", "التحقق من الهوية", "العنوان"].map((item) => (
-                <span key={item} className="flex items-center justify-between">
-                  <CheckCircle2 className="h-4 w-4 text-[#087342]" />
-                  {item}
-                </span>
-              ))}
-              <span className="flex items-center justify-between">
-                <span className="grid h-4 w-4 place-items-center rounded-full bg-[#C54B28] text-[10px] text-white">!</span>
-                شارة التوثيق
-              </span>
-            </div>
             <Link href={dashboardHref(config.role, "verification")} className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-md border border-[#B89A7A] text-sm font-extrabold text-[#A7815E]">
               تحديث الملف
             </Link>
@@ -4807,7 +4602,7 @@ async function IndividualPersonalProfilePage({ config, actor = null }: { config:
           </section>
         </main>
       </section>
-      {profileResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات الملف الشخصي الحية، وتم عرض بيانات احتياطية.</section> : null}
+      {profileResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات الملف الشخصي. أعد المحاولة بعد قليل.</section> : null}
     </CommunicationPageChrome>
   );
 }
@@ -4859,8 +4654,8 @@ async function IndividualVerificationBadgePage({ config, actor = null }: { confi
           <input type="hidden" name="formReference" defaultValue={formReference} />
           <SectionBox title="معلومات الهوية" icon={<FileText className="h-5 w-5" />}>
             <div className="grid gap-4 md:grid-cols-2">
-              <Field name="identityType" label={scope === "business" ? "نوع المستند" : "نوع الهوية"} value={scope === "business" ? "سجل تجاري / هوية مفوض" : "هوية وطنية"} placeholder="اختر نوع المستند" />
-              <Field name="identityNumber" label={scope === "business" ? "رقم هوية المفوض" : "رقم الهوية"} value={identityNumber} placeholder="أدخل رقم الهوية" />
+              <Field required name="identityType" label={scope === "business" ? "نوع المستند" : "نوع الهوية"} value={scope === "business" ? "سجل تجاري / هوية مفوض" : "هوية وطنية"} placeholder="اختر نوع المستند" />
+              <Field required name="identityNumber" label={scope === "business" ? "رقم هوية المفوض" : "رقم الهوية"} value={identityNumber} placeholder="أدخل رقم الهوية" />
               <Field name="birthDate" label={scope === "business" ? "تاريخ إصدار السجل" : "تاريخ الميلاد"} value={individualProfile?.birthDate ?? ""} placeholder="yyyy/mm/dd" />
               <Field name="identityIssueDate" label="تاريخ إصدار المستند" placeholder="yyyy/mm/dd" />
             </div>
@@ -4937,7 +4732,7 @@ async function IndividualVerificationBadgePage({ config, actor = null }: { confi
           </article>
         </aside>
       </section>
-      {verificationError ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات التوثيق الحية، وتم عرض بيانات احتياطية.</section> : null}
+      {verificationError ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات التوثيق الحية. أعد المحاولة بعد قليل.</section> : null}
     </CommunicationPageChrome>
   );
 }
@@ -5147,11 +4942,6 @@ function IndividualAddAssetPage({ actor = null }: { actor?: DashboardActorContex
       </section>
     </div>
   );
-}
-
-function pageDescription(role: DashboardRole, title: string) {
-  if (role === "admin") return `إدارة ${title} ومراجعتها ضمن لوحة تحكم مهابة المركزية.`;
-  return `تنظيم ${title} واستعراض الحالات والطلبات المرتبطة بحسابك داخل منصة مهابة.`;
 }
 
 type AdminAssetStatus = DashboardAdminReviewStatus;
@@ -5404,7 +5194,7 @@ async function AdminAssetsPage({ config, status, searchParams = {} }: { config: 
       <AdminAssetsHeader title={title} subtitle={subtitle} />
       <AdminAssetKpis rows={assetsResult.data} activeStatus={status} />
       <AdminAssetFilters title={title} rows={rows} q={q} activePath={activePath} />
-      {assetsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات الأصول الحية، وتم عرض بيانات تجريبية مؤقتة.</section> : null}
+      {assetsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات الأصول الحية. أعد المحاولة بعد قليل.</section> : null}
       <section className="flex flex-wrap gap-2">
         {[
           ["جميع الأصول", "assets"],
@@ -5709,7 +5499,7 @@ async function AdminContributionsPage({ config, status, searchParams = {} }: { c
       <AdminContributionsHeader title={title} subtitle={subtitle} />
       <AdminContributionKpis rows={contributionsResult.data} activeStatus={status} />
       <AdminContributionFilters title={title} rows={rows} q={q} activePath={activePath} />
-      {contributionsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات المساهمات الحية، وتم عرض بيانات تجريبية مؤقتة.</section> : null}
+      {contributionsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات المساهمات الحية. أعد المحاولة بعد قليل.</section> : null}
       <section className="flex flex-wrap gap-2">
         {[
           ["جميع المساهمات", "contributions"],
@@ -5869,7 +5659,7 @@ async function AdminServiceRequestsPage({ config, searchParams = {} }: { config:
       <AdminServicesHeader title="طلبات الخدمات" subtitle="إدارة طلبات الخدمات العقارية وتوزيعها على مزودي الخدمة ومتابعة مدد التنفيذ." />
       <AdminServiceKpis active="requests" requests={requestsResult.data} serviceCount={servicesResult.data.length} />
       <AdminServiceFilters title="طلبات الخدمات" rows={rows} q={q} activePath="service-requests" />
-      {requestsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات طلبات الخدمات الحية، وتم عرض بيانات تجريبية مؤقتة.</section> : null}
+      {requestsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات طلبات الخدمات الحية. أعد المحاولة بعد قليل.</section> : null}
       <AdminServiceNav activePath="service-requests" requestDetailPath={requestDetailPath} />
       <section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}>
         <div className="overflow-x-auto">
@@ -5931,7 +5721,7 @@ async function AdminServiceRequestDetailsPage({ config, searchParams = {} }: { c
     <div className="grid gap-5">
       <DashboardTopbar config={config} />
       <AdminServicesHeader title="تفاصيل الطلب" subtitle="مراجعة طلب الخدمة وتعيين مزود ومتابعة التسليمات والملاحظات التشغيلية." />
-      {requestsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات الطلب الحية، وتم عرض بيانات تجريبية مؤقتة.</section> : null}
+      {requestsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات الطلب الحية. أعد المحاولة بعد قليل.</section> : null}
       {request && meta ? (
         <section className="grid gap-5 lg:grid-cols-3">
           <aside className="grid content-start gap-4">
@@ -6007,7 +5797,7 @@ async function AdminServicesCatalogPage({ config }: { config: DashboardRoleConfi
       <AdminServiceKpis active="catalog" requests={requestsResult.data} serviceCount={servicesResult.data.length} />
       <AdminServiceFilters title="الخدمات العقارية" rows={requestsResult.data} />
       <AdminServiceNav activePath="services" requestDetailPath={requestDetailPath} />
-      {servicesResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل كتالوج الخدمات الحي، وتم عرض بيانات احتياطية مؤقتة.</section> : null}
+      {servicesResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل كتالوج الخدمات الحي. أعد المحاولة بعد قليل.</section> : null}
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {servicesResult.data.map((service) => (
           <article key={service.id} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}>
@@ -6059,7 +5849,7 @@ async function AdminServiceFormPage({ config, mode, searchParams = {} }: { confi
       <DashboardTopbar config={config} />
       <AdminServicesHeader title={editing ? "تعديل خدمة" : "إضافة خدمة"} subtitle={editing ? "تحديث بيانات الخدمة ومخرجاتها وأسعارها قبل نشرها في الكتالوج." : "إنشاء خدمة عقارية جديدة وربطها بمخرجات وسعر ومدة تنفيذ واضحة."} />
       <AdminServiceNav activePath={editing ? "services/edit" : "services/add"} />
-      {servicesResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بيانات الخدمة الحية، وتم عرض بيانات احتياطية مؤقتة.</section> : null}
+      {servicesResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بيانات الخدمة الحية. أعد المحاولة بعد قليل.</section> : null}
       <section className="grid gap-5 xl:grid-cols-[1fr_340px]">
         <form className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}>
           <h2 className="font-display text-xl font-extrabold text-[#1D1916]">بيانات الخدمة</h2>
@@ -6117,7 +5907,7 @@ async function AdminServicePricingPage({ config }: { config: DashboardRoleConfig
       <AdminServicesHeader title="أسعار الخدمات" subtitle="إدارة أسعار الخدمات العقارية حسب النوع والمدة ومخرجات التسليم." />
       <AdminServiceKpis active="pricing" requests={requestsResult.data} serviceCount={servicesResult.data.length} />
       <AdminServiceNav activePath="services/pricing" requestDetailPath={requestDetailPath} />
-      {servicesResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل أسعار الخدمات الحية، وتم عرض بيانات احتياطية مؤقتة.</section> : null}
+      {servicesResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل أسعار الخدمات الحية. أعد المحاولة بعد قليل.</section> : null}
       <section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-right text-sm" style={{ minWidth: 900 }}>
@@ -6315,7 +6105,7 @@ async function AdminProvidersPage({ config, status, searchParams = {} }: { confi
   const providerEditPath = firstProviderRef ? `providers/edit?provider=${encodeURIComponent(firstProviderRef)}` : "providers/edit";
   const title = category ? `مزودو ${category}` : status === "pending" ? "مزودون بانتظار المراجعة" : status === "approved" ? "مزودون معتمدون" : status === "rejected" ? "مزودون مرفوضون" : "مزودو الخدمات";
   const activePath = status ? `providers/${status}` : "providers";
-  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminProvidersHeader title={title} subtitle="إدارة مزودي الخدمات العقارية والتحقق من مستنداتهم وتصنيفاتهم وتقييماتهم التشغيلية." /><AdminProviderKpis rows={allRows} activeStatus={status} /><AdminProviderFilters title={title} q={q} sort={sort} activePath={activePath} category={category || undefined} /><AdminProviderNav activePath={activePath} detailPath={providerDetailPath} editPath={providerEditPath} />{providersResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات مزودي الخدمات الحية، وتم عرض بيانات تجريبية مؤقتة.</section> : null}<AdminProvidersTable rows={rows} />{status === "rejected" ? <section className="grid gap-4 xl:grid-cols-3">{rows.map((row) => <article key={`${row.id}-reason`} className="rounded-[18px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-lg font-extrabold text-[#1D1916]">{row.name}</h3><p className="mt-2 text-sm font-bold leading-7 text-[#6E6258]">سبب الرفض: نقص في الترخيص المهني أو عدم اكتمال مستندات الاعتماد.</p><AdminManagementActionButton action="provider_status" entityId={row.id} slug={row.slug} title={row.name} status="pending" className="mt-4 min-h-10 rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إعادة فتح المراجعة</AdminManagementActionButton></article>)}</section> : null}</div>;
+  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminProvidersHeader title={title} subtitle="إدارة مزودي الخدمات العقارية والتحقق من مستنداتهم وتصنيفاتهم وتقييماتهم التشغيلية." /><AdminProviderKpis rows={allRows} activeStatus={status} /><AdminProviderFilters title={title} q={q} sort={sort} activePath={activePath} category={category || undefined} /><AdminProviderNav activePath={activePath} detailPath={providerDetailPath} editPath={providerEditPath} />{providersResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات مزودي الخدمات الحية. أعد المحاولة بعد قليل.</section> : null}<AdminProvidersTable rows={rows} />{status === "rejected" ? <section className="grid gap-4 xl:grid-cols-3">{rows.map((row) => <article key={`${row.id}-reason`} className="rounded-[18px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-lg font-extrabold text-[#1D1916]">{row.name}</h3><p className="mt-2 text-sm font-bold leading-7 text-[#6E6258]">سبب الرفض: نقص في الترخيص المهني أو عدم اكتمال مستندات الاعتماد.</p><AdminManagementActionButton action="provider_status" entityId={row.id} slug={row.slug} title={row.name} status="pending" className="mt-4 min-h-10 rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إعادة فتح المراجعة</AdminManagementActionButton></article>)}</section> : null}</div>;
 }
 
 async function AdminProviderDetailsPage({ config, searchParams = {} }: { config: DashboardRoleConfig; searchParams?: DashboardSearchParams }) {
@@ -6597,7 +6387,7 @@ async function AdminAccountsPage({ config, status, kind, searchParams = {} }: { 
   const accountDetailPath = firstAccountRef ? `accounts/details?account=${encodeURIComponent(firstAccountRef)}` : "accounts/details";
   const title = kind === "individual" ? "حسابات الأفراد" : kind === "business" ? "حسابات المنشآت" : status === "pending" ? "الحسابات بانتظار التوثيق" : status === "verified" ? "الحسابات الموثقة" : status === "suspended" ? "الحسابات الموقوفة" : "جميع الحسابات";
   const activePath = kind === "individual" ? "accounts/individuals" : kind === "business" ? "accounts/businesses" : status ? `accounts/${status}` : "accounts";
-  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminAccountsHeader title={title} subtitle="إدارة حسابات الأفراد والمنشآت ومتابعة التوثيق والإيقاف والصلاحيات المرتبطة بالحساب." /><AdminAccountKpis rows={accounts.data} activeStatus={status} activeKind={kind} /><AdminAccountFilters title={title} rows={rows} q={q} sort={sort} activePath={activePath} /><AdminAccountNav activePath={activePath} detailPath={accountDetailPath} />{accounts.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات الحسابات الحية، وتم عرض بيانات تجريبية مؤقتة.</section> : null}<AdminAccountsTable rows={rows} />{status === "suspended" ? <section className="grid gap-4 xl:grid-cols-3">{rows.map((row) => <article key={`${row.id}-suspended`} className="rounded-[18px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-lg font-extrabold text-[#1D1916]">{row.name}</h3><p className="mt-2 text-sm font-bold leading-7 text-[#6E6258]">سبب الإيقاف: مخالفة سياسة الاستخدام أو وجود بلاغ يحتاج مراجعة من فريق الامتثال.</p><AdminAccountStatusButton accountId={row.id} kind={row.kind} status="verified" className="mt-4 min-h-10 rounded-xl border px-4 text-xs font-extrabold text-[#087342]" style={{ borderColor: "#CDE9D8" }}>إعادة تفعيل الحساب</AdminAccountStatusButton></article>)}</section> : null}</div>;
+  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminAccountsHeader title={title} subtitle="إدارة حسابات الأفراد والمنشآت ومتابعة التوثيق والإيقاف والصلاحيات المرتبطة بالحساب." /><AdminAccountKpis rows={accounts.data} activeStatus={status} activeKind={kind} /><AdminAccountFilters title={title} rows={rows} q={q} sort={sort} activePath={activePath} /><AdminAccountNav activePath={activePath} detailPath={accountDetailPath} />{accounts.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات الحسابات الحية. أعد المحاولة بعد قليل.</section> : null}<AdminAccountsTable rows={rows} />{status === "suspended" ? <section className="grid gap-4 xl:grid-cols-3">{rows.map((row) => <article key={`${row.id}-suspended`} className="rounded-[18px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-lg font-extrabold text-[#1D1916]">{row.name}</h3><p className="mt-2 text-sm font-bold leading-7 text-[#6E6258]">سبب الإيقاف: مخالفة سياسة الاستخدام أو وجود بلاغ يحتاج مراجعة من فريق الامتثال.</p><AdminAccountStatusButton accountId={row.id} kind={row.kind} status="verified" className="mt-4 min-h-10 rounded-xl border px-4 text-xs font-extrabold text-[#087342]" style={{ borderColor: "#CDE9D8" }}>إعادة تفعيل الحساب</AdminAccountStatusButton></article>)}</section> : null}</div>;
 }
 
 async function AdminAccountDetailsPage({ config, searchParams = {} }: { config: DashboardRoleConfig; searchParams?: DashboardSearchParams }) {
@@ -6686,17 +6476,6 @@ const adminContentCommentStatusMeta: Record<AdminContentCommentStatus, { label: 
   archived: { label: "مؤرشف", tone: "blue" },
 };
 
-const adminContentRows: DashboardAdminContentItem[] = [
-  { id: "CNT-7101", slug: "home", title: "الصفحة الرئيسية", kind: "page", typeLabel: "صفحة", status: "published", category: "صفحات الموقع", author: "فريق المحتوى", updatedAt: "14/06/2026", views: "12,430" },
-  { id: "CNT-7102", slug: "about", title: "من نحن", kind: "page", typeLabel: "صفحة", status: "published", category: "صفحات تعريفية", author: "إدارة المنصة", updatedAt: "13/06/2026", views: "4,820" },
-  { id: "CNT-7103", slug: "real-estate-investment-guide", title: "دليل الاستثمار العقاري", kind: "article", typeLabel: "خبر/مقال", status: "review", category: "مقالات", author: "سارة العتيبي", updatedAt: "12/06/2026", views: "1,245" },
-  { id: "CNT-7104", slug: "terms", title: "شروط الاستخدام", kind: "page", typeLabel: "صفحة", status: "draft", category: "سياسات", author: "الشؤون القانونية", updatedAt: "10/06/2026", views: "980" },
-  { id: "CNT-7105", slug: "riyadh-market-update", title: "تحديثات سوق الرياض", kind: "article", typeLabel: "خبر/مقال", status: "published", category: "أخبار", author: "محمد الشهري", updatedAt: "09/06/2026", views: "3,118" },
-  { id: "CNT-7106", slug: "faq", title: "الأسئلة الشائعة", kind: "page", typeLabel: "صفحة", status: "published", category: "مساعدة", author: "الدعم", updatedAt: "08/06/2026", views: "6,540" },
-  { id: "CNT-7107", slug: "contribution-governance", title: "حوكمة المساهمات العقارية", kind: "article", typeLabel: "خبر/مقال", status: "draft", category: "حوكمة", author: "فريق التحرير", updatedAt: "06/06/2026", views: "740" },
-  { id: "CNT-7108", slug: "privacy", title: "سياسة الخصوصية", kind: "page", typeLabel: "صفحة", status: "review", category: "سياسات", author: "الشؤون القانونية", updatedAt: "04/06/2026", views: "1,870" },
-];
-
 function AdminContentHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return <AdminPageHeader title={title} description={subtitle} />;
 }
@@ -6722,7 +6501,7 @@ function AdminContentKpis({ rows, activeKind, activeStatus }: { rows: DashboardA
 }
 
 function AdminContentNav({ activePath }: { activePath: string; pageDetailPath?: string; articleDetailPath?: string; pageEditPath?: string; articleEditPath?: string }) {
-  const items: Array<[string, string]> = [["صفحات الموقع", "content"], ["الأخبار والمقالات", "content/articles"], ["التصنيفات", "content/categories"], ["الوسائط", "content/media"], ["البنرات", "content/banners"], ["الأسئلة الشائعة", "content/faq"], ["الشركاء", "content/partners"]];
+  const items: Array<[string, string]> = [["صفحات الموقع", "content"], ["الأخبار والمقالات", "content/articles"], ["الوسائط", "content/media"], ["الأسئلة الشائعة", "content/faq"]];
   if (!(items.some(([, path]) => path === activePath && path !== "content" && path !== "content/articles"))) return null;
   return <AdminStatusTabs tabs={items.map(([label, path]) => ({ label, href: dashboardHref("admin", path), active: activePath === path }))} />;
 }
@@ -6822,13 +6601,13 @@ async function AdminContentPage({ config, kind, status, searchParams = {} }: { c
   const articleEditPath = firstArticleRef ? `content/edit-article?content=${encodeURIComponent(firstArticleRef)}` : "content/edit-article";
   const title = kind === "article" ? "الأخبار والمقالات" : status === "published" ? "المحتوى المنشور" : status === "draft" ? "المسودات" : status === "review" ? "بانتظار المراجعة" : "جميع الصفحات";
   const activePath = kind === "article" ? "content/articles" : "content";
-  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminContentHeader title={title} subtitle="إدارة صفحات الموقع والأخبار والمقالات وحالات النشر والتصنيفات والوسائط المرتبطة بالمحتوى." /><AdminContentKpis rows={allRows} activeKind={kind} activeStatus={status} /><AdminContentFilters title={title} q={q} sort={sort} activePath={activePath} /><AdminContentNav activePath={activePath} pageDetailPath={pageDetailPath} articleDetailPath={articleDetailPath} pageEditPath={pageEditPath} articleEditPath={articleEditPath} />{contentResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات المحتوى الحية، وتم عرض بيانات تجريبية مؤقتة.</section> : null}{commentsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل تعليقات المحتوى الحية مؤقتاً.</section> : null}<AdminContentCommentsPanel comments={commentsResult.data} /><AdminContentTable rows={rows} /></div>;
+  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminContentHeader title={title} subtitle="إدارة صفحات الموقع والأخبار والمقالات وحالات النشر والتصنيفات والوسائط المرتبطة بالمحتوى." /><AdminContentKpis rows={allRows} activeKind={kind} activeStatus={status} /><AdminContentFilters title={title} q={q} sort={sort} activePath={activePath} /><AdminContentNav activePath={activePath} pageDetailPath={pageDetailPath} articleDetailPath={articleDetailPath} pageEditPath={pageEditPath} articleEditPath={articleEditPath} />{contentResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات المحتوى الحية. أعد المحاولة بعد قليل.</section> : null}{commentsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل تعليقات المحتوى الحية مؤقتاً.</section> : null}<AdminContentCommentsPanel comments={commentsResult.data} /><AdminContentTable rows={rows} /></div>;
 }
 
 async function AdminContentDetailsPage({ config, kind = "page", searchParams = {} }: { config: DashboardRoleConfig; kind?: AdminContentKind; searchParams?: DashboardSearchParams }) {
   const contentResult = await listDashboardAdminContentItems();
   const selectedContent = selectEntityByParam(contentResult.data, searchParams, "content", "id", "slug");
-  const item = selectedContent ?? contentResult.data.find((row) => row.kind === kind) ?? contentResult.data[0] ?? adminContentRows[0];
+  const item = selectedContent ?? contentResult.data.find((row) => row.kind === kind) ?? notFound();
   const meta = adminContentStatusMeta[item.status];
   const title = kind === "article" ? "تفاصيل خبر" : "تفاصيل الصفحة";
   return (
@@ -6857,7 +6636,7 @@ async function AdminContentFormPage({ config, kind, mode, actor, searchParams = 
   const selectedContent = selectEntityByParam(contentResult.data, searchParams, "content", "id", "slug");
   const matching = selectedContent?.kind === kind ? selectedContent : contentResult.data.find((row) => row.kind === kind);
   const editing = mode === "edit" && Boolean(matching);
-  const item = matching ?? contentResult.data[0] ?? adminContentRows[0];
+  const item = matching ?? ({} as DashboardAdminContentItem);
   const title = kind === "article" ? (mode === "edit" ? "تعديل خبر أو مقال" : "إضافة خبر أو مقال") : (mode === "edit" ? "تعديل صفحة" : "إضافة صفحة");
   // Uploads made before the first save are linked to the new item when it is saved.
   const contentUploadReference = editing ? item.id : stableDashboardFormReference("admin", `content-${kind}`, actor, "new");
@@ -7412,7 +7191,6 @@ type AdminReportRow = {
   owner: string;
   period: string;
   status: string;
-  downloads: number;
   updatedAt: string;
 };
 
@@ -7425,14 +7203,6 @@ const reportMeta: Record<AdminReportKind, { title: string; subtitle: string; act
   exports: { title: "سجل تصدير التقارير", subtitle: "متابعة ملفات التقارير المصدرة وحالتها ونوعها.", active: "reports/exports" },
 };
 
-const adminReportRows: AdminReportRow[] = [
-  { id: "RPT-9001", name: "تقرير الأصول الأسبوعي", kind: "الأصول العقارية", owner: "مركز الإدارة", period: "آخر 7 أيام", status: "جاهز", downloads: 42, updatedAt: "14/06/2026" },
-  { id: "RPT-9002", name: "تقرير المساهمات الشهري", kind: "المساهمات العقارية", owner: "فريق المراجعة", period: "آخر 30 يوم", status: "جاهز", downloads: 31, updatedAt: "13/06/2026" },
-  { id: "RPT-9003", name: "تقرير الخدمات المفتوحة", kind: "الخدمات العقارية", owner: "عمليات الخدمات", period: "آخر 30 يوم", status: "قيد التحديث", downloads: 18, updatedAt: "12/06/2026" },
-  { id: "RPT-9004", name: "التقرير المالي التنفيذي", kind: "مالي", owner: "الفريق المالي", period: "ربع سنوي", status: "جاهز", downloads: 55, updatedAt: "10/06/2026" },
-  { id: "RPT-9005", name: "سجل الاعتمادات", kind: "تشغيلي", owner: "مركز المراجعة", period: "آخر 90 يوم", status: "مجدول", downloads: 9, updatedAt: "09/06/2026" },
-];
-
 // Shown when there is nothing to chart: a flat line, never an invented trend.
 const reportSeries = new Array<number>(12).fill(0);
 
@@ -7441,7 +7211,7 @@ function AdminReportsHeader({ title, subtitle, exportRows, filename }: { title: 
 }
 
 function AdminReportsNav({ activePath }: { activePath: string }) {
-  const items: Array<[string, string]> = [["نظرة عامة", "reports"], ["الأصول العقارية", "reports/assets"], ["المساهمات", "reports/contributions"], ["الخدمات", "reports/services"], ["سجل التصدير", "reports/exports"]];
+  const items: Array<[string, string]> = [["نظرة عامة", "reports"], ["الأصول العقارية", "reports/assets"], ["المساهمات", "reports/contributions"], ["الخدمات", "reports/services"]];
   return <AdminStatusTabs tabs={items.map(([label, path]) => ({ label, href: dashboardHref("admin", path), active: activePath === path }))} />;
 }
 
@@ -7460,20 +7230,8 @@ function reportExportRows(rows: AdminReportRow[]) {
     period: row.period,
     owner: row.owner,
     status: row.status,
-    downloads: row.downloads,
     updatedAt: row.updatedAt,
   }));
-}
-
-function reportSeriesFromRows(rows: AdminReportRow[]) {
-  if (!rows.length) return reportSeries;
-  const bucketCount = Math.min(12, Math.max(1, rows.length));
-  const buckets = Array.from({ length: bucketCount }, () => 0);
-  rows.forEach((row, index) => {
-    const bucketIndex = Math.min(bucketCount - 1, Math.floor((index / rows.length) * bucketCount));
-    buckets[bucketIndex] += Math.max(1, row.downloads);
-  });
-  return buckets;
 }
 
 function AdminReportsFilters({ activePath, q, status, exportRows, filename }: { activePath: string; q: string; status: string; exportRows: Array<Record<string, string | number | null | undefined>>; filename: string }) {
@@ -7516,7 +7274,6 @@ function reportRowsForKind(kind: AdminReportKind, data: Awaited<ReturnType<typeo
     owner: row.owner,
     period: row.cityAr,
     status: reportReviewStatusLabel(row.status),
-    downloads: Math.max(1, Math.round(row.estimatedValueSar / 1_000_000)),
     updatedAt: formatDashboardDate(row.submittedAt || row.listingDate),
   }));
 
@@ -7527,7 +7284,6 @@ function reportRowsForKind(kind: AdminReportKind, data: Awaited<ReturnType<typeo
     owner: row.sponsor,
     period: `${row.durationMonths} شهر`,
     status: reportReviewStatusLabel(row.status),
-    downloads: Math.max(1, row.investorsCount),
     updatedAt: formatDashboardDate(row.submittedAt),
   }));
 
@@ -7538,7 +7294,6 @@ function reportRowsForKind(kind: AdminReportKind, data: Awaited<ReturnType<typeo
     owner: row.requester,
     period: row.serviceType,
     status: row.status === "completed" ? "مكتمل" : "قيد التحديث",
-    downloads: Math.max(1, Math.round(row.price / 1000)),
     updatedAt: formatDashboardDate(row.submittedAt),
   }));
 
@@ -7550,7 +7305,6 @@ function reportRowsForKind(kind: AdminReportKind, data: Awaited<ReturnType<typeo
       owner: row.customer,
       period: row.invoiceNumber,
       status: row.status === "paid" ? "مكتمل" : row.status === "cancelled" ? "مرفوض" : "قيد التحديث",
-      downloads: Math.max(1, Math.round(row.amount / 1000)),
       updatedAt: formatDashboardDate(row.issuedAt),
     })),
     ...data.financial.payments.map((row, index) => ({
@@ -7560,7 +7314,6 @@ function reportRowsForKind(kind: AdminReportKind, data: Awaited<ReturnType<typeo
       owner: row.customer,
       period: row.method,
       status: reportPaymentStatusLabel(row.status),
-      downloads: Math.max(1, Math.round(row.amount / 1000)),
       updatedAt: formatDashboardDate(row.paidAt ?? row.createdAt),
     })),
   ];
@@ -7571,17 +7324,11 @@ function reportRowsForKind(kind: AdminReportKind, data: Awaited<ReturnType<typeo
     contributions: contributionRows,
     services: serviceRows,
     financial: financialRows,
-    exports: [...assetRows, ...contributionRows, ...serviceRows, ...financialRows].map((row, index) => ({ ...row, status: index % 2 ? row.status : row.status === "قيد التحديث" ? "مجدول" : row.status })),
+    exports: [...assetRows, ...contributionRows, ...serviceRows, ...financialRows],
   };
-  const rows = rowsByKind[kind];
-  return rows.length ? rows : adminReportRows.filter((row) => kind === "overview" || kind === "exports" || row.kind.includes(reportMeta[kind].title.replace("تقرير ", "").replace("التقرير ", "").replace(" العقارية", "")) || kind === "financial");
+  return rowsByKind[kind];
 }
 
-function reportExportStats(data: Awaited<ReturnType<typeof loadAdminReportMetricsData>>) {
-  const rows = reportRowsForKind("exports", data);
-  const downloads = rows.reduce((sum, row) => sum + row.downloads, 0);
-  return { rows, downloads };
-}
 
 function reportOpenServiceCount(rows: DashboardAdminServiceRequest[]) {
   return rows.filter((row) => row.status === "new" || row.status === "assigned" || row.status === "urgent").length;
@@ -7617,7 +7364,6 @@ function compactDashboardMoney(value: number) {
 
 function adminReportKpiCards(kind: AdminReportKind, data: Awaited<ReturnType<typeof loadAdminReportMetricsData>>): AdminReportKpiCard[] {
   const reportRows = reportRowsForKind(kind, data);
-  const exportStats = reportExportStats(data);
   const assetValue = data.assets.data.reduce((sum, row) => sum + row.estimatedValueSar, 0);
   const contributionCapital = data.contributions.data.reduce((sum, row) => sum + row.capitalSar, 0);
   const contributionInterest = data.contributions.data.reduce((sum, row) => sum + row.investorsCount, 0);
@@ -7628,10 +7374,8 @@ function adminReportKpiCards(kind: AdminReportKind, data: Awaited<ReturnType<typ
 
   const sets: Record<AdminReportKind, AdminReportKpiCard[]> = {
     overview: [
-      { label: "إجمالي التقارير", value: String(reportRows.length), unit: "تقرير", icon: "file-text", tone: "gold" },
+      { label: "إجمالي السجلات", value: String(reportRows.length), unit: "سجل", icon: "file-text", tone: "gold" },
       { label: "مصادر البيانات", value: String(data.assets.data.length + data.contributions.data.length + data.services.data.length + data.financial.invoices.length), unit: "سجل", icon: "chart", tone: "blue" },
-      { label: "تقارير جاهزة", value: String(reportRows.filter((row) => row.status === "جاهز" || row.status === "مكتمل").length), unit: "تقرير", icon: "shield", tone: "green" },
-      { label: "عمليات تصدير", value: String(exportStats.downloads), unit: "تحميل", icon: "clock", tone: "gold" },
     ],
     assets: [
       { label: "الأصول", value: String(data.assets.data.length), unit: "أصل", icon: "building", tone: "gold" },
@@ -7657,12 +7401,7 @@ function adminReportKpiCards(kind: AdminReportKind, data: Awaited<ReturnType<typ
       { label: "المدفوعات", value: String(succeededPayments.length), unit: "عملية ناجحة", icon: "shield", tone: "green" },
       { label: "النمو", value: reportGrowthPercent(paymentTotals.current, paymentTotals.previous), unit: "شهري", icon: "chart", tone: paymentTotals.current >= paymentTotals.previous ? "green" : "red" },
     ],
-    exports: [
-      { label: "إجمالي التصدير", value: String(exportStats.downloads), unit: "تحميل", icon: "file-text", tone: "gold" },
-      { label: "تقارير جاهزة", value: String(exportStats.rows.filter((row) => row.status === "جاهز").length), unit: "ملف", icon: "file", tone: "green" },
-      { label: "مكتملة", value: String(exportStats.rows.filter((row) => row.status === "مكتمل").length), unit: "ملف", icon: "chart", tone: "blue" },
-      { label: "مجدولة", value: String(exportStats.rows.filter((row) => row.status === "مجدول").length), unit: "عملية", icon: "clock", tone: "gold" },
-    ],
+    exports: [],
   };
   return sets[kind];
 }
@@ -7679,7 +7418,7 @@ function adminReportDistribution(data: Awaited<ReturnType<typeof loadAdminReport
 }
 
 function AdminReportsTable({ rows }: { rows: AdminReportRow[] }) {
-  return <section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}><div className="overflow-x-auto"><table className="w-full border-collapse text-right text-sm" style={{ minWidth: 980 }}><thead><tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">{["رقم التقرير", "اسم التقرير", "النوع", "الفترة", "المسؤول", "آخر تحديث", "التحميلات", "الحالة", "الإجراء"].map((header) => <th key={header} className="px-4 py-3 font-extrabold">{header}</th>)}</tr></thead><tbody>{rows.length === 0 ? <tr><td colSpan={9} className="px-4 py-8 text-center text-sm font-extrabold text-[#6E6258]">لا توجد تقارير مطابقة للبحث الحالي.</td></tr> : null}{rows.map((row) => <tr key={row.id} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="px-4 py-4 font-bold text-[#1D1916]">{row.id}</td><td className="px-4 py-4 font-display text-lg font-extrabold text-[#1D1916]">{row.name}</td><td className="px-4 py-4 font-bold text-[#6E6258]">{row.kind}</td><td className="px-4 py-4 font-bold text-[#6E6258]">{row.period}</td><td className="px-4 py-4 font-bold text-[#1D1916]">{row.owner}</td><td className="px-4 py-4 font-bold text-[#6E6258]">{row.updatedAt}</td><td className="px-4 py-4 font-bold text-[#1D1916]">{row.downloads}</td><td className="px-4 py-4"><StatusPill label={row.status} tone={row.status === "جاهز" || row.status === "مكتمل" ? "green" : "gold"} /></td><td className="px-4 py-4"><FinancialExportButton filename={`mahabah-${row.id}.csv`} rows={reportExportRows([row])} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تحميل</FinancialExportButton></td></tr>)}</tbody></table></div></section>;
+  return <section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}><div className="overflow-x-auto"><table className="w-full border-collapse text-right text-sm" style={{ minWidth: 980 }}><thead><tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">{["رقم التقرير", "اسم التقرير", "النوع", "الفترة", "المسؤول", "آخر تحديث", "الحالة", "الإجراء"].map((header) => <th key={header} className="px-4 py-3 font-extrabold">{header}</th>)}</tr></thead><tbody>{rows.length === 0 ? <tr><td colSpan={8} className="px-4 py-8 text-center text-sm font-extrabold text-[#6E6258]">لا توجد تقارير مطابقة للبحث الحالي.</td></tr> : null}{rows.map((row) => <tr key={row.id} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="px-4 py-4 font-bold text-[#1D1916]">{row.id}</td><td className="px-4 py-4 font-display text-lg font-extrabold text-[#1D1916]">{row.name}</td><td className="px-4 py-4 font-bold text-[#6E6258]">{row.kind}</td><td className="px-4 py-4 font-bold text-[#6E6258]">{row.period}</td><td className="px-4 py-4 font-bold text-[#1D1916]">{row.owner}</td><td className="px-4 py-4 font-bold text-[#6E6258]">{row.updatedAt}</td><td className="px-4 py-4"><StatusPill label={row.status} tone={row.status === "جاهز" || row.status === "مكتمل" ? "green" : "gold"} /></td><td className="px-4 py-4"><FinancialExportButton filename={`mahabah-${row.id}.csv`} rows={reportExportRows([row])} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تحميل</FinancialExportButton></td></tr>)}</tbody></table></div></section>;
 }
 
 async function AdminReportsPage({ config, kind = "overview", searchParams = {} }: { config: DashboardRoleConfig; kind?: AdminReportKind; searchParams?: DashboardSearchParams }) {
@@ -7690,11 +7429,11 @@ async function AdminReportsPage({ config, kind = "overview", searchParams = {} }
   const status = stringParam(searchParams, "status").trim();
   const rows = reportRowsForKind(kind, reportData).filter((row) => {
     const statusMatches = !status || status === "all" || normalizeDashboardSearch(row.status).includes(normalizeDashboardSearch(status));
-    return statusMatches && matchesDashboardSearch(q, [row.id, row.name, row.kind, row.owner, row.period, row.status, row.downloads, row.updatedAt]);
+    return statusMatches && matchesDashboardSearch(q, [row.id, row.name, row.kind, row.owner, row.period, row.status, row.updatedAt]);
   });
   const exportRows = reportExportRows(rows);
   const filename = `mahabah-admin-${kind}-reports.csv`;
-  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminReportsHeader title={meta.title} subtitle={meta.subtitle} exportRows={exportRows} filename={filename} /><AdminReportsKpis cards={adminReportKpiCards(kind, reportData)} /><AdminReportsFilters activePath={meta.active} q={q} status={status} exportRows={exportRows} filename={filename} /><AdminReportsNav activePath={meta.active} />{kind !== "exports" ? <section className="grid gap-4 xl:grid-cols-[1.35fr_0.9fr]"><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h2 className="font-display text-xl font-extrabold text-[#1D1916]">اتجاه المؤشرات</h2><ReportsLineChart series={reportSeriesFromRows(rows)} /></article><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h2 className="font-display text-xl font-extrabold text-[#1D1916]">توزيع التقارير</h2><div className="mt-5 flex flex-col items-center gap-5 md:flex-row md:justify-center"><ReportsDonut distribution={distribution} /><div className="grid min-w-44 gap-3">{distribution.map(([label, percent]) => <div key={label} className="flex items-center justify-between gap-6 text-sm font-bold"><span className="text-[#1D1916]">{label}</span><span className="text-[#6E6258]">{percent}%</span></div>)}</div></div></article></section> : null}<AdminReportsTable rows={rows} /></div>;
+  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminReportsHeader title={meta.title} subtitle={meta.subtitle} exportRows={exportRows} filename={filename} /><AdminReportsKpis cards={adminReportKpiCards(kind, reportData)} /><AdminReportsFilters activePath={meta.active} q={q} status={status} exportRows={exportRows} filename={filename} /><AdminReportsNav activePath={meta.active} />{kind !== "exports" ? <section className="grid gap-4 xl:grid-cols-[1.35fr_0.9fr]"><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h2 className="font-display text-xl font-extrabold text-[#1D1916]">توزيع التقارير</h2><div className="mt-5 flex flex-col items-center gap-5 md:flex-row md:justify-center"><ReportsDonut distribution={distribution} /><div className="grid min-w-44 gap-3">{distribution.map(([label, percent]) => <div key={label} className="flex items-center justify-between gap-6 text-sm font-bold"><span className="text-[#1D1916]">{label}</span><span className="text-[#6E6258]">{percent}%</span></div>)}</div></div></article></section> : null}<AdminReportsTable rows={rows} /></div>;
 }
 
 function ReportsLineChart({ series = reportSeries }: { series?: number[] }) {
@@ -8234,14 +7973,11 @@ function SystemKpis({
   const roleCards = [
     { label: "إجمالي الأدوار", value: String(roles.length), unit: "دور", icon: "shield", tone: "gold" as TrendTone },
     { label: "الأدوار النشطة", value: String(roles.filter((row) => row.status === "نشط").length), unit: "دور", icon: "shield", tone: "green" as TrendTone },
-    { label: "إجمالي الصلاحيات", value: String(roles.reduce((total, row) => total + row.permissions, 0)), unit: "صلاحية", icon: "settings", tone: "blue" as TrendTone },
-    { label: "مدراء مرتبطون", value: String(roles.reduce((total, row) => total + row.users, 0)), unit: "مدير", icon: "users", tone: "gold" as TrendTone },
   ];
   const adminCards = [
     { label: "مدراء النظام", value: String(admins.length), unit: "مدير", icon: "users", tone: "gold" as TrendTone },
-    { label: "نشطون الآن", value: String(admins.filter((row) => row.status === "نشط").length), unit: "مدراء", icon: "shield", tone: "green" as TrendTone },
-    { label: "جلسات مفتوحة", value: String(admins.reduce((total, row) => total + row.sessions, 0)), unit: "جلسة", icon: "clock", tone: "blue" as TrendTone },
-    { label: "تنبيهات أمنية", value: String(admins.filter((row) => row.status !== "نشط").length), unit: "تنبيه", icon: "x", tone: "red" as TrendTone },
+    { label: "حسابات نشطة", value: String(admins.filter((row) => row.status === "نشط").length), unit: "مدراء", icon: "shield", tone: "green" as TrendTone },
+    { label: "حسابات موقوفة", value: String(admins.filter((row) => row.status !== "نشط").length), unit: "حساب", icon: "x", tone: "red" as TrendTone },
   ];
   const logCards = [
     { label: "إجمالي السجلات", value: String(logs.length), unit: "عملية", icon: "file-text", tone: "gold" as TrendTone },
@@ -8269,48 +8005,16 @@ function AdminSystemSearchBar({ activePath, q, placeholder, action }: { activePa
 }
 
 function AdminRoleTable({ rows }: { rows: DashboardAdminRole[] }) {
-  return <section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 940 }}><thead><tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">{["الدور الوظيفي", "نطاق الوصول", "عدد المدراء", "الصلاحيات", "آخر تحديث", "الحالة", "الإجراءات"].map((header) => <th key={header} className="px-4 py-3 text-right">{header}</th>)}</tr></thead><tbody>{rows.length === 0 ? <tr><td colSpan={7} className="px-4 py-8 text-center text-sm font-extrabold text-[#6E6258]">لا توجد أدوار وظيفية مسجلة حالياً.</td></tr> : rows.map((row) => <tr key={row.id || row.slug} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="px-4 py-4 font-display text-lg font-extrabold text-[#1D1916]">{row.name}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.scope}</td><td className="px-4 py-4 font-bold">{row.users}</td><td className="px-4 py-4"><div className="h-2 w-28 rounded-full bg-[#EFE8E1]"><span className="block h-2 rounded-full bg-[#A7815E]" style={{ width: `${Math.min(row.permissions, 90)}%` }} /></div><span className="text-xs font-bold text-[#8A7E73]">{row.permissions} صلاحية</span></td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.updated}</td><td className="px-4 py-4"><StatusPill label={row.status} tone={row.status === "نشط" ? "green" : row.status === "معطل" ? "red" : "gold"} /></td><td className="px-4 py-4"><Link href={dashboardHref("admin", `system/roles/edit?role=${encodeURIComponent(row.slug || row.id)}`)} className="rounded-xl border px-4 py-2 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تعديل</Link></td></tr>)}</tbody></table></div></section>;
+  return <section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 940 }}><thead><tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">{["الدور الوظيفي", "نطاق الوصول", "آخر تحديث", "الحالة", "الإجراءات"].map((header) => <th key={header} className="px-4 py-3 text-right">{header}</th>)}</tr></thead><tbody>{rows.length === 0 ? <tr><td colSpan={5} className="px-4 py-8 text-center text-sm font-extrabold text-[#6E6258]">لا توجد أدوار وظيفية مسجلة حالياً.</td></tr> : rows.map((row) => <tr key={row.id || row.slug} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="px-4 py-4 font-display text-lg font-extrabold text-[#1D1916]">{row.name}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.scope}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.updated}</td><td className="px-4 py-4"><StatusPill label={row.status} tone={row.status === "نشط" ? "green" : row.status === "معطل" ? "red" : "gold"} /></td><td className="px-4 py-4"><Link href={dashboardHref("admin", `system/roles/edit?role=${encodeURIComponent(row.slug || row.id)}`)} className="rounded-xl border px-4 py-2 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تعديل</Link></td></tr>)}</tbody></table></div></section>;
 }
 
 async function AdminRolesPage({ config, searchParams = {} }: { config: DashboardRoleConfig; searchParams?: DashboardSearchParams }) {
   const result = await listDashboardAdminRoles();
   const q = stringParam(searchParams, "q").trim();
   const rows = result.data.filter((row) => matchesDashboardSearch(q, [row.id, row.slug, row.name, row.scope, row.status, row.users, row.permissions, row.updated]));
-  return <AdminSystemShell config={config} kind="roles"><SystemKpis mode="roles" roles={result.data} />{result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل الأدوار من الخادم، وتم عرض بيانات احتياطية مؤقتة.</section> : null}<AdminSystemSearchBar activePath="system/roles" q={q} placeholder="البحث باسم الدور أو الصلاحية..." action={<Link href={dashboardHref("admin", "system/roles/add")} className="inline-flex h-12 items-center rounded-xl bg-[#A54118] px-5 text-sm font-extrabold text-white"><Plus className="ml-2 h-4 w-4" />إضافة دور وظيفي</Link>} /><AdminRoleTable rows={rows} /></AdminSystemShell>;
+  return <AdminSystemShell config={config} kind="roles"><SystemKpis mode="roles" roles={result.data} /><section className="rounded-2xl border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold leading-7 text-[#8F6B4C]">الأدوار تعريفية حالياً: كل مدير نظام يملك صلاحية كاملة على لوحة الإدارة.</section>{result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل الأدوار من الخادم. أعد المحاولة بعد قليل.</section> : null}<AdminSystemSearchBar activePath="system/roles" q={q} placeholder="البحث باسم الدور أو الصلاحية..." action={<Link href={dashboardHref("admin", "system/roles/add")} className="inline-flex h-12 items-center rounded-xl bg-[#A54118] px-5 text-sm font-extrabold text-white"><Plus className="ml-2 h-4 w-4" />إضافة دور وظيفي</Link>} /><AdminRoleTable rows={rows} /></AdminSystemShell>;
 }
 
-function PermissionMatrix({ namePrefix = "permission", readOnly = false }: { namePrefix?: string; readOnly?: boolean } = {}) {
-  const groups = ["الرئيسية", "الأصول العقارية", "المساهمات", "الخدمات", "المالية", "التقارير", "الإعدادات", "النظام والصلاحيات"];
-  const actions = ["عرض", "إضافة", "تعديل", "اعتماد", "حذف"];
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm" style={{ minWidth: 760 }}>
-        <thead>
-          <tr className="text-[#6E6258]">
-            <th className="py-3 text-right">القسم</th>
-            {actions.map((action) => <th key={action} className="py-3 text-center">{action}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {groups.map((group, row) => (
-            <tr key={group} className="border-t" style={{ borderColor: uiColors.border }}>
-              <td className="py-3 font-extrabold text-[#1D1916]">{group}</td>
-              {actions.map((action, col) => {
-                const enabled = row < 5 || col < 2;
-                const fieldName = `${namePrefix}_${settingsFieldName(`${group}_${action}`)}`;
-                return (
-                  <td key={action} className="text-center">
-                    <SettingsCheckboxSwitch name={fieldName} defaultChecked={enabled} readOnly={readOnly} label={`${group} - ${action}`} />
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 async function AdminRoleFormPage({ config, mode, searchParams = {} }: { config: DashboardRoleConfig; mode: "add" | "edit"; searchParams?: DashboardSearchParams }) {
   const kind = mode === "add" ? "roleAdd" : "roleEdit";
@@ -8320,8 +8024,6 @@ async function AdminRoleFormPage({ config, mode, searchParams = {} }: { config: 
   const roleTitle = mode === "add" ? "مدير الاعتمادات" : selectedRole?.name ?? "مدير المراجعة والاعتماد";
   const roleStatus = selectedRole?.status ?? "نشط";
   const roleScope = selectedRole?.scope ?? "مركز المراجعة والاعتماد";
-  const rolePermissions = selectedRole?.permissions ?? 46;
-  const roleUsers = selectedRole?.users ?? 0;
   const roleSlug = selectedRole?.slug || selectedRole?.id || (mode === "add" ? "approval-manager" : "review-manager");
   const roleStatusOptions = Array.from(new Set([roleStatus, "نشط", "محدود", "معطل"]));
   const roleScopeOptions = Array.from(new Set([roleScope, "مركز المراجعة والاعتماد", "إدارة النظام", "المالية", "الدعم الفني"]));
@@ -8334,28 +8036,14 @@ async function AdminRoleFormPage({ config, mode, searchParams = {} }: { config: 
             <div className="grid gap-4 md:grid-cols-2">
               <SettingsInput name="name" label="اسم الدور" value={roleTitle} required />
               <SettingsSelect name="status" label="حالة الدور" value={roleStatus} options={roleStatusOptions} />
-              <SettingsInput name="description" label="وصف الدور" value="مسؤول عن مراجعة واعتماد الأصول والمساهمات والطلبات." wide />
+              <SettingsInput name="description" label="وصف الدور" value="" wide />
               <SettingsSelect name="scope" label="نطاق الوصول" value={roleScope} options={roleScopeOptions} />
-              <SettingsSelect name="sensitivity" label="مستوى الحساسية" value="مرتفع" options={["منخفض", "متوسط", "مرتفع"]} />
-            </div>
-          </SettingsPanel>
-          <SettingsPanel title="ملخص الدور">
-            <div className="grid gap-4 md:grid-cols-3">
-              <div className="rounded-2xl border p-4 text-center" style={{ borderColor: uiColors.border }}><strong className="font-display text-3xl">{rolePermissions}</strong><p className="text-sm font-bold text-[#5f5953]">صلاحية مفعلة</p></div>
-              <div className="rounded-2xl border p-4 text-center" style={{ borderColor: uiColors.border }}><strong className="font-display text-3xl">{roleUsers}</strong><p className="text-sm font-bold text-[#5f5953]">مدراء مرتبطون</p></div>
-              <div className="rounded-2xl border p-4 text-center" style={{ borderColor: uiColors.border }}><strong className="font-display text-3xl">12</strong><p className="text-sm font-bold text-[#5f5953]">صلاحية حساسة</p></div>
-            </div>
-            <div className="mt-5 grid gap-3">
-              <SettingsToggleRow label="تفعيل سجل عمليات الدور" />
-              <SettingsToggleRow label="طلب مصادقة ثنائية للعمليات الحساسة" />
-              <SettingsToggleRow label="إشعار مدير النظام عند التعديل" />
             </div>
           </SettingsPanel>
         </section>
-        <SettingsPanel title="مصفوفة الصلاحيات"><PermissionMatrix namePrefix="permission" /></SettingsPanel>
         <section className="flex flex-wrap justify-between gap-3">
           <Link href={dashboardHref("admin", "system/roles")} className="min-h-11 rounded-xl border bg-white px-5 py-3 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إلغاء</Link>
-          <AdminManagementActionButton action="admin_role_save" entityId={selectedRole?.id} slug={roleSlug} title={roleTitle} payload={{ slug: roleSlug, users: roleUsers, sensitivity: "مرتفع" }} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">{mode === "add" ? "حفظ الدور" : "حفظ التعديلات"}</AdminManagementActionButton>
+          <AdminManagementActionButton action="admin_role_save" entityId={selectedRole?.id} slug={roleSlug} title={roleTitle} payload={{ slug: roleSlug }} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">{mode === "add" ? "حفظ الدور" : "حفظ التعديلات"}</AdminManagementActionButton>
         </section>
       </form>
     </AdminSystemShell>
@@ -8363,14 +8051,14 @@ async function AdminRoleFormPage({ config, mode, searchParams = {} }: { config: 
 }
 
 function AdminAdminsTable({ rows }: { rows: DashboardSystemAdmin[] }) {
-  return <section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 980 }}><thead><tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">{["اسم المدير", "البريد الإلكتروني", "الدور", "آخر دخول", "الجلسات", "الحالة", "الإجراءات"].map((header) => <th key={header} className="px-4 py-3 text-right">{header}</th>)}</tr></thead><tbody>{rows.length === 0 ? <tr><td colSpan={7} className="px-4 py-8 text-center text-sm font-extrabold text-[#6E6258]">لا يوجد مدراء نظام مسجلون حالياً.</td></tr> : rows.map((row) => <tr key={row.id || row.email} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="px-4 py-4 font-display text-lg font-extrabold text-[#1D1916]">{row.name}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.email}</td><td className="px-4 py-4 font-bold text-[#1D1916]">{row.role}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.lastLogin}</td><td className="px-4 py-4 font-bold">{row.sessions}</td><td className="px-4 py-4"><StatusPill label={row.status} tone={row.status === "نشط" ? "green" : "red"} /></td><td className="px-4 py-4"><Link href={dashboardHref("admin", `system/admins/details?admin=${encodeURIComponent(row.id || row.email)}`)} className="rounded-xl border px-4 py-2 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>عرض</Link></td></tr>)}</tbody></table></div></section>;
+  return <section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 980 }}><thead><tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">{["اسم المدير", "البريد الإلكتروني", "الدور", "آخر دخول", "الحالة", "الإجراءات"].map((header) => <th key={header} className="px-4 py-3 text-right">{header}</th>)}</tr></thead><tbody>{rows.length === 0 ? <tr><td colSpan={6} className="px-4 py-8 text-center text-sm font-extrabold text-[#6E6258]">لا يوجد مدراء نظام مسجلون حالياً.</td></tr> : rows.map((row) => <tr key={row.id || row.email} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="px-4 py-4 font-display text-lg font-extrabold text-[#1D1916]">{row.name}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.email}</td><td className="px-4 py-4 font-bold text-[#1D1916]">{row.role}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.lastLogin}</td><td className="px-4 py-4"><StatusPill label={row.status} tone={row.status === "نشط" ? "green" : "red"} /></td><td className="px-4 py-4"><Link href={dashboardHref("admin", `system/admins/details?admin=${encodeURIComponent(row.id || row.email)}`)} className="rounded-xl border px-4 py-2 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>عرض</Link></td></tr>)}</tbody></table></div></section>;
 }
 
 async function AdminSystemAdminsPage({ config, searchParams = {} }: { config: DashboardRoleConfig; searchParams?: DashboardSearchParams }) {
   const result = await listDashboardSystemAdmins();
   const q = stringParam(searchParams, "q").trim();
   const rows = result.data.filter((row) => matchesDashboardSearch(q, [row.id, row.name, row.email, row.role, row.status, row.lastLogin, row.sessions]));
-  return <AdminSystemShell config={config} kind="admins"><SystemKpis mode="admins" admins={result.data} />{result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مدراء النظام من الخادم، وتم عرض بيانات احتياطية مؤقتة.</section> : null}<AdminSystemSearchBar activePath="system/admins" q={q} placeholder="البحث باسم المدير أو البريد..." action={<Link href={dashboardHref("admin", "system/admins/add")} className="inline-flex h-12 items-center rounded-xl bg-[#A54118] px-5 text-sm font-extrabold text-white"><Plus className="ml-2 h-4 w-4" />إضافة مدير نظام</Link>} /><AdminAdminsTable rows={rows} /></AdminSystemShell>;
+  return <AdminSystemShell config={config} kind="admins"><SystemKpis mode="admins" admins={result.data} />{result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مدراء النظام من الخادم. أعد المحاولة بعد قليل.</section> : null}<AdminSystemSearchBar activePath="system/admins" q={q} placeholder="البحث باسم المدير أو البريد..." action={<Link href={dashboardHref("admin", "system/admins/add")} className="inline-flex h-12 items-center rounded-xl bg-[#A54118] px-5 text-sm font-extrabold text-white"><Plus className="ml-2 h-4 w-4" />إضافة مدير نظام</Link>} /><AdminAdminsTable rows={rows} /></AdminSystemShell>;
 }
 
 function AdminSystemAdminFormPage({ config }: { config: DashboardRoleConfig }) {
@@ -8378,7 +8066,7 @@ function AdminSystemAdminFormPage({ config }: { config: DashboardRoleConfig }) {
     <AdminSystemShell config={config} kind="adminAdd">
       <form className="grid gap-4">
         <p className="rounded-[18px] border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold leading-7 text-[#8F6B4C]">
-          تنبيه: كل مدير نظام يملك حالياً صلاحية كاملة على لوحة الإدارة. الصلاحيات المحددة أدناه تُحفظ لكنها غير مطبقة بعد، وكذلك خيارات المصادقة الثنائية وتقييد IP ومدة الجلسة.
+          تنبيه: كل مدير نظام يملك صلاحية كاملة على لوحة الإدارة.
         </p>
         <section className="grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
           <SettingsPanel title="بيانات مدير النظام">
@@ -8388,18 +8076,9 @@ function AdminSystemAdminFormPage({ config }: { config: DashboardRoleConfig }) {
               <SettingsInput name="phone" label="رقم الجوال (اختياري)" value="" />
               <SettingsSelect name="adminRole" label="الدور الوظيفي" value="مدير المراجعة والاعتماد" options={["مدير المراجعة والاعتماد", "مدير النظام العام", "مدير الدعم الفني", "مدير المالية"]} />
               <SettingsSelect name="status" label="حالة الحساب" value="نشط" options={["نشط", "محدود", "معطل"]} />
-              <SettingsSelect name="language" label="لغة الواجهة" value="العربية" options={["العربية", "English"]} />
             </div>
           </SettingsPanel>
-          <SettingsPanel title="الأمان والوصول">
-            <SettingsToggleRow label="إرسال دعوة تفعيل بالبريد" />
-            <SettingsToggleRow label="تفعيل المصادقة الثنائية" />
-            <SettingsToggleRow label="تقييد الوصول حسب IP" on={false} />
-            <SettingsInput name="sessionDuration" label="مدة الجلسة" value="120 دقيقة" />
-            <SettingsInput name="allowedIp" label="نطاق IP مسموح" value="188.48.21.0/24" />
-          </SettingsPanel>
         </section>
-        <SettingsPanel title="الصلاحيات الممنوحة"><PermissionMatrix namePrefix="admin_permission" /></SettingsPanel>
         <section className="flex flex-wrap justify-between gap-3 rounded-[20px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}>
           <Link href={dashboardHref("admin", "system/admins")} className="min-h-11 rounded-xl border bg-white px-5 py-3 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إلغاء</Link>
           <AdminManagementActionButton action="admin_user_save" slug="admin-new-user" redirectTo={dashboardHref("admin", "system/admins")} payload={{ sessions: 1 }} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">حفظ مدير النظام</AdminManagementActionButton>
@@ -8409,12 +8088,13 @@ function AdminSystemAdminFormPage({ config }: { config: DashboardRoleConfig }) {
   );
 }
 
-async function AdminSystemAdminDetailsPage({ config, searchParams = {} }: { config: DashboardRoleConfig; searchParams?: DashboardSearchParams }) {
+async function AdminSystemAdminDetailsPage({ config, searchParams = {}, actor = null }: { config: DashboardRoleConfig; searchParams?: DashboardSearchParams; actor?: DashboardActorContext | null }) {
   const [auditLogs, admins] = await Promise.all([listDashboardAdminAuditLogs("activity"), listDashboardSystemAdmins()]);
   const selectedAdminRef = entityParam(searchParams, "admin", "id", "email");
   const selectedAdmin = selectedAdminRef ? admins.data.find((row) => row.id === selectedAdminRef || row.email === selectedAdminRef) : undefined;
-  const admin = selectedAdmin ?? admins.data[0] ?? { id: "admin", name: "مدير النظام", email: "admin@mahabah.sa", role: "مدير النظام العام", status: "نشط" as const, lastLogin: "غير متوفر", sessions: 0 };
-  return <AdminSystemShell config={config} kind="adminDetails"><section className="grid gap-4 xl:grid-cols-[0.8fr_1.2fr_1fr]">{admins.error ? <div className="xl:col-span-3 rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بيانات مدير النظام من الخادم، وتم عرض بيانات احتياطية مؤقتة.</div> : null}<SettingsPanel title="بطاقة المدير"><div className="text-center"><div className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[#EFE8E1]"><UserRound className="h-10 w-10 text-[#A7815E]" /></div><h2 className="mt-4 font-display text-2xl font-extrabold text-[#1D1916]">{admin.name}</h2><p className="font-bold text-[#5f5953]">{admin.role}</p><StatusPill label={admin.status} tone={admin.status === "نشط" ? "green" : "red"} /></div></SettingsPanel><SettingsPanel title="معلومات الحساب"><div className="grid gap-3">{[["البريد الإلكتروني", admin.email], ["رقم الجوال", "مسجل في ملف المدير"], ["آخر دخول", admin.lastLogin], ["الجلسات المفتوحة", String(admin.sessions)], ["مصادقة ثنائية", "مفعلة"]].map(([label, value]) => <div key={label} className="flex justify-between border-b pb-2 last:border-b-0" style={{ borderColor: uiColors.border }}><span className="font-bold text-[#5f5953]">{label}</span><strong>{value}</strong></div>)}</div></SettingsPanel><SettingsPanel title="إجراءات الحساب"><div className="grid gap-3"><AdminManagementActionButton action="admin_security_action" entityId={admin.id} slug="reset_password" title="إعادة تعيين كلمة مرور مدير النظام" payload={{ label: "إعادة تعيين كلمة مرور مدير النظام", adminId: admin.id, securityAction: "reset_password" }} className="min-h-11 rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إعادة تعيين كلمة المرور</AdminManagementActionButton><AdminManagementActionButton action="admin_user_save" entityId={admin.id} slug="admin-account-suspended" title={admin.name} payload={{ fullName: admin.name, email: admin.email, adminRole: admin.role, status: "معطل", sessions: 0 }} className="min-h-11 rounded-xl bg-[#fff0eb] text-sm font-extrabold text-[#A54118]">إيقاف الحساب مؤقتاً</AdminManagementActionButton></div></SettingsPanel></section><section className="grid gap-4 lg:grid-cols-2"><SettingsPanel title="صلاحيات المدير"><PermissionMatrix namePrefix="admin_permission" readOnly /></SettingsPanel><SettingsPanel title="آخر النشاطات">{auditLogs.error ? <p className="mb-3 rounded-xl border bg-[#fff7ec] p-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل سجل النشاط الحي، وتم عرض بيانات تجريبية.</p> : null}<SystemLogList rows={auditLogs.data.slice(0, 4)} /></SettingsPanel></section></AdminSystemShell>;
+  const admin = selectedAdmin ?? (selectedAdminRef ? undefined : admins.data[0]);
+  if (!admin) notFound();
+  return <AdminSystemShell config={config} kind="adminDetails"><section className="grid gap-4 xl:grid-cols-[0.8fr_1.2fr_1fr]">{admins.error ? <div className="xl:col-span-3 rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بيانات مدير النظام من الخادم. أعد المحاولة بعد قليل.</div> : null}<SettingsPanel title="بطاقة المدير"><div className="text-center"><div className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[#EFE8E1]"><UserRound className="h-10 w-10 text-[#A7815E]" /></div><h2 className="mt-4 font-display text-2xl font-extrabold text-[#1D1916]">{admin.name}</h2><p className="font-bold text-[#5f5953]">{admin.role}</p><StatusPill label={admin.status} tone={admin.status === "نشط" ? "green" : "red"} /></div></SettingsPanel><SettingsPanel title="معلومات الحساب"><div className="grid gap-3">{[["البريد الإلكتروني", admin.email], ["آخر دخول", admin.lastLogin]].map(([label, value]) => <div key={label} className="flex justify-between border-b pb-2 last:border-b-0" style={{ borderColor: uiColors.border }}><span className="font-bold text-[#5f5953]">{label}</span><strong>{value}</strong></div>)}</div></SettingsPanel><SettingsPanel title="إجراءات الحساب"><div className="grid gap-3"><AdminManagementActionButton action="admin_security_action" entityId={admin.id} slug="reset_password" title="إعادة تعيين كلمة مرور مدير النظام" payload={{ label: "إعادة تعيين كلمة مرور مدير النظام", adminId: admin.id, securityAction: "reset_password" }} className="min-h-11 rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إعادة تعيين كلمة المرور</AdminManagementActionButton>{admin.id === actor?.userId ? null : <AdminManagementActionButton action="admin_user_save" entityId={admin.id} slug="admin-account-suspended" title={admin.name} payload={{ fullName: admin.name, email: admin.email, adminRole: admin.role, status: "معطل", sessions: 0 }} className="min-h-11 rounded-xl bg-[#fff0eb] text-sm font-extrabold text-[#A54118]">إيقاف الحساب مؤقتاً</AdminManagementActionButton>}</div></SettingsPanel></section><section className="grid gap-4 lg:grid-cols-2"><SettingsPanel title="آخر نشاطات الإدارة">{auditLogs.error ? <p className="mb-3 rounded-xl border bg-[#fff7ec] p-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل سجل النشاط الحي، أعد المحاولة بعد قليل.</p> : null}<SystemLogList rows={auditLogs.data.slice(0, 4)} /></SettingsPanel></section></AdminSystemShell>;
 }
 
 function SystemLogList({ rows }: { rows: DashboardAdminAuditLog[] }) {
@@ -8439,7 +8119,7 @@ async function AdminSystemLogsPage({ config, kind, searchParams = {} }: { config
     الحالة: row.status,
   }));
   const filters = [["كل الحالات", "all"], ["ناجح", "ناجح"], ["مراجعة", "مراجعة"], ["مرفوض", "مرفوض"], ["حساس", "حساس"]] as const;
-  return <AdminSystemShell config={config} kind={kind}><SystemKpis mode="logs" logs={result.data} /><section className="rounded-[20px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex flex-wrap items-center gap-3"><form action={dashboardHref("admin", systemMeta[kind].active)} className="relative min-w-[260px] flex-1">{status ? <input type="hidden" name="status" value={status} /> : null}<Search className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6E6258]" /><input name="q" defaultValue={q} suppressHydrationWarning className="h-12 w-full rounded-xl border bg-[#fffdf9] pl-16 pr-12 text-sm font-bold outline-none" style={{ borderColor: uiColors.border }} placeholder="البحث في السجلات..." /><button type="submit" className="absolute left-2 top-1/2 h-8 -translate-y-1/2 rounded-lg bg-[#1D1916] px-3 text-xs font-extrabold text-white">بحث</button></form>{filters.map(([filter, nextStatus]) => <Link key={filter} href={dashboardQueryHref("admin", systemMeta[kind].active, { q, status: nextStatus })} className={cn("flex h-12 w-40 items-center justify-between rounded-xl border px-4 text-sm font-extrabold", status === nextStatus ? "bg-[#fbf3e9] text-[#8F6B4C]" : "bg-white text-[#1D1916]")} style={{ borderColor: status === nextStatus ? "#e3c8aa" : uiColors.border }}><span>{filter}</span><ChevronGlyph /></Link>)}<FinancialExportButton filename={`mahabah-admin-${kind}-logs.csv`} rows={exportRows} className="h-12 rounded-xl border px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تصدير</FinancialExportButton></div></section>{result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال بسجل التدقيق الحي، وتم عرض بيانات تجريبية مؤقتة.</section> : null}<section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 980 }}><thead><tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">{["رقم السجل", "المستخدم", "العملية", "العنصر", "عنوان IP", "التاريخ والوقت", "الحالة"].map((header) => <th key={header} className="px-4 py-3 text-right">{header}</th>)}</tr></thead><tbody>{rows.length === 0 ? <tr><td colSpan={7} className="px-4 py-8 text-center text-sm font-extrabold text-[#6E6258]">لا توجد سجلات مطابقة حالياً.</td></tr> : rows.map((row) => <tr key={row.id} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="px-4 py-4 font-bold">{row.id}</td><td className="px-4 py-4 font-extrabold text-[#1D1916]">{row.user}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.event}</td><td className="px-4 py-4 font-bold">{row.target}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.ip}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.time}</td><td className="px-4 py-4"><StatusPill label={row.status} tone={row.status === "ناجح" ? "green" : row.status === "مرفوض" || row.status === "حساس" ? "red" : "gold"} /></td></tr>)}</tbody></table></div></section></AdminSystemShell>;
+  return <AdminSystemShell config={config} kind={kind}><SystemKpis mode="logs" logs={result.data} /><section className="rounded-[20px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex flex-wrap items-center gap-3"><form action={dashboardHref("admin", systemMeta[kind].active)} className="relative min-w-[260px] flex-1">{status ? <input type="hidden" name="status" value={status} /> : null}<Search className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6E6258]" /><input name="q" defaultValue={q} suppressHydrationWarning className="h-12 w-full rounded-xl border bg-[#fffdf9] pl-16 pr-12 text-sm font-bold outline-none" style={{ borderColor: uiColors.border }} placeholder="البحث في السجلات..." /><button type="submit" className="absolute left-2 top-1/2 h-8 -translate-y-1/2 rounded-lg bg-[#1D1916] px-3 text-xs font-extrabold text-white">بحث</button></form>{filters.map(([filter, nextStatus]) => <Link key={filter} href={dashboardQueryHref("admin", systemMeta[kind].active, { q, status: nextStatus })} className={cn("flex h-12 w-40 items-center justify-between rounded-xl border px-4 text-sm font-extrabold", status === nextStatus ? "bg-[#fbf3e9] text-[#8F6B4C]" : "bg-white text-[#1D1916]")} style={{ borderColor: status === nextStatus ? "#e3c8aa" : uiColors.border }}><span>{filter}</span><ChevronGlyph /></Link>)}<FinancialExportButton filename={`mahabah-admin-${kind}-logs.csv`} rows={exportRows} className="h-12 rounded-xl border px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تصدير</FinancialExportButton></div></section>{result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال بسجل التدقيق الحي. أعد المحاولة بعد قليل.</section> : null}<section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 980 }}><thead><tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">{["رقم السجل", "المستخدم", "العملية", "العنصر", "عنوان IP", "التاريخ والوقت", "الحالة"].map((header) => <th key={header} className="px-4 py-3 text-right">{header}</th>)}</tr></thead><tbody>{rows.length === 0 ? <tr><td colSpan={7} className="px-4 py-8 text-center text-sm font-extrabold text-[#6E6258]">لا توجد سجلات مطابقة حالياً.</td></tr> : rows.map((row) => <tr key={row.id} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="px-4 py-4 font-bold">{row.id}</td><td className="px-4 py-4 font-extrabold text-[#1D1916]">{row.user}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.event}</td><td className="px-4 py-4 font-bold">{row.target}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.ip}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.time}</td><td className="px-4 py-4"><StatusPill label={row.status} tone={row.status === "ناجح" ? "green" : row.status === "مرفوض" || row.status === "حساس" ? "red" : "gold"} /></td></tr>)}</tbody></table></div></section></AdminSystemShell>;
 }
 
 type ReviewKind = "dashboard" | "assets" | "assetDetails" | "contributions" | "contributionDetails" | "services" | "providers" | "verification" | "content" | "approvals";
@@ -8713,7 +8393,7 @@ async function AdminVerificationRequestsPage({ config, searchParams = {} }: { co
     <ReviewShell config={config} kind="verification">
       <AdminVerificationKpis rows={result.data} activeStatus={activeStatus} />
       <AdminVerificationFilters rows={rows} activeStatus={activeStatus} q={q} />
-      {result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات طلبات التوثيق الحية، وتم عرض بيانات تجريبية مؤقتة.</section> : null}
+      {result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر الاتصال ببيانات طلبات التوثيق الحية. أعد المحاولة بعد قليل.</section> : null}
       <section className="grid gap-4 xl:grid-cols-[1.35fr_0.75fr]">
         <AdminVerificationTable rows={rows} />
         <div className="grid content-start gap-4">
@@ -9069,7 +8749,7 @@ async function ApprovalLogPage({ config, searchParams = {} }: { config: Dashboar
   const maxCredits = rows.reduce((max, row) => Math.max(max, row.credits), 0);
   const minCredits = rows.reduce((min, row) => Math.min(min, row.credits), rows[0]?.credits ?? 0);
   const methodShares = approvalMethodShares(rows.length ? rows : allRows);
-  return <ReviewShell config={config} kind="approvals"><ReviewKpis cards={approvalKpiCards(allRows)} />{financial.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل سجل الاعتمادات المالي من الخادم، وتم عرض بيانات احتياطية مؤقتة.</section> : null}<section className="rounded-[20px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex flex-wrap items-center gap-3"><form action={dashboardHref("admin", "review-center/approvals")} className="relative min-w-[260px] flex-1"><Search className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6E6258]" /><input name="q" defaultValue={q} className="h-12 w-full rounded-xl border bg-[#fffdf9] pl-20 pr-12 text-sm font-bold outline-none" style={{ borderColor: uiColors.border }} placeholder="ابحث برقم العملية أو الوصف..." /><button type="submit" className="absolute left-2 top-1/2 h-9 -translate-y-1/2 rounded-lg bg-[#101010] px-4 text-xs font-extrabold text-white">بحث</button></form><Link href={dashboardHref("admin", "review-center/approvals")} className="grid h-12 place-items-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>كل العمليات</Link><Link href={dashboardHref("admin", "payments")} className="grid h-12 place-items-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>المدفوعات</Link><FinancialExportButton filename="mahabah-approval-log.csv" rows={approvalExportRows(rows)} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تصدير</FinancialExportButton></div></section><section className="grid gap-4 xl:grid-cols-[1.35fr_0.8fr]"><section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 900 }}><thead><tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">{["رقم العملية", "الوصف", "طريقة الدفع", "الاعتمادات", "الحالة", "التاريخ والوقت", "الإجراءات"].map((header) => <th key={header} className="px-4 py-3 text-right">{header}</th>)}</tr></thead><tbody>{rows.length === 0 ? <tr><td colSpan={7} className="px-4 py-8 text-center text-sm font-extrabold text-[#6E6258]">لا توجد عمليات مطابقة.</td></tr> : rows.map((row) => <tr key={row.id} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="px-4 py-4 font-bold">{row.id}</td><td className="px-4 py-4 font-extrabold text-[#1D1916]">{row.desc}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.method}</td><td className="px-4 py-4 font-extrabold text-[#A54118]">{row.credits}</td><td className="px-4 py-4"><StatusPill label={row.status} tone={row.tone} /></td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.time}</td><td className="px-4 py-4"><Link href={row.href} className="rounded-xl border px-4 py-2 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>عرض</Link></td></tr>)}</tbody></table></div></section><div className="grid gap-4"><SettingsPanel title="توزيع الاعتمادات حسب نوع العملية"><ReviewDonut total={String(credits)} /></SettingsPanel><SettingsPanel title="ملخص الاعتمادات"><div className="grid grid-cols-2 gap-3">{[["إجمالي العمليات", rows.length], ["إجمالي الاعتمادات", credits], ["أعلى عملية", maxCredits], ["أقل عملية", minCredits]].map(([label, value]) => <div key={label} className="rounded-xl border p-3 text-center" style={{ borderColor: uiColors.border }}><strong className="font-display text-2xl">{value}</strong><p className="text-xs font-bold text-[#5f5953]">{label}</p></div>)}</div></SettingsPanel></div></section><section className="grid gap-4 lg:grid-cols-3"><SettingsPanel title="طرق الدفع المستخدمة"><div className="grid gap-3">{methodShares.map(([label, value]) => <div key={label}><div className="mb-1 flex justify-between text-sm font-bold"><span>{label}</span><span>{value}</span></div><div className="h-2 rounded-full bg-[#EFE8E1]"><span className="block h-2 rounded-full bg-[#A7815E]" style={{ width: value }} /></div></div>)}</div></SettingsPanel><SettingsPanel title="اتجاه استهلاك الاعتمادات"><ReportsLineChart series={approvalSeries(rows.length ? rows : allRows)} /></SettingsPanel><SettingsPanel title="آخر العمليات الكبيرة"><div className="grid gap-3">{rows.slice(0, 3).map((row) => <Link key={row.id} href={row.href} className="flex justify-between rounded-xl border p-3 text-sm font-bold" style={{ borderColor: uiColors.border }}><span>{row.desc}</span><strong>{row.credits}</strong></Link>)}</div></SettingsPanel></section></ReviewShell>;
+  return <ReviewShell config={config} kind="approvals"><ReviewKpis cards={approvalKpiCards(allRows)} />{financial.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل سجل الاعتمادات المالي من الخادم. أعد المحاولة بعد قليل.</section> : null}<section className="rounded-[20px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex flex-wrap items-center gap-3"><form action={dashboardHref("admin", "review-center/approvals")} className="relative min-w-[260px] flex-1"><Search className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6E6258]" /><input name="q" defaultValue={q} className="h-12 w-full rounded-xl border bg-[#fffdf9] pl-20 pr-12 text-sm font-bold outline-none" style={{ borderColor: uiColors.border }} placeholder="ابحث برقم العملية أو الوصف..." /><button type="submit" className="absolute left-2 top-1/2 h-9 -translate-y-1/2 rounded-lg bg-[#101010] px-4 text-xs font-extrabold text-white">بحث</button></form><Link href={dashboardHref("admin", "review-center/approvals")} className="grid h-12 place-items-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>كل العمليات</Link><Link href={dashboardHref("admin", "payments")} className="grid h-12 place-items-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>المدفوعات</Link><FinancialExportButton filename="mahabah-approval-log.csv" rows={approvalExportRows(rows)} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تصدير</FinancialExportButton></div></section><section className="grid gap-4 xl:grid-cols-[1.35fr_0.8fr]"><section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 900 }}><thead><tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">{["رقم العملية", "الوصف", "طريقة الدفع", "الاعتمادات", "الحالة", "التاريخ والوقت", "الإجراءات"].map((header) => <th key={header} className="px-4 py-3 text-right">{header}</th>)}</tr></thead><tbody>{rows.length === 0 ? <tr><td colSpan={7} className="px-4 py-8 text-center text-sm font-extrabold text-[#6E6258]">لا توجد عمليات مطابقة.</td></tr> : rows.map((row) => <tr key={row.id} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="px-4 py-4 font-bold">{row.id}</td><td className="px-4 py-4 font-extrabold text-[#1D1916]">{row.desc}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.method}</td><td className="px-4 py-4 font-extrabold text-[#A54118]">{row.credits}</td><td className="px-4 py-4"><StatusPill label={row.status} tone={row.tone} /></td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.time}</td><td className="px-4 py-4"><Link href={row.href} className="rounded-xl border px-4 py-2 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>عرض</Link></td></tr>)}</tbody></table></div></section><div className="grid gap-4"><SettingsPanel title="توزيع الاعتمادات حسب نوع العملية"><ReviewDonut total={String(credits)} /></SettingsPanel><SettingsPanel title="ملخص الاعتمادات"><div className="grid grid-cols-2 gap-3">{[["إجمالي العمليات", rows.length], ["إجمالي الاعتمادات", credits], ["أعلى عملية", maxCredits], ["أقل عملية", minCredits]].map(([label, value]) => <div key={label} className="rounded-xl border p-3 text-center" style={{ borderColor: uiColors.border }}><strong className="font-display text-2xl">{value}</strong><p className="text-xs font-bold text-[#5f5953]">{label}</p></div>)}</div></SettingsPanel></div></section><section className="grid gap-4 lg:grid-cols-3"><SettingsPanel title="طرق الدفع المستخدمة"><div className="grid gap-3">{methodShares.map(([label, value]) => <div key={label}><div className="mb-1 flex justify-between text-sm font-bold"><span>{label}</span><span>{value}</span></div><div className="h-2 rounded-full bg-[#EFE8E1]"><span className="block h-2 rounded-full bg-[#A7815E]" style={{ width: value }} /></div></div>)}</div></SettingsPanel><SettingsPanel title="اتجاه استهلاك الاعتمادات"><ReportsLineChart series={approvalSeries(rows.length ? rows : allRows)} /></SettingsPanel><SettingsPanel title="آخر العمليات الكبيرة"><div className="grid gap-3">{rows.slice(0, 3).map((row) => <Link key={row.id} href={row.href} className="flex justify-between rounded-xl border p-3 text-sm font-bold" style={{ borderColor: uiColors.border }}><span>{row.desc}</span><strong>{row.credits}</strong></Link>)}</div></SettingsPanel></section></ReviewShell>;
 }
 
 function activePathFromStatus(status?: AdminAssetStatus) {
@@ -9142,7 +8822,7 @@ async function BusinessAssetsPage({ config, variant, actor = null, searchParams 
   return (
     <div className="grid gap-4">
       <IndividualPageHero title={title} subtitle={subtitle} image="/images/hero-panorama.png" action={{ label: "إضافة أصل عقاري", href: businessRouteHref(config, "add-asset") }} />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل الأصول الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل الأصول الحية من الخادم. أعد المحاولة بعد قليل.</section> : null}
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <IndividualKpiCard title="إجمالي الأصول" value={String(allRows.length)} unit="أصل" icon="building" />
         <IndividualKpiCard title="المعتمدة" value={String(allRows.filter((row) => row.status === "approved").length)} unit="أصل" icon="shield" tone="green" />
@@ -9260,7 +8940,7 @@ async function BusinessContributionsPage({ config, variant, actor = null, search
   return (
     <div className="grid gap-4">
       <IndividualPageHero title={title} subtitle="قائمة مساهمات عقارية متصلة بقاعدة البيانات مع حالات الاعتماد والطرح." image="/images/contribution-request-hero-sketch.png" action={{ label: "إضافة مساهمة عقارية", href: businessRouteHref(config, "add-contribution") }} />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل المساهمات الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل المساهمات الحية من الخادم. أعد المحاولة بعد قليل.</section> : null}
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <IndividualKpiCard title="إجمالي المساهمات" value={String(allRows.length)} unit="مساهمة" icon="chart" />
         <IndividualKpiCard title="المعتمدة" value={String(allRows.filter((row) => row.status === "approved").length)} unit="مساهمة" icon="shield" tone="green" />
@@ -9380,7 +9060,7 @@ async function BusinessRequestsPage({ config, actor = null, searchParams = {} }:
   return (
     <div className="grid gap-4">
       <IndividualPageHero title="طلباتي" subtitle="متابعة طلبات الخدمات العقارية المتصلة بحساب الأعمال من الخادم." image="/images/asset-commercial-complex.png" action={{ label: "طلب خدمة عقارية", href: businessRouteHref(config, "request-service") }} />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل الطلبات الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل الطلبات الحية من الخادم. أعد المحاولة بعد قليل.</section> : null}
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <IndividualKpiCard title="إجمالي الطلبات" value={String(allRows.length)} unit="طلب" icon="file-text" />
         <IndividualKpiCard title="قيد التنفيذ" value={String(allRows.filter((row) => row.status === "assigned").length)} unit="طلب" icon="settings" tone="blue" />
@@ -9568,16 +9248,6 @@ async function BusinessServiceDetailsPage({ config, actor = null, searchParams =
 export function StaticTablePage({ config, activePath, searchParams = {}, actor = null }: { config: DashboardRoleConfig; activePath: string; searchParams?: Record<string, string | string[] | undefined>; actor?: DashboardActorContext | null }) {
   const navItem = findNavItem(config.role, activePath);
   const title = navItem?.label ?? "صفحة لوحة التحكم";
-  const query = stringParam(searchParams, "q").trim().toLocaleLowerCase("ar-SA");
-  const status = stringParam(searchParams, "status").trim();
-  const rows = pageRows(activePath).filter((row) => {
-    const queryMatches = query
-      ? [row.id, row.title, row.subtitle, row.meta, row.amount, row.status].some((value) => value.toLocaleLowerCase("ar-SA").includes(query))
-      : true;
-    const statusMatches = status ? row.status === status : true;
-    return queryMatches && statusMatches;
-  });
-
   if (config.role === "individual" && activePath === "add-asset") return <IndividualAddAssetPage actor={actor} />;
   if (config.role === "individual" && activePath === "browse-assets") return <IndividualBrowseAssetsPage config={config} variant="browse" actor={actor} searchParams={searchParams} />;
   if (config.role === "individual" && activePath === "my-assets") return <IndividualBrowseAssetsPage config={config} variant="mine" actor={actor} searchParams={searchParams} />;
@@ -9677,7 +9347,7 @@ export function StaticTablePage({ config, activePath, searchParams = {}, actor =
   if (config.role === "admin" && activePath === "subscriptions") return <AdminSubscriptionsPage config={config} searchParams={searchParams} />;
   if (config.role === "admin" && activePath === "plans") return <AdminPlansPage config={config} searchParams={searchParams} />;
   if (config.role === "admin" && activePath === "revenue") return <AdminRevenuePage config={config} />;
-  if (config.role === "admin" && activePath === "notifications") return <AdminNotificationsPage config={config} />;
+  if (config.role === "admin" && activePath === "notifications") return <AdminNotificationsPage config={config} actor={actor} />;
   if (config.role === "admin" && (activePath === "support" || activePath === "support-tickets")) return <AdminSupportPage config={config} searchParams={searchParams} actor={actor} />;
   if (config.role === "admin" && activePath === "messages") return <AdminMessagesPage config={config} searchParams={searchParams} actor={actor} />;
   if (config.role === "admin" && activePath === "reports") return <AdminReportsPage config={config} searchParams={searchParams} />;
@@ -9701,7 +9371,7 @@ export function StaticTablePage({ config, activePath, searchParams = {}, actor =
   if (config.role === "admin" && activePath === "system/roles/edit") return <AdminRoleFormPage config={config} mode="edit" searchParams={searchParams} />;
   if (config.role === "admin" && activePath === "system/admins") return <AdminSystemAdminsPage config={config} searchParams={searchParams} />;
   if (config.role === "admin" && activePath === "system/admins/add") return <AdminSystemAdminFormPage config={config} />;
-  if (config.role === "admin" && activePath === "system/admins/details") return <AdminSystemAdminDetailsPage config={config} searchParams={searchParams} />;
+  if (config.role === "admin" && activePath === "system/admins/details") return <AdminSystemAdminDetailsPage config={config} searchParams={searchParams} actor={actor} />;
   if (config.role === "admin" && activePath === "system/login-log") return <AdminSystemLogsPage config={config} kind="login" searchParams={searchParams} />;
   if (config.role === "admin" && (activePath === "system/activity-log" || activePath === "activity-log" || activePath === "audit-log")) return <AdminSystemLogsPage config={config} kind="activity" searchParams={searchParams} />;
   if (config.role === "admin" && activePath === "system/sensitive-log") return <AdminSystemLogsPage config={config} kind="sensitive" searchParams={searchParams} />;
@@ -9717,72 +9387,13 @@ export function StaticTablePage({ config, activePath, searchParams = {}, actor =
   if (config.role === "admin" && activePath === "review-center/content") return <ReviewQueuePage config={config} kind="content" searchParams={searchParams} />;
   if (config.role === "admin" && activePath === "review-center/approvals") return <ApprovalLogPage config={config} searchParams={searchParams} />;
 
-  if (isFormPath(activePath)) return <DashboardFormPage config={config} title={title} activePath={activePath} rows={rows} actor={actor} searchParams={searchParams} />;
+  if (isFormPath(activePath)) return <DashboardFormPage config={config} title={title} activePath={activePath} actor={actor} searchParams={searchParams} />;
 
-  return (
-    <div className="grid gap-5">
-      <DashboardTopbar config={config} />
-      <section className="rounded-[24px] border p-5 shadow-card md:p-6" style={{ backgroundColor: uiColors.surface, borderColor: uiColors.border }}>
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <StatusPill label={config.accountLabel} tone="gold" />
-            <h1 className="mt-3 font-display text-3xl font-extrabold text-navy">{title}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-7 text-muted">{pageDescription(config.role, title)}</p>
-          </div>
-          <Link href={dashboardHref(config.role)} className="inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-bold text-white" style={{ backgroundColor: dashboardBrown }}>العودة للوحة التحكم</Link>
-        </div>
-      </section>
-
-      <section className="grid gap-3 md:grid-cols-4">
-        <LiveSummaryMetrics config={config} actor={actor} />
-      </section>
-
-      <section className="rounded-[22px] border p-4 shadow-card" style={{ backgroundColor: uiColors.surface, borderColor: uiColors.border }}>
-        <form action={dashboardHref(config.role, activePath)} className="mb-4 grid gap-3 md:grid-cols-[1fr_auto_auto_auto] md:items-center">
-          <label className="relative block">
-            <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <input name="q" defaultValue={stringParam(searchParams, "q")} suppressHydrationWarning className="h-11 w-full rounded-xl border border-line bg-[#fbf8f4] pr-10 text-sm outline-none focus:border-gold" placeholder={`ابحث في ${title}`} />
-          </label>
-          <select name="status" defaultValue={stringParam(searchParams, "status")} suppressHydrationWarning className="h-11 rounded-xl border bg-white px-4 text-sm font-bold text-navy outline-none focus:border-gold" style={{ borderColor: uiColors.border }}>
-            <option value="">كل الحالات</option>
-            <option value="قيد المراجعة">قيد المراجعة</option>
-            <option value="موثق">موثق</option>
-          </select>
-          <button type="submit" className="grid h-11 place-items-center rounded-xl px-5 text-sm font-extrabold text-white" style={{ backgroundColor: dashboardBrown }}>تطبيق</button>
-          <Link href={dashboardHref(config.role, activePath)} className="grid h-11 place-items-center rounded-xl border bg-white px-5 text-sm font-bold text-navy hover:text-gold" style={{ borderColor: uiColors.border }}>إعادة ضبط</Link>
-        </form>
-        <div className="overflow-hidden rounded-2xl border" style={{ borderColor: uiColors.border }}>
-          <div className="hidden grid-cols-[1.1fr_1fr_0.7fr_0.7fr_0.7fr] bg-[#f4ede5] px-4 py-3 text-xs font-extrabold text-muted md:grid">
-            <span>العنصر</span><span>الوصف</span><span>آخر تحديث</span><span>القيمة</span><span>الحالة</span>
-          </div>
-          <div className="divide-y bg-white" style={{ borderColor: uiColors.border }}>
-            {rows.map((row) => <TableRow key={row.id} row={row} />)}
-            {!rows.length ? <p className="px-4 py-8 text-center text-sm font-extrabold text-muted">لا توجد نتائج مطابقة للبحث الحالي.</p> : null}
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+  notFound();
 }
 
-async function LiveSummaryMetrics({ config, actor }: { config: DashboardRoleConfig; actor: DashboardActorContext | null }) {
-  const { summaryMetrics } = await hydrateDashboardConfig(config, actor);
-  return summaryMetrics.slice(0, 4).map((metric) => <MetricCard key={metric.label} metric={metric} compact />);
-}
 
-function TableRow({ row }: { row: StaticRow }) {
-  return (
-    <div className="grid gap-3 px-4 py-4 text-sm md:grid-cols-[1.1fr_1fr_0.7fr_0.7fr_0.7fr] md:items-center">
-      <div><p className="font-bold text-navy">{row.title}</p><p className="mt-1 text-xs text-muted">{row.id}</p></div>
-      <p className="text-muted">{row.subtitle}</p>
-      <p className="text-muted">{row.meta}</p>
-      <p className="font-bold text-ink">{row.amount}</p>
-      <StatusPill label={row.status} tone={row.statusTone} />
-    </div>
-  );
-}
-
-async function DashboardFormPage({ config, title, activePath, rows, actor = null, searchParams = {} }: { config: DashboardRoleConfig; title: string; activePath: string; rows: StaticRow[]; actor?: DashboardActorContext | null; searchParams?: DashboardSearchParams }) {
+async function DashboardFormPage({ config, title, activePath, actor = null, searchParams = {} }: { config: DashboardRoleConfig; title: string; activePath: string; actor?: DashboardActorContext | null; searchParams?: DashboardSearchParams }) {
   const formLabel = activePath.includes("asset") ? "بيانات الأصل" : activePath.includes("contribution") ? "بيانات المساهمة" : activePath.includes("profile") ? "بيانات الحساب" : activePath.includes("verification") ? "متطلبات التوثيق" : "بيانات الطلب";
   const requestKind: DashboardEntityRequestKind | null = activePath.includes("add-asset")
     ? "asset"
@@ -9945,12 +9556,6 @@ async function DashboardFormPage({ config, title, activePath, rows, actor = null
                 ))}
               </div>
             ) : null}
-          </div>
-          <div className="rounded-[22px] border p-5 shadow-card" style={{ backgroundColor: uiColors.surface, borderColor: uiColors.border }}>
-            <h3 className="mb-3 font-display text-lg font-extrabold text-navy">آخر عناصر مرتبطة</h3>
-            <div className="grid gap-3">
-              {rows.slice(0, 3).map((row) => <div key={row.id} className="rounded-xl border border-line bg-white p-3"><p className="text-sm font-bold text-navy">{row.title}</p><p className="mt-1 text-xs text-muted">{row.status}</p></div>)}
-            </div>
           </div>
         </aside>
       </section>

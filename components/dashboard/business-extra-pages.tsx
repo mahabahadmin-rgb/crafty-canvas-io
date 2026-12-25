@@ -125,7 +125,7 @@ function Footer() {
           ["روابط سريعة", "الرئيسية", "مهابة", "الأصول", "المساهمات", "الخدمات العقارية"],
           ["عن منصة مهابة", "منصة رقمية متخصصة", "في إدارة المساهمات العقارية", "وفق أعلى معايير الحوكمة"],
           ["خدماتنا", "إدارة الأصول العقارية", "إدارة المساهمات العقارية", "الدعم والمساعدة"],
-          ["معلومات التواصل", "9200 01234", "info@mahabah.sa", "@mahabah_sa", "www.mahabah.sa"],
+          ["معلومات التواصل", "0510515010", "info@mahabah.sa", "@mahabah_sa", "www.mahabah.sa"],
         ].map((col) => (
           <div key={col[0]}>
             <h4 className="mb-3 text-sm font-extrabold mb-text-accent">{col[0]}</h4>
@@ -386,8 +386,12 @@ const verificationSteps = ["بيانات المنشأة", "المستندات ا
 export async function BusinessVerificationRequestPage({ config, actor = null }: { config: DashboardRoleConfig; actor?: DashboardActorContext | null }) {
   const profileResult = await getDashboardBusinessProfile(actor);
   const profile = profileResult.data;
-  const nationalAddress = `${profile.district}، ${profile.street}، ${profile.city} ${profile.postalCode}`;
-  const verificationPercent = Math.max(45, Math.min(100, profile.profileCompletion));
+  const nationalAddress = [profile.district, profile.street, profile.city, profile.postalCode].filter(Boolean).join("، ");
+  const missingForVerification = [
+    profile.commercialRegistration ? null : "رقم السجل التجاري",
+    profile.delegateId ? null : "رقم هوية المفوض",
+  ].filter(Boolean);
+  const verificationPercent = Math.min(100, profile.profileCompletion);
   const verificationSummary = [
     profile.organizationName,
     profile.commercialRegistration,
@@ -400,8 +404,7 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
     ["اسم المنشأة", profile.organizationName, Building2],
     ["الاسم التجاري", profile.organizationName.replace(/^شركة\s+/, ""), FileText],
     ["رقم السجل التجاري", profile.commercialRegistration, FileText],
-    ["رقم المنشأة", profile.id.slice(0, 8).toUpperCase(), Building2],
-    ["رقم المنشأ الموحد", profile.id.slice(-12).toUpperCase(), Building2],
+    ["رقم الحساب", profile.id.slice(0, 8).toUpperCase(), Building2],
     ["نوع النشاط", profile.activityType, Landmark],
     ["المدينة", profile.city, MapPin],
     ["العنوان الوطني", nationalAddress, MapPin],
@@ -435,12 +438,7 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
             <Panel title="نسبة الاكتمال" icon={ClipboardList}><Ring value={verificationPercent} label="اكتمل" /></Panel>
             <Panel title="ملخص المنشأة" icon={Landmark}>
               {verificationSummary.map((item) => <p key={item} className="border-b mb-border-subtle py-2 text-[12px] font-bold last:border-b-0">{item}</p>)}
-              {profileResult.error ? <p className="mt-3 rounded-md border border-[#F0D8B8] bg-[#fff7ec] px-3 py-2 text-[11px] font-extrabold text-[#8F6B4C]">تم عرض بيانات احتياطية مؤقتة.</p> : null}
-            </Panel>
-            <Panel title="قائمة التحقق" icon={CheckCircle2}>
-              {["بيانات المنشأة", "بيانات المفوض", "المستندات النظامية", "التحقق والامتثال", "الرسوم", "إصدار شارة التوثيق"].map((item, index) => (
-                <div key={item} className="flex items-center justify-between py-1 text-[12px] font-bold"><span>{item}</span>{index < 3 ? <CheckCircle2 className="h-4 w-4 mb-text-green" /> : <span className="h-4 w-4 rounded-full border mb-border-warn" />}</div>
-              ))}
+              {profileResult.error ? <p className="mt-3 rounded-md border border-[#F0D8B8] bg-[#fff7ec] px-3 py-2 text-[11px] font-extrabold text-[#8F6B4C]">تعذر تحميل البيانات. أعد المحاولة بعد قليل.</p> : null}
             </Panel>
           </aside>
           <div className="grid gap-5">
@@ -453,7 +451,6 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
               <div className="grid gap-4 md:grid-cols-3">
                 <Field label="اسم المفوض" value={profile.delegateName} icon={User} />
                 <Field label="رقم الهوية" value={profile.delegateId} icon={FileText} />
-                <Field label="الصفة النظامية" value="مدير عام" icon={ShieldCheck} />
                 <Field label="رقم الجوال" value={profile.delegatePhone} icon={Phone} />
                 <Field label="البريد الإلكتروني" value={profile.delegateEmail} icon={Mail} />
               </div>
@@ -466,8 +463,8 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
             <form id="business-verification-request-form" className="grid gap-5">
             <section className="grid gap-5 lg:grid-cols-2">
               <Panel title="4. التحقق والامتثال" icon={ShieldCheck}>
-                {["السجل التجاري", "العنوان الوطني", "البريد الإلكتروني", "رقم الجوال", "الحساب البنكي"].map((item, index) => (
-                  <div key={item} className="flex items-center justify-between py-2 text-sm font-bold">{item}{index < 4 ? <CheckCircle2 className="h-4 w-4 mb-text-green" /> : <span className="h-4 w-4 rounded-full mb-bg-tag" />}</div>
+                {([["السجل التجاري", profile.commercialRegistration], ["العنوان الوطني", nationalAddress], ["البريد الإلكتروني", profile.email], ["رقم الجوال", profile.phone]] as const).map(([item, filled]) => (
+                  <div key={item} className="flex items-center justify-between py-2 text-sm font-bold">{item}{filled ? <CheckCircle2 className="h-4 w-4 mb-text-green" /> : <span className="h-4 w-4 rounded-full mb-bg-tag" />}</div>
                 ))}
               </Panel>
               <Panel title="5. الرسوم" icon={CreditCard}>
@@ -517,7 +514,12 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
                     >
                       حفظ كمسودة
                     </SubmitVerificationRequestButton>
-                    <SubmitVerificationRequestButton
+                    {missingForVerification.length ? (
+                      <Link href={dashboardHref("business", "company-profile")} className="grid min-h-12 place-items-center rounded-md border border-[#C54B00] px-4 text-center text-sm font-extrabold text-[#C54B00]">
+                        أكمل {missingForVerification.join(" و")} في ملف المنشأة قبل الإرسال
+                      </Link>
+                    ) : (
+                      <SubmitVerificationRequestButton
                       scope="business"
                       mode="submitted"
                       displayName={profile.organizationName}
@@ -536,6 +538,7 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
                     >
                       إرسال طلب شارة التوثيق
                     </SubmitVerificationRequestButton>
+                    )}
                   </div>
                 </div>
               </div>
@@ -608,7 +611,7 @@ export async function BusinessCompanyProfilePage({ config, actor = null }: { con
                 <p className="mt-3 flex items-center gap-2 text-[24px] font-extrabold mb-text-accent"><ShieldCheck className="h-8 w-8" /> شارة توثيق مهابة</p>
                 <span className={cn("mt-4 inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-extrabold", businessStatusTone(profile.verificationStatus))}><CheckCircle2 className="h-4 w-4" /> {businessStatusLabel(profile.verificationStatus)}</span>
                 <p className="mt-4 text-sm font-bold mb-text-navy">{businessMemberSince(profile.createdAt)}</p>
-                {profileResult.error ? <p className="mt-3 rounded-md border border-[#F0D8B8] bg-[#fff7ec] px-3 py-2 text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات المنشأة الحية، وتم عرض بيانات احتياطية.</p> : null}
+                {profileResult.error ? <p className="mt-3 rounded-md border border-[#F0D8B8] bg-[#fff7ec] px-3 py-2 text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات المنشأة الحية. أعد المحاولة بعد قليل.</p> : null}
                 <div className="mt-8 flex flex-wrap gap-4">
                   <SaveAccountSettingsButton
                     scope="business"

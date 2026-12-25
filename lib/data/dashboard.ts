@@ -1,6 +1,3 @@
-import { assets } from "@/lib/data/assets";
-import { contributions } from "@/lib/data/contributions";
-import { formatArea, formatSar } from "@/lib/utils";
 
 export type DashboardRole = "individual" | "business" | "admin";
 export type TrendTone = "green" | "red" | "blue" | "gold";
@@ -87,16 +84,6 @@ export type DashboardRoleConfig = {
   };
   opportunities: DashboardOpportunity[];
   activities: DashboardActivity[];
-};
-
-export type StaticRow = {
-  id: string;
-  title: string;
-  subtitle: string;
-  meta: string;
-  amount: string;
-  status: string;
-  statusTone: TrendTone;
 };
 
 const brown = "#8F6B4C";
@@ -298,90 +285,65 @@ const adminNav: DashboardNavGroup[] = [
 ];
 
 const individualSummary: DashboardMetric[] = [
-  { label: "الأصول العقارية", value: "18", unit: "أصل", delta: "+4 عن الشهر الماضي", icon: "building", tone: "green" },
-  { label: "المساهمات العقارية", value: "7", unit: "مساهمة", delta: "+2 عن الشهر الماضي", icon: "handshake", tone: "green" },
-  { label: "طلبات الخدمات", value: "16", unit: "طلب", delta: "+3 عن الشهر الماضي", icon: "clipboard", tone: "green" },
-  { label: "عروض الأسعار", value: "9", unit: "عرض", delta: "+4 عن الشهر الماضي", icon: "tag", tone: "green" },
-  { label: "الإشعارات", value: "6", unit: "جديدة", delta: "عرض الكل", icon: "bell", tone: "red" },
-  { label: "العقود", value: "5", unit: "عقود", delta: "+1 عن الشهر الماضي", icon: "file", tone: "green" },
+  { label: "الأصول العقارية", value: "0", unit: "أصل", delta: "", icon: "building", tone: "green" },
+  { label: "المساهمات العقارية", value: "0", unit: "مساهمة", delta: "", icon: "handshake", tone: "green" },
+  { label: "طلبات الخدمات", value: "0", unit: "طلب", delta: "", icon: "clipboard", tone: "green" },
+  { label: "عروض الأسعار", value: "0", unit: "عرض", delta: "", icon: "tag", tone: "green" },
+  { label: "الإشعارات", value: "0", unit: "جديدة", delta: "", icon: "bell", tone: "red" },
+  { label: "العقود", value: "0", unit: "عقود", delta: "", icon: "file", tone: "green" },
 ];
 
 const businessSummary: DashboardMetric[] = [
-  { label: "حالة المنشأة", value: "مكتمل", unit: "جميع البيانات محدثة", delta: "محدث", icon: "shield", tone: "green" },
-  { label: "الأصول العقارية", value: "24", unit: "أصل عقاري", delta: "+4 عن الشهر الماضي", icon: "building", tone: "gold" },
-  { label: "المساهمات العقارية", value: "8", unit: "مساهمة", delta: "+2 عن الشهر الماضي", icon: "users", tone: "gold" },
-  { label: "الخدمات العقارية", value: "12", unit: "خدمة", delta: "+6 عن الشهر الماضي", icon: "settings", tone: "gold" },
-  { label: "الطلبات المفتوحة", value: "7", unit: "طلب", delta: "قيد المتابعة", icon: "file", tone: "gold" },
-  { label: "العمليات المالية", value: "32", unit: "عملية", delta: "آخر 30 يوم", icon: "receipt", tone: "gold" },
+  { label: "حالة المنشأة", value: "0", unit: "", delta: "", icon: "shield", tone: "green" },
+  { label: "الأصول العقارية", value: "0", unit: "أصل عقاري", delta: "", icon: "building", tone: "gold" },
+  { label: "المساهمات العقارية", value: "0", unit: "مساهمة", delta: "", icon: "users", tone: "gold" },
+  { label: "الخدمات العقارية", value: "0", unit: "خدمة", delta: "", icon: "settings", tone: "gold" },
+  { label: "الطلبات المفتوحة", value: "0", unit: "طلب", delta: "", icon: "file", tone: "gold" },
+  { label: "العمليات المالية", value: "0", unit: "عملية", delta: "", icon: "receipt", tone: "gold" },
 ];
 
 const adminSummary: DashboardMetric[] = [
-  { label: "إجمالي المستخدمين", value: "2,840", unit: "حساب", delta: "+126 هذا الشهر", icon: "users", tone: "green" },
-  { label: "المنشآت الموثقة", value: "318", unit: "منشأة", delta: "+24 هذا الشهر", icon: "building", tone: "green" },
-  { label: "الأصول قيد المراجعة", value: "74", unit: "أصل", delta: "18 عاجلة", icon: "box", tone: "gold" },
-  { label: "طلبات الخدمات", value: "146", unit: "طلب", delta: "+32 مفتوحة", icon: "clipboard", tone: "blue" },
-  { label: "الفواتير المستحقة", value: "39", unit: "فاتورة", delta: "1.8 مليون ريال", icon: "receipt", tone: "red" },
-  { label: "بلاغات الدعم", value: "11", unit: "بلاغ", delta: "5 عالية الأولوية", icon: "headset", tone: "red" },
+  { label: "إجمالي المستخدمين", value: "0", unit: "حساب", delta: "", icon: "users", tone: "green" },
+  { label: "المنشآت الموثقة", value: "0", unit: "منشأة", delta: "", icon: "building", tone: "green" },
+  { label: "الأصول قيد المراجعة", value: "0", unit: "أصل", delta: "", icon: "box", tone: "gold" },
+  { label: "طلبات الخدمات", value: "0", unit: "طلب", delta: "", icon: "clipboard", tone: "blue" },
+  { label: "الفواتير المستحقة", value: "0", unit: "فاتورة", delta: "", icon: "receipt", tone: "red" },
+  { label: "بلاغات الدعم", value: "0", unit: "بلاغ", delta: "", icon: "headset", tone: "red" },
 ];
 
 const performance = (business = false): DashboardMetric[] => [
-  { label: "الفرص المتاحة", value: business ? "25" : "22", unit: "فرصة", delta: "+12% عن الشهر الماضي", icon: "target", tone: "green" },
-  { label: "العروض المرسلة", value: business ? "36" : "31", unit: "عرض", delta: "+8% عن الشهر الماضي", icon: "send", tone: "red" },
-  { label: "العقود النشطة", value: business ? "14" : "11", unit: "عقد", delta: "+7% عن الشهر الماضي", icon: "file-text", tone: "blue" },
-  { label: business ? "الرصيد الحالي" : "الفواتير المستحقة", value: business ? "12,450" : "3", unit: business ? "ريال" : "فواتير", delta: business ? "+3% عن الشهر الماضي" : "+1 عن الشهر الماضي", icon: "receipt", tone: business ? "green" : "red" },
-  { label: "معدل التحويل", value: business ? "18%" : "16%", unit: "من اهتمام إلى عقد", delta: business ? "+5% عن الشهر الماضي" : "+4% عن الشهر الماضي", icon: "refresh", tone: "green" },
+  { label: "الفرص المتاحة", value: "0", unit: "فرصة", delta: "", icon: "target", tone: "green" },
+  { label: "العروض المرسلة", value: "0", unit: "عرض", delta: "", icon: "send", tone: "red" },
+  { label: "العقود النشطة", value: "0", unit: "عقد", delta: "", icon: "file-text", tone: "blue" },
+  { label: business ? "الرصيد الحالي" : "الفواتير المستحقة", value: "0", unit: business ? "ريال" : "فواتير", delta: "", icon: "receipt", tone: business ? "green" : "red" },
+  { label: "معدل التحويل", value: "0", unit: "من اهتمام إلى عقد", delta: "", icon: "refresh", tone: "green" },
 ];
 
 const adminPerformance: DashboardMetric[] = [
-  { label: "معدل اعتماد الأصول", value: "64%", unit: "بعد المراجعة", delta: "+6% عن الشهر الماضي", icon: "shield", tone: "green" },
-  { label: "متوسط زمن الرد", value: "4.2", unit: "ساعات", delta: "-18% تحسن", icon: "clock", tone: "green" },
-  { label: "طلبات معلقة", value: "58", unit: "طلب", delta: "12 تحتاج تصعيد", icon: "clipboard", tone: "red" },
-  { label: "إيرادات الاشتراكات", value: "1.2M", unit: "ريال", delta: "+14% عن الشهر الماضي", icon: "circle-dollar", tone: "green" },
-  { label: "جاهزية المحتوى", value: "92%", unit: "مكتمل", delta: "7 عناصر للمراجعة", icon: "layout", tone: "blue" },
+  { label: "معدل اعتماد الأصول", value: "0", unit: "بعد المراجعة", delta: "", icon: "shield", tone: "green" },
+  { label: "متوسط زمن الرد", value: "0", unit: "ساعات", delta: "", icon: "clock", tone: "green" },
+  { label: "طلبات معلقة", value: "0", unit: "طلب", delta: "", icon: "clipboard", tone: "red" },
+  { label: "إيرادات الاشتراكات", value: "0", unit: "ريال", delta: "", icon: "circle-dollar", tone: "green" },
+  { label: "جاهزية المحتوى", value: "0", unit: "مكتمل", delta: "", icon: "layout", tone: "blue" },
 ];
 
-const opportunities: DashboardOpportunity[] = assets.map((asset, index) => ({
-  slug: asset.slug,
-  title: asset.titleAr,
-  city: `${asset.cityAr} - ${asset.districtAr ?? "موقع مميز"}`,
-  type: asset.assetTypeAr,
-  area: formatArea(asset.areaSqm),
-  price: formatSar([2250000, 8800000, 9800000, 3250000][index] ?? 3250000),
-  tag: index === 0 ? "أصل يبحث عن دراسة جدوى" : index === 1 ? "أصل يبحث عن مدير مساهمة" : index === 2 ? "أصل يبحث عن مكتب هندسي" : "أصل يبحث عن مطور",
-  image: asset.image,
-}));
+const opportunities: DashboardOpportunity[] = [];
 
-const individualActivities: DashboardActivity[] = [
-  { title: "تم إضافة أصل عقاري جديد", description: "أرض سكنية - الرياض - النرجس", time: "منذ 10 دقائق", icon: "building", tone: "green" },
-  { title: "تم استلام عرض سعر جديد", description: "عرض رقم #1256", time: "منذ 30 دقيقة", icon: "tag", tone: "red" },
-  { title: "تم اعتماد وثيقة جديدة", description: "رخصة بناء - مجمع تجاري", time: "منذ ساعة", icon: "shield", tone: "green" },
-  { title: "تم إصدار فاتورة جديدة", description: "فاتورة رقم INV-1045", time: "منذ 5 ساعات", icon: "receipt", tone: "red" },
-];
+const individualActivities: DashboardActivity[] = [];
 
-const businessActivities: DashboardActivity[] = [
-  { title: "تم إضافة أصل عقاري جديد", description: "أرض تجارية في الرياض - العليا", time: "منذ 10 دقائق", icon: "building", tone: "green" },
-  { title: "تم إضافة مساهمة عقارية جديدة", description: "تحت دراسة فريق الاستثمار", time: "منذ 30 دقيقة", icon: "building", tone: "blue" },
-  { title: "استلام طلب خدمة جديد", description: "طلب دراسة جدوى - مشروع تجاري", time: "منذ ساعة", icon: "star", tone: "red" },
-  { title: "تم اعتماد وثيقة جديدة", description: "رخصة بناء - مجمع تجاري", time: "منذ 3 ساعات", icon: "shield", tone: "green" },
-  { title: "تم إصدار فاتورة جديدة", description: "فاتورة رقم INV-1045", time: "منذ 5 ساعات", icon: "receipt", tone: "red" },
-];
+const businessActivities: DashboardActivity[] = [];
 
-const adminActivities: DashboardActivity[] = [
-  { title: "طلب توثيق منشأة بانتظار المراجعة", description: "شركة مدار التطوير العقاري", time: "منذ 8 دقائق", icon: "shield", tone: "gold" },
-  { title: "أصل جديد يحتاج اعتماداً", description: "مجمع تجاري - الرياض", time: "منذ 18 دقيقة", icon: "building", tone: "green" },
-  { title: "بلاغ دعم عالي الأولوية", description: "مشكلة في إصدار فاتورة", time: "منذ 42 دقيقة", icon: "headset", tone: "red" },
-  { title: "تم نشر مقال جديد", description: "تحديثات حوكمة المساهمات", time: "منذ ساعتين", icon: "file-text", tone: "blue" },
-];
+const adminActivities: DashboardActivity[] = [];
 
 export const dashboardRoles: Record<DashboardRole, DashboardRoleConfig> = {
   individual: {
     role: "individual",
     accountLabel: "حساب أفراد",
-    ownerName: "بندر",
-    ownerSubtitle: "بندر",
-    heroTitle: "مرحباً بندر",
+    ownerName: "حسابي",
+    ownerSubtitle: "حسابي",
+    heroTitle: "مرحباً",
     heroDescription: "إدارة أصولك العقارية وطلباتك ومتابعة اهتماماتك من لوحة تحكم موحدة.",
-    updatedAt: "01/06/2026",
+    updatedAt: "",
     heroImage: "/images/asset-commercial-complex.png",
     heroActions: [
       { label: "إضافة أصل عقاري", tone: "primary", icon: "building", path: "add-asset" },
@@ -392,29 +354,29 @@ export const dashboardRoles: Record<DashboardRole, DashboardRoleConfig> = {
     performanceMetrics: performance(false),
     plan: {
       title: "خطتك الحالية",
-      status: "الخطة الاحترافية",
-      expiresAt: "تنتهي في 31/12/2026",
+      status: "لا يوجد اشتراك",
+      expiresAt: "",
       action: "عرض تفاصيل الاشتراك والفواتير",
       stats: [
-        { label: "مساهمات ضمان", value: "7", unit: "مساهمة" },
-        { label: "أصول مضافة", value: "18", unit: "أصل" },
-        { label: "العروض المستلمة", value: "12", unit: "عرض" },
-        { label: "الفرص المتاحة", value: "40", unit: "فرصة" },
+        { label: "مساهمات ضمان", value: "0", unit: "مساهمة" },
+        { label: "أصول مضافة", value: "0", unit: "أصل" },
+        { label: "العروض المستلمة", value: "0", unit: "عرض" },
+        { label: "الفرص المتاحة", value: "0", unit: "فرصة" },
       ],
     },
-    verification: { title: "حالة توثيق الحساب", status: "موثق", description: "جميع بياناتك موثقة", checks: ["الهوية الوطنية", "بيانات التواصل", "العنوان الوطني"] },
-    sideCard: { title: "الأصول المهتم بها", value: "12", unit: "أصل", delta: "+2 عن الشهر الماضي", action: "عرض الأصول", image: "/images/faq-villa-bg.png" },
+    verification: { title: "حالة توثيق الحساب", status: "غير موثق", description: "", checks: ["الهوية الوطنية", "بيانات التواصل", "العنوان الوطني"] },
+    sideCard: { title: "الأصول المهتم بها", value: "0", unit: "أصل", delta: "", action: "عرض الأصول", image: "/images/faq-villa-bg.png" },
     opportunities,
     activities: individualActivities,
   },
   business: {
     role: "business",
     accountLabel: "حساب أعمال",
-    ownerName: "شركة مهابة العقارية",
-    ownerSubtitle: "شركة مهابة العقارية",
-    heroTitle: "شركة مهابة العقارية",
+    ownerName: "منشأتي",
+    ownerSubtitle: "منشأتي",
+    heroTitle: "منشأتي",
     heroDescription: "إدارة الأصول العقارية والمساهمات العقارية والخدمات من مكان واحد",
-    updatedAt: "01/06/2026",
+    updatedAt: "",
     heroImage: "/images/dashboard-business-hero-sketch.png",
     heroActions: [
       { label: "إضافة أصل عقاري", tone: "primary", icon: "building", path: "add-asset" },
@@ -427,18 +389,18 @@ export const dashboardRoles: Record<DashboardRole, DashboardRoleConfig> = {
     performanceMetrics: performance(true),
     plan: {
       title: "الخطة الاحترافية",
-      status: "إجمالي العقود 36",
-      expiresAt: "تنتهي في 31/12/2026",
+      status: "لا يوجد اشتراك",
+      expiresAt: "",
       action: "عرض تفاصيل الاشتراك والفواتير",
       stats: [
-        { label: "إجمالي العقود", value: "36", unit: "عقد" },
-        { label: "أعضاء الفريق", value: "12", unit: "عضو" },
-        { label: "الفرص المستهدفة", value: "18", unit: "فرصة" },
-        { label: "الفرص المتاحة", value: "50", unit: "فرصة" },
+        { label: "إجمالي العقود", value: "0", unit: "عقد" },
+        { label: "أعضاء الفريق", value: "0", unit: "عضو" },
+        { label: "الفرص المستهدفة", value: "0", unit: "فرصة" },
+        { label: "الفرص المتاحة", value: "0", unit: "فرصة" },
       ],
     },
-    verification: { title: "حالة توثيق المنشأة", status: "100% مكتمل", description: "جميع متطلبات المنشأة مكتملة", progress: "100%", checks: ["السجل التجاري", "الزكاة", "التأمينات", "التراخيص المهنية"] },
-    sideCard: { title: "الرصيد الحالي", value: "12,450", unit: "ريال", delta: "+3% عن الشهر الماضي", action: "عرض الرصيد", image: "/images/faq-villa-bg.png" },
+    verification: { title: "حالة توثيق المنشأة", status: "غير موثق", description: "", progress: "100%", checks: ["السجل التجاري", "الزكاة", "التأمينات", "التراخيص المهنية"] },
+    sideCard: { title: "الرصيد الحالي", value: "0", unit: "ريال", delta: "", action: "عرض الرصيد", image: "/images/faq-villa-bg.png" },
     opportunities,
     activities: businessActivities,
   },
@@ -449,7 +411,7 @@ export const dashboardRoles: Record<DashboardRole, DashboardRoleConfig> = {
     ownerSubtitle: "مركز إدارة المنصة",
     heroTitle: "لوحة التحكم للموقع",
     heroDescription: "إدارة المستخدمين والمنشآت والأصول والمساهمات والمحتوى من مركز تحكم مؤسسي واحد.",
-    updatedAt: "09/06/2026",
+    updatedAt: "",
     heroImage: "/images/media-featured.png",
     heroActions: [
       { label: "مراجعة الطلبات", tone: "primary", icon: "clipboard", path: "service-requests" },
@@ -461,18 +423,18 @@ export const dashboardRoles: Record<DashboardRole, DashboardRoleConfig> = {
     performanceMetrics: adminPerformance,
     plan: {
       title: "حالة تشغيل المنصة",
-      status: "تشغيل مستقر",
-      expiresAt: "آخر تدقيق: 09/06/2026",
+      status: "لا يوجد اشتراك",
+      expiresAt: "",
       action: "عرض سجل العمليات والتدقيق",
       stats: [
-        { label: "طلبات مفتوحة", value: "58", unit: "طلب" },
-        { label: "أصول للمراجعة", value: "74", unit: "أصل" },
-        { label: "بلاغات الدعم", value: "11", unit: "بلاغ" },
-        { label: "نسبة الجاهزية", value: "92%", unit: "مكتمل" },
+        { label: "طلبات مفتوحة", value: "0", unit: "طلب" },
+        { label: "أصول للمراجعة", value: "0", unit: "أصل" },
+        { label: "بلاغات الدعم", value: "0", unit: "بلاغ" },
+        { label: "نسبة الجاهزية", value: "0", unit: "مكتمل" },
       ],
     },
-    verification: { title: "امتثال المنصة", status: "مستقر", description: "المؤشرات التشغيلية ضمن الحدود المعتمدة", progress: "92%", checks: ["تحديث المحتوى", "سلامة الروابط", "سجل التدقيق", "قنوات الدعم"] },
-    sideCard: { title: "عناصر تحتاج مراجعة", value: "18", unit: "عنصر", delta: "5 عالية الأولوية", action: "عرض قائمة المراجعة", image: "/images/knowledge-library.png" },
+    verification: { title: "امتثال المنصة", status: "غير موثق", description: "", progress: "92%", checks: ["تحديث المحتوى", "سلامة الروابط", "سجل التدقيق", "قنوات الدعم"] },
+    sideCard: { title: "عناصر تحتاج مراجعة", value: "0", unit: "عنصر", delta: "", action: "عرض قائمة المراجعة", image: "/images/knowledge-library.png" },
     opportunities,
     activities: adminActivities,
   },
@@ -525,21 +487,6 @@ export function roleLabel(role: DashboardRole) {
   return dashboardRoles[role].accountLabel;
 }
 
-export const staticRows: StaticRow[] = [
-  { id: "REQ-1045", title: "طلب دراسة أصل عقاري", subtitle: "مجمع تجاري - الرياض", meta: "تم التحديث منذ 10 دقائق", amount: "9,800,000 ريال", status: "قيد المراجعة", statusTone: "gold" },
-  { id: "AST-2201", title: "أرض سكنية في النرجس", subtitle: "أصل يبحث عن مطور", meta: "أضيف بواسطة أحمد محمد", amount: "2,250,000 ريال", status: "نشط", statusTone: "green" },
-  { id: "INV-1045", title: "فاتورة اشتراك سنوي", subtitle: "الخطة الاحترافية", meta: "تستحق خلال 7 أيام", amount: "12,450 ريال", status: "مستحقة", statusTone: "red" },
-  { id: "CNT-781", title: "عقد خدمة هندسية", subtitle: "مكتب هندسي معتمد", meta: "تم اعتماد الوثائق", amount: "36 شهر", status: "موثق", statusTone: "green" },
-  { id: "USR-300", title: "مستخدم جديد", subtitle: "حساب أعمال", meta: "بانتظار التحقق النهائي", amount: "4 مستندات", status: "معلق", statusTone: "blue" },
-];
-
-export function pageRows(path: string) {
-  if (path.includes("asset")) return assets.map((asset) => ({ id: asset.id, title: asset.titleAr, subtitle: `${asset.cityAr} - ${asset.assetTypeAr}`, meta: asset.listingDate, amount: formatArea(asset.areaSqm), status: asset.statusAr, statusTone: "gold" as TrendTone }));
-  if (path.includes("contribution")) return contributions.map((item) => ({ id: item.id, title: item.titleAr, subtitle: item.cityAr, meta: item.stageAr, amount: formatSar(item.capitalSar), status: `${item.fundedPercent}% ممول`, statusTone: item.fundedPercent > 60 ? "green" as TrendTone : "blue" as TrendTone }));
-  if (path.includes("invoice") || path.includes("billing") || path.includes("payment") || path.includes("subscription")) return staticRows.filter((row) => row.id.includes("INV") || row.title.includes("اشتراك"));
-  if (path.includes("user") || path.includes("team") || path.includes("business")) return staticRows.filter((row) => row.id.includes("USR") || row.title.includes("مستخدم"));
-  return staticRows;
-}
 
 export function isFormPath(path: string) {
   return ["add-asset", "request-service", "add-contribution", "profile", "company-profile", "licenses", "verification", "settings", "security"].includes(path);
