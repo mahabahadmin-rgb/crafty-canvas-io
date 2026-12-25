@@ -143,7 +143,7 @@ export default async function BlogPage({ searchParams }: { searchParams?: Promis
               );
             })}
           </div>
-          {result.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل المقالات الحية من Supabase، وتم عرض بيانات احتياطية.</p> : null}
+          {result.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل المقالات الحية من الخادم، وتم عرض بيانات احتياطية.</p> : null}
         </div>
       </section>
 

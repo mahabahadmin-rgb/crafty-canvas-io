@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { RestoreFormValues } from "@/components/admin/restore-form-values";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import {
@@ -41,6 +43,7 @@ import {
 } from "lucide-react";
 import { AdminPageHeader, shortRef } from "@/components/admin/admin-ui";
 import { AdminStatusTabs } from "@/components/admin/admin-list";
+import { LiveFormSummary } from "@/components/dashboard/live-form-summary";
 import { AdminAccountStatusButton, AdminManagementActionButton, DashboardDocumentUploadButton, DashboardRequestFormSubmitButton, InterestActionButton, ReviewDecisionButton, SaveAccountSettingsButton, SubmitVerificationRequestButton } from "@/components/dashboard/dashboard-actions";
 import { AdminArchiveConversationButton, AdminMessageThread, AdminNotificationReadButton, AdminNotificationSendForm, AdminSupportTicketReplyForm, AdminSupportTicketUpdateButton, ArchiveConversationButton, DashboardMessageThread, DashboardSupportTicketForm, DashboardSupportTicketReplyForm, DashboardSupportTicketUpdateButton, MarkNotificationsReadButton } from "@/components/dashboard/communication-actions";
 import { FinancialExportButton, PayInvoiceButton, SubscriptionPlanButton } from "@/components/dashboard/financial-actions";
@@ -60,6 +63,7 @@ import { realEstateServices } from "@/lib/data/services";
 import {
   listDashboardFinancial,
   listDashboardPlatformSettings,
+  getSavedAccountSettings,
   listDashboardAdminAccounts,
   listDashboardAdminAssets,
   listDashboardAdminAuditLogs,
@@ -955,7 +959,7 @@ async function BusinessCompanyProfilePage({ config: _config, actor = null }: { c
         }
       />
 
-      {profileResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات المنشأة الحية من Supabase، وتم عرض بيانات احتياطية.</section> : null}
+      {profileResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات المنشأة الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
 
       <section className="grid gap-4 xl:grid-cols-[1fr_0.38fr]">
         <form className="grid gap-4">
@@ -1366,7 +1370,7 @@ async function IndividualBrowseAssetsPage({ config, variant, actor = null, searc
             scope: "individual",
             entityId: row.id,
             entityRef: row.slug,
-            entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission", "real_estate_asset"],
+            entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission", "real_estate_asset", "individual_asset_request", "business_asset_request"],
             actor,
           }),
         ),
@@ -1408,7 +1412,7 @@ async function IndividualBrowseAssetsPage({ config, variant, actor = null, searc
   return (
     <div className="grid gap-4">
       <IndividualPageHero title={heroTitle} subtitle={heroSubtitle} image={heroImage} action={mine ? { label: "إضافة أصل عقاري", href: dashboardHref(config.role, "add-asset") } : { label: "إضافة أصل عقاري", href: dashboardHref(config.role, "add-asset") }} />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل الأصول الحية من Supabase، وتم عرض البيانات الاحتياطية المتاحة.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل الأصول الحية من الخادم، وتم عرض البيانات الاحتياطية المتاحة.</section> : null}
 
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {stats.map((item) => <IndividualKpiCard key={item.title} {...item} />)}
@@ -1737,7 +1741,7 @@ async function IndividualInterestedAssetsPage({ config, actor = null, searchPara
         image="/images/asset-commercial-complex.png"
         action={{ label: "إضافة أصل عقاري", href: dashboardHref(config.role, "add-asset") }}
       />
-      {result.error || allAssetsResult.error || notificationsResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل جزء من بيانات الاهتمام الحية من Supabase، وتم عرض البيانات المتاحة.</section> : null}
+      {result.error || allAssetsResult.error || notificationsResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل جزء من بيانات الاهتمام الحية من الخادم، وتم عرض البيانات المتاحة.</section> : null}
 
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {stats.map((item) => <IndividualKpiCard key={item.title} {...item} />)}
@@ -1876,7 +1880,7 @@ async function IndividualAssetDetailsPage({ config, actor = null, searchParams =
       scope: "individual",
       entityId: asset.id,
       entityRef: asset.slug,
-      entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission", "real_estate_asset"],
+      entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission", "real_estate_asset", "individual_asset_request", "business_asset_request"],
       actor,
     }),
     listDashboardNotifications("individual", actor),
@@ -1919,7 +1923,7 @@ async function IndividualAssetDetailsPage({ config, actor = null, searchParams =
         image="/images/asset-land-masterplan.png"
         action={{ label: "طلب خدمة عقارية", href: dashboardHref(config.role, "request-service") }}
       />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل الأصل الحية من Supabase، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل الأصل الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
 
       <section className="grid gap-4 xl:grid-cols-2">
         <article className="overflow-hidden rounded-lg border border-[#ece1d8] bg-white shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
@@ -2211,7 +2215,7 @@ async function IndividualContributionsPage({ config, variant, actor = null, sear
         image={interested ? "/images/contribution-request-hero-sketch.png" : "/images/hero-construction.png"}
         action={{ label: interested ? "استعراض جميع المساهمات" : "استعراض الفرص الاستثمارية", href: dashboardHref(config.role, "browse-contributions") }}
       />
-      {result.error || allContributionsResult.error || notificationsResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل جزء من بيانات المساهمات الحية من Supabase، وتم عرض البيانات المتاحة.</section> : null}
+      {result.error || allContributionsResult.error || notificationsResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل جزء من بيانات المساهمات الحية من الخادم، وتم عرض البيانات المتاحة.</section> : null}
 
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {stats.map((item) => <IndividualKpiCard key={item.title} {...item} />)}
@@ -2328,7 +2332,7 @@ async function IndividualContributionDetailsPage({ config, actor = null, searchP
       scope: "individual",
       entityId: contribution.id,
       entityRef: contribution.slug,
-      entityTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement", "contribution_submission"],
+      entityTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement", "contribution_submission", "individual_contribution_request", "business_contribution_request"],
       actor,
     }),
     listDashboardNotifications("individual", actor),
@@ -2366,7 +2370,7 @@ async function IndividualContributionDetailsPage({ config, actor = null, searchP
         image="/images/contribution-request-hero-sketch.png"
         action={{ label: "استعراض المساهمات", href: dashboardHref(config.role, "browse-contributions") }}
       />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل المساهمة الحية من Supabase، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل المساهمة الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
 
       <section className="grid gap-4 xl:grid-cols-2">
         <article className="overflow-hidden rounded-lg border border-[#ece1d8] bg-white shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
@@ -2567,23 +2571,24 @@ function IndividualRequestServicePage({ config, searchParams = {}, actor = null 
           <SectionBox title="بيانات الطلب" icon={<FileText className="h-5 w-5" />}>
             <div className="grid gap-3 md:grid-cols-3">
               <Field name="contactName" label="الاسم الكامل" placeholder="أدخل الاسم الكامل" />
-              <Field name="mobile" label="رقم الجوال" placeholder="05xxxxxxxx" />
-              <Field name="email" label="البريد الإلكتروني" placeholder="example@domain.com" type="email" />
+              <Field name="mobile" label="رقم الجوال" placeholder="05xxxxxxxx" required />
+              <Field name="email" label="البريد الإلكتروني" placeholder="example@domain.com" type="email" required />
               <Field name="organizationName" label="اسم المنشأة (اختياري)" placeholder="أدخل اسم المنشأة" />
               <Field name="commercialRegistration" label="رقم السجل التجاري (اختياري)" placeholder="أدخل رقم السجل التجاري" />
             </div>
           </SectionBox>
           <SectionBox title="بيانات الأصل" icon={<MapPin className="h-5 w-5" />}>
             <div className="grid gap-3 md:grid-cols-3">
-              <Field name="city" label="المدينة" placeholder="اختر المدينة" />
+              <Field name="city" label="المدينة" placeholder="اختر المدينة" required />
               <Field name="assetType" label="نوع الأصل" placeholder="اختر نوع الأصل" />
               <Field name="areaSqm" label="المساحة (م2)" placeholder="أدخل المساحة" type="number" />
+              <Field name="assetEstimatedValue" label="القيمة التقديرية بالريال (اختياري)" placeholder="أدخل القيمة التقديرية" type="number" />
               <Field name="assetDescription" label="وصف الأصل" placeholder="اكتب وصفاً تفصيلياً عن الأصل العقاري والغرض من الخدمة المطلوبة" textarea />
             </div>
           </SectionBox>
           <SectionBox title="تفاصيل الخدمة" icon={<Settings2 className="h-5 w-5" />}>
             <div className="grid gap-3">
-              <Field name="description" label="وصف الطلب" placeholder="اكتب تفاصيل طلبك ومتطلبات الخدمة المطلوبة" textarea />
+              <Field name="description" label="وصف الطلب" placeholder="اكتب تفاصيل طلبك ومتطلبات الخدمة المطلوبة" textarea required />
               <UploadBox label="رفع المرفقات الاختيارية" entityId={formReference} scope={config.role === "business" ? "business" : "individual"} />
             </div>
           </SectionBox>
@@ -2609,7 +2614,7 @@ function IndividualRequestServicePage({ config, searchParams = {}, actor = null 
             </div>
           </article>
           <article className="rounded-lg border border-[#ece1d8] bg-white p-5 text-right shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
-            <h2 className="mb-4 font-display text-lg font-extrabold text-[#1D1916]">وسائل الدفع</h2>
+            <h2 className="mb-4 font-display text-lg font-extrabold text-[#1D1916]">وسيلة الدفع المفضلة</h2>
             <div className="grid grid-cols-4 gap-2">
               {["مدى", "Visa", "Mastercard", "Apple Pay"].map((item, index) => (
                 <label key={item} className="grid min-h-14 cursor-pointer place-items-center rounded-md border border-[#ece1d8] bg-white text-center text-xs font-extrabold text-[#1D1916] has-[:checked]:border-[#A7815E] has-[:checked]:bg-[#fff3ec]">
@@ -2624,9 +2629,9 @@ function IndividualRequestServicePage({ config, searchParams = {}, actor = null 
               mode="submitted"
               className="mt-4 min-h-12 w-full rounded-md bg-[#A7815E] text-sm font-extrabold text-white"
             >
-              إتمام الدفع
+              إرسال الطلب
             </DashboardRequestFormSubmitButton>
-            <p className="mt-2 text-center text-[11px] font-bold text-[#6E6258]">بالضغط على إتمام الدفع، أنت توافق على الشروط والأحكام.</p>
+            <p className="mt-2 text-center text-[11px] font-bold text-[#6E6258]">لا يتم خصم أي مبلغ عند إرسال الطلب. بالضغط على إرسال الطلب، أنت توافق على الشروط والأحكام.</p>
           </article>
           <article className="rounded-lg border border-[#ece1d8] bg-white p-5 text-right shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
             <h2 className="mb-3 font-display text-lg font-extrabold text-[#1D1916]">الأسئلة الشائعة</h2>
@@ -2789,7 +2794,7 @@ async function IndividualMyRequestsPage({ config, actor = null, searchParams = {
         image="/images/asset-commercial-complex.png"
         action={{ label: "طلب خدمة عقارية", href: dashboardHref(config.role, "request-service") }}
       />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل طلبات الخدمات الحية من Supabase، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل طلبات الخدمات الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
 
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <IndividualKpiCard title="إجمالي الطلبات" value={String(allRequests.length)} unit="طلب" icon="file-text" />
@@ -2851,7 +2856,7 @@ async function IndividualServiceDetailsPage({ config, actor = null, searchParams
           image="/images/asset-commercial-complex.png"
           action={{ label: "طلب خدمة عقارية", href: dashboardHref(config.role, "request-service") }}
         />
-        {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل الطلب من Supabase: {result.error}</section> : null}
+        {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل الطلب من الخادم: {result.error}</section> : null}
         <section className="rounded-lg border border-[#ece1d8] bg-white p-8 text-center text-sm font-extrabold text-[#6E6258] shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
           أنشئ طلب خدمة عقارية جديد أو عد إلى قائمة طلباتك. لا يتم عرض أزرار رفع المستندات إلا بعد وجود طلب فعلي في قاعدة البيانات.
           <div className="mt-5 flex flex-wrap justify-center gap-3">
@@ -2911,7 +2916,7 @@ async function IndividualServiceDetailsPage({ config, actor = null, searchParams
         image="/images/asset-commercial-complex.png"
         action={{ label: "العودة إلى طلباتي", href: dashboardHref(config.role, "my-requests") }}
       />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل الطلب الحية من Supabase، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل الطلب الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
 
       <section className="grid gap-4 xl:grid-cols-2">
         <article className="rounded-lg border border-[#ece1d8] bg-white p-5 text-right shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
@@ -3002,7 +3007,7 @@ function DashboardDocumentsPanel({ title, documents, error, emptyLabel }: { titl
   return (
     <article className="rounded-lg border border-[#ece1d8] bg-white p-5 text-right shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
       <h2 className="mb-4 font-display text-xl font-extrabold text-[#1D1916]">{title}</h2>
-      {error ? <p className="mb-3 rounded-md border border-[#F0D8B8] bg-[#fff7ec] p-3 text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل المستندات الحية من Supabase.</p> : null}
+      {error ? <p className="mb-3 rounded-md border border-[#F0D8B8] bg-[#fff7ec] p-3 text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل المستندات الحية من الخادم.</p> : null}
       {documents.length === 0 ? (
         <p className="rounded-md border border-[#eee4dc] bg-[#fffdf9] p-4 text-sm font-bold text-[#6E6258]">{emptyLabel}</p>
       ) : documents.map((doc) => (
@@ -3044,6 +3049,10 @@ function ToggleRow({ label, description, name, defaultChecked = true }: { label:
       </span>
     </label>
   );
+}
+
+async function SavedAccountValues({ role, kind, actor }: { role: DashboardRoleConfig["role"]; kind: "preferences" | "security"; actor?: DashboardActorContext | null }) {
+  return <RestoreFormValues values={await getSavedAccountSettings(role === "business" ? "business" : "individual", kind, actor)} />;
 }
 
 function IconTile({ title, subtitle, icon }: { title: string; subtitle: string; icon: ReactNode }) {
@@ -3175,7 +3184,7 @@ async function IndividualProfilePage({ config, actor = null }: { config: Dashboa
         </SectionBox>
       </form>
 
-      {profileResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات الحساب الحية من Supabase، وتم عرض بيانات احتياطية.</section> : null}
+      {profileResult.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل بيانات الحساب الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
 
       <section className="grid gap-4 xl:grid-cols-2">
         <SectionBox title="الحسابات المرتبطة" icon={<ShieldCheck className="h-5 w-5" />}>
@@ -3194,23 +3203,23 @@ async function IndividualProfilePage({ config, actor = null }: { config: Dashboa
 
       <section className="grid gap-4 xl:grid-cols-2">
         <SectionBox title="التفضيلات العقارية" icon={<Star className="h-5 w-5" />}>
-          <div className="grid gap-3 md:grid-cols-3">
-            <IconTile title="المدن المفضلة" subtitle="الرياض، جدة، الدمام" icon={<MapPin className="h-8 w-8" />} />
-            <IconTile title="المساهمات المفضلة" subtitle="تطوير، دخل، إعادة هيكلة" icon={<BarChart3 className="h-8 w-8" />} />
-            <IconTile title="الأصول المفضلة" subtitle="سكني، تجاري، فندقي" icon={<Building2 className="h-8 w-8" />} />
-          </div>
-          <SaveAccountSettingsButton
-            scope={config.role === "business" ? "business" : "individual"}
-            kind="preferences"
-            payload={{ preferredCities: "الرياض، جدة، الدمام", preferredContributions: "تطوير، دخل، إعادة هيكلة", preferredAssets: "سكني، تجاري، فندقي" }}
-            collectFormValues={false}
-            className="mt-4 grid min-h-10 w-full place-items-center rounded-md border border-[#B89A7A] text-sm font-extrabold text-[#A7815E]"
-          >
-            تحديث التفضيلات
-          </SaveAccountSettingsButton>
+          <form className="grid gap-3">
+            <SavedAccountValues role={config.role} kind="preferences" actor={actor} />
+            <Field name="preferredCities" label="المدن المفضلة" placeholder="مثال: الرياض، جدة" />
+            <Field name="preferredContributions" label="المساهمات المفضلة" placeholder="مثال: تطوير، دخل" />
+            <Field name="preferredAssets" label="الأصول المفضلة" placeholder="مثال: سكني، تجاري" />
+            <SaveAccountSettingsButton
+              scope={config.role === "business" ? "business" : "individual"}
+              kind="preferences"
+              className="grid min-h-10 w-full place-items-center rounded-md border border-[#B89A7A] text-sm font-extrabold text-[#A7815E]"
+            >
+              حفظ التفضيلات
+            </SaveAccountSettingsButton>
+          </form>
         </SectionBox>
         <SectionBox title="الإشعارات" icon={<Bell className="h-5 w-5" />}>
           <form className="grid gap-2">
+            <SavedAccountValues role={config.role} kind="preferences" actor={actor} />
             <ToggleRow name="assetNotifications" label="إشعارات الأصول" description="استلام تنبيهات حول الأصول الجديدة والتحديثات" />
             <ToggleRow name="contributionNotifications" label="إشعارات المساهمات" description="استلام تنبيهات حول المساهمات المتاحة" />
             <ToggleRow name="messageNotifications" label="الرسائل" description="استلام الرسائل من إدارة المنصة" />
@@ -3450,6 +3459,7 @@ async function IndividualNotificationsPage({ config, actor = null, searchParams 
           </SectionBox>
           <SectionBox title="تفضيلات الإشعارات" icon={<Bell className="h-5 w-5" />}>
             <form className="grid gap-2">
+            <SavedAccountValues role={config.role} kind="preferences" actor={actor} />
               <ToggleRow name="assetNotifications" label="إشعارات الأصول" />
               <ToggleRow name="contributionNotifications" label="إشعارات المساهمات" />
               <ToggleRow name="serviceNotifications" label="إشعارات الخدمات" />
@@ -3513,25 +3523,8 @@ async function IndividualSecurityPage({ config, actor = null }: { config: Dashbo
         title="الأمان"
         subtitle="إدارة إعدادات الأمان والتحقق وحماية حسابك في منصة مهابة."
         image="/images/dashboard-individual-hero.png"
-        actionNode={
-          <SaveAccountSettingsButton
-            scope={config.role === "business" ? "business" : "individual"}
-            kind="security"
-            payload={{ securityScore: 85, twoFactorEnabled: true, trustedDevices: 3, loginAlerts: true }}
-            collectFormValues={false}
-            className="inline-flex min-h-11 min-w-48 items-center justify-center gap-3 rounded-md bg-[#A7815E] px-6 text-sm font-extrabold text-white shadow-[0_12px_22px_rgb(167_129_94/0.22)]"
-          >
-            حفظ التغييرات
-          </SaveAccountSettingsButton>
-        }
       />
 
-      <section className="grid gap-4 rounded-lg border border-[#ece1d8] bg-white p-5 shadow-[0_10px_24px_rgb(29_25_22/0.035)] md:grid-cols-4">
-        <div className="text-center"><ShieldCheck className="mx-auto h-12 w-12 text-[#A7815E]" /><p className="mt-2 text-sm font-extrabold text-[#1D1916]">درجة الأمان</p></div>
-        <ScoreRing />
-        <div className="text-center"><CheckCircle2 className="mx-auto h-8 w-8 text-[#087342]" /><p className="mt-2 text-sm font-extrabold text-[#1D1916]">حالة الحماية</p><strong className="text-[#087342]">ممتازة</strong></div>
-        <div className="text-center"><CalendarCheck className="mx-auto h-8 w-8 text-[#1D1916]" /><p className="mt-2 text-sm font-extrabold text-[#1D1916]">آخر مراجعة أمنية</p><strong className="text-[#1D1916]">{identityCheckDate}</strong></div>
-      </section>
 
       <section className="grid gap-4 xl:grid-cols-2">
         <SectionBox title="تغيير كلمة المرور" icon={<ShieldCheck className="h-5 w-5" />}>
@@ -3550,17 +3543,7 @@ async function IndividualSecurityPage({ config, actor = null }: { config: Dashbo
           </form>
         </SectionBox>
         <SectionBox title="التحقق الثنائي" icon={<ShieldCheck className="h-5 w-5" />}>
-          <DetailRow label="التحقق عبر الجوال" value="مفعل" icon={<CheckCircle2 className="h-4 w-4 text-[#087342]" />} />
-          <DetailRow label="التحقق عبر البريد الإلكتروني" value="مفعل" icon={<CheckCircle2 className="h-4 w-4 text-[#087342]" />} />
-          <SaveAccountSettingsButton
-            scope={config.role === "business" ? "business" : "individual"}
-            kind="security"
-            payload={{ twoFactorEnabled: true, smsVerification: true, emailVerification: true }}
-            collectFormValues={false}
-            className="mt-4 grid min-h-11 w-full place-items-center rounded-md border border-[#B89A7A] text-sm font-extrabold text-[#A7815E]"
-          >
-            إدارة التحقق الثنائي
-          </SaveAccountSettingsButton>
+          <p className="text-sm font-bold leading-7 text-[#6E6258]">التحقق الثنائي غير متاح بعد. حسابك محمي حالياً بكلمة المرور.</p>
         </SectionBox>
       </section>
 
@@ -3592,6 +3575,7 @@ async function IndividualSecurityPage({ config, actor = null }: { config: Dashbo
       <section className="grid gap-4 xl:grid-cols-2">
         <SectionBox title="إعدادات التنبيهات الأمنية" icon={<Bell className="h-5 w-5" />}>
           <form className="grid gap-2">
+            <SavedAccountValues role={config.role} kind="security" actor={actor} />
             <ToggleRow name="loginAlerts" label="إشعار تسجيل الدخول الجديد" />
             <ToggleRow name="passwordChangeAlerts" label="إشعار تغيير كلمة المرور" />
             <ToggleRow name="newDeviceAlerts" label="إشعار إضافة جهاز جديد" />
@@ -4293,7 +4277,7 @@ async function AdminMessagesPage({ config, actor = null, searchParams = {} }: { 
             </div>
             {activeConversation ? <InvoiceStatus label={activeConversation.status === "open" ? "مفتوحة" : activeConversation.status} tone={activeConversation.status === "open" ? "green" : "blue"} /> : null}
           </header>
-          <AdminMessageThread conversationId={activeConversation?.id} initialMessages={threadMessages} />
+          <AdminMessageThread key={activeConversation?.id} conversationId={activeConversation?.id} initialMessages={threadMessages} />
         </main>
 
         <aside className="grid content-start gap-4">
@@ -4958,14 +4942,14 @@ async function IndividualVerificationBadgePage({ config, actor = null }: { confi
   );
 }
 
-function Field({ label, placeholder, name, value, type = "text", textarea = false }: { label: string; placeholder: string; name?: string; value?: string; type?: string; textarea?: boolean }) {
+function Field({ label, placeholder, name, value, type = "text", textarea = false, required = false }: { label: string; placeholder: string; name?: string; value?: string; type?: string; textarea?: boolean; required?: boolean }) {
   return (
     <label className={cn("grid gap-2 text-sm font-extrabold text-[#1D1916]", textarea ? "md:col-span-3" : "")}>
-      {label}
+      {required ? <span>{label} <span className="text-[#A7815E]">*</span></span> : label}
       {textarea ? (
-        <textarea name={name} defaultValue={value} className="min-h-24 rounded-md border border-[#ece1d8] bg-white p-3 text-sm font-bold outline-none focus:border-[#A7815E]" placeholder={placeholder} />
+        <textarea name={name} defaultValue={value} required={required} className="min-h-24 rounded-md border border-[#ece1d8] bg-white p-3 text-sm font-bold outline-none focus:border-[#A7815E]" placeholder={placeholder} />
       ) : (
-        <input name={name} type={type} defaultValue={value} className="h-12 rounded-md border border-[#ece1d8] bg-white px-3 text-sm font-bold outline-none focus:border-[#A7815E]" placeholder={placeholder} />
+        <input name={name} type={type} defaultValue={value} required={required} className="h-12 rounded-md border border-[#ece1d8] bg-white px-3 text-sm font-bold outline-none focus:border-[#A7815E]" placeholder={placeholder} />
       )}
     </label>
   );
@@ -4997,6 +4981,15 @@ function UploadBox({ label, entityId, scope = "individual" }: { label: string; e
     </DashboardDocumentUploadButton>
   );
 }
+
+const assetSummaryItems = [["assetType", "نوع الأصل"], ["city", "المدينة"], ["areaSqm", "المساحة (م2)"], ["usageType", "نوع الاستخدام"], ["deedNumber", "رقم الصك"]] as const;
+
+const developmentQuestions = [
+  ["previouslyDeveloped", "هل سبق تطوير الأصل؟", ["نعم", "لا"]],
+  ["expectedUse", "أفضل استخدام متوقع؟", ["سكني", "تجاري", "مختلط", "صناعي", "زراعي"]],
+  ["previousStudy", "هل توجد دراسة سابقة؟", ["نعم", "لا"]],
+  ["hasNotes", "هل توجد ملاحظات؟", ["نعم", "لا"]],
+] as const;
 
 function IndividualAddAssetPage({ actor = null }: { actor?: DashboardActorContext | null }) {
   const formReference = stableDashboardFormReference("individual", "add-asset", actor);
@@ -5039,7 +5032,7 @@ function IndividualAddAssetPage({ actor = null }: { actor?: DashboardActorContex
           </article>
           <article className="rounded-lg border border-[#ece1d8] bg-white p-5 shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
             <h2 className="mb-3 font-display text-lg font-extrabold text-[#1D1916]">ملخص الأصل</h2>
-            {["نوع الأصل", "المدينة", "المساحة", "نوع الاستخدام", "مستندات", "حالة الصك"].map((item) => <p key={item} className="border-b border-[#eee4dc] py-2 text-xs font-bold text-[#6E6258]">{item}: لم يتم تحديده</p>)}
+            <LiveFormSummary items={assetSummaryItems} />
           </article>
           <article className="rounded-lg border border-[#ece1d8] bg-white p-5 text-center shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
             <MessageSquare className="mx-auto h-8 w-8 text-[#A7815E]" />
@@ -5052,19 +5045,18 @@ function IndividualAddAssetPage({ actor = null }: { actor?: DashboardActorContex
         <form className="grid gap-4 xl:col-span-6">
           <input type="hidden" name="sourcePath" value="individual-add-asset" />
           <input type="hidden" name="formReference" value={formReference} />
-          <input type="hidden" name="amount" value="2500000" />
           <SectionBox title="1. بيانات الأصل" icon={<Building2 className="h-5 w-5" />}>
             <div className="grid gap-3 md:grid-cols-3">
-              <Field name="assetType" label="نوع الأصل" placeholder="اختر نوع الأصل" />
-              <Field name="title" label="اسم الأصل" placeholder="أدخل اسم الأصل" />
+              <Field name="assetType" label="نوع الأصل" required placeholder="اختر نوع الأصل" />
+              <Field name="title" label="اسم الأصل" required placeholder="أدخل اسم الأصل" />
               <Field name="usageType" label="نوع الاستخدام" placeholder="اختر نوع الاستخدام" />
-              <Field name="areaSqm" label="المساحة (م2)" placeholder="أدخل المساحة" type="number" />
-              <Field name="description" label="وصف الأصل" placeholder="اكتب وصفاً تفصيلياً عن الأصل العقاري" textarea />
+              <Field name="areaSqm" label="المساحة (م2)" required placeholder="أدخل المساحة" type="number" />
+              <Field name="description" label="وصف الأصل" required placeholder="اكتب وصفاً تفصيلياً عن الأصل العقاري" textarea />
             </div>
           </SectionBox>
           <SectionBox title="2. موقع الأصل" icon={<MapPin className="h-5 w-5" />}>
             <div className="grid gap-3 md:grid-cols-3">
-              <Field name="city" label="المدينة" placeholder="اختر المدينة" />
+              <Field name="city" label="المدينة" required placeholder="اختر المدينة" />
               <Field name="district" label="الحي" placeholder="اختر الحي" />
               <Field name="address" label="العنوان" placeholder="أدخل العنوان التفصيلي" />
               <div className="relative min-h-24 overflow-hidden rounded-md border border-[#ece1d8] bg-[#f5eee7] md:col-span-3">
@@ -5075,7 +5067,7 @@ function IndividualAddAssetPage({ actor = null }: { actor?: DashboardActorContex
           </SectionBox>
           <SectionBox title="3. بيانات الصك" icon={<FileText className="h-5 w-5" />}>
             <div className="grid gap-3 md:grid-cols-4">
-              <Field name="deedNumber" label="رقم الصك" placeholder="أدخل رقم الصك" />
+              <Field name="deedNumber" label="رقم الصك" required placeholder="أدخل رقم الصك" />
               <Field name="deedDate" label="تاريخ الصك" placeholder="اختر التاريخ" />
               <Field name="deedType" label="نوع الصك" placeholder="اختر نوع الصك" />
               <Field name="deedIssuer" label="جهة الإصدار" placeholder="اختر الجهة" />
@@ -5083,7 +5075,15 @@ function IndividualAddAssetPage({ actor = null }: { actor?: DashboardActorContex
           </SectionBox>
           <SectionBox title="4. معلومات التطوير" icon={<BarChart3 className="h-5 w-5" />}>
             <div className="grid gap-3 md:grid-cols-4">
-              {["هل سبق تطوير الأصل؟", "أفضل استخدام متوقع؟", "هل توجد دراسة سابقة؟", "هل توجد ملاحظات؟"].map((item) => <FilterBox key={item} label={item} />)}
+              {developmentQuestions.map(([name, label, options]) => (
+                <label key={name} className="grid gap-2 text-sm font-extrabold text-[#1D1916]">
+                  {label}
+                  <select name={name} defaultValue="" className="h-12 rounded-md border border-[#ece1d8] bg-white px-3 text-sm font-bold outline-none focus:border-[#A7815E]">
+                    <option value="">اختر</option>
+                    {options.map((option) => <option key={option} value={option}>{option}</option>)}
+                  </select>
+                </label>
+              ))}
               <Field name="developmentNotes" label="تفاصيل إضافية" placeholder="اكتب أي معلومات إضافية تساعد في دراسة الأصل" textarea />
             </div>
           </SectionBox>
@@ -6051,17 +6051,9 @@ async function AdminServiceFormPage({ config, mode, searchParams = {} }: { confi
   const editing = mode === "edit";
   const servicesResult = await listDashboardAdminServiceCatalog();
   const selectedServiceRef = entityParam(searchParams, "service", "id");
-  const service = servicesResult.data.find((item) => item.id === selectedServiceRef || item.slug === selectedServiceRef) ?? servicesResult.data[1] ?? servicesResult.data[0]!;
+  const service = servicesResult.data.find((item) => item.id === selectedServiceRef || item.slug === selectedServiceRef) ?? servicesResult.data[0]!;
   const editEntityId = editing && service.source === "supabase" ? service.id : undefined;
   const editSlug = editing ? service.slug : undefined;
-  const servicePayload = {
-    titleAr: editing ? service.titleAr : "خدمة عقارية جديدة",
-    descriptionAr: editing ? service.descriptionAr : "خدمة عقارية مدارة من لوحة الإدارة.",
-    levelAr: editing ? service.levelAr : "استشارية",
-    durationAr: editing ? service.durationAr : "حسب الطلب",
-    outputsAr: editing ? service.outputsAr : "تقرير خدمة",
-    priceSar: editing ? service.basePrice : 0,
-  };
   return (
     <div className="grid gap-5">
       <DashboardTopbar config={config} />
@@ -6077,21 +6069,27 @@ async function AdminServiceFormPage({ config, mode, searchParams = {} }: { confi
               ["نوع الخدمة", "levelAr", editing ? service.levelAr : "", "text"],
               ["مدة التنفيذ", "durationAr", editing ? service.durationAr : "", "text"],
               ["مخرجات الخدمة", "outputsAr", editing ? service.outputsAr : "", "text"],
-              ["السعر الأساسي", "priceSar", editing ? String(service.basePrice) : "", "number"],
-              ["حالة الخدمة", "status", editing ? service.status : "نشطة", "text"],
+              ["السعر الأساسي (ريال)", "priceSar", editing ? String(service.basePrice) : "", "number"],
             ].map(([label, name, value, inputType]) => (
-              <label key={label} className="grid gap-2 text-sm font-extrabold text-[#1D1916]">
+              <label key={name} className="grid gap-2 text-sm font-extrabold text-[#1D1916]">
                 {label}
-                <input name={name} type={inputType} defaultValue={value} className="h-12 rounded-xl border bg-[#fffdf9] px-4 text-sm outline-none focus:border-[#A7815E]" style={{ borderColor: uiColors.border }} placeholder={`أدخل ${label}`} />
+                <input name={name} type={inputType} min={inputType === "number" ? 0 : undefined} required={name === "titleAr"} defaultValue={value} className="h-12 rounded-xl border bg-[#fffdf9] px-4 text-sm outline-none focus:border-[#A7815E]" style={{ borderColor: uiColors.border }} placeholder={`أدخل ${label}`} />
               </label>
             ))}
+            <label className="grid gap-2 text-sm font-extrabold text-[#1D1916]">
+              حالة الخدمة
+              <select name="status" defaultValue={editing ? service.status : "نشطة"} className="h-12 rounded-xl border bg-[#fffdf9] px-4 text-sm outline-none focus:border-[#A7815E]" style={{ borderColor: uiColors.border }}>
+                <option value="نشطة">نشطة (تظهر في الموقع)</option>
+                <option value="موقوفة مؤقتاً">موقوفة مؤقتاً</option>
+              </select>
+            </label>
             <label className="grid gap-2 text-sm font-extrabold text-[#1D1916] md:col-span-2">
               وصف الخدمة
               <textarea name="descriptionAr" defaultValue={editing ? service.descriptionAr : ""} className="min-h-32 rounded-xl border bg-[#fffdf9] p-4 text-sm outline-none focus:border-[#A7815E]" style={{ borderColor: uiColors.border }} placeholder="اكتب وصف الخدمة" />
             </label>
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
-            <AdminManagementActionButton action="service_catalog_save" entityId={editEntityId} slug={editSlug} title={servicePayload.titleAr} payload={servicePayload} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">{editing ? "حفظ التعديلات" : "إضافة الخدمة"}</AdminManagementActionButton>
+            <AdminManagementActionButton action="service_catalog_save" entityId={editEntityId} slug={editSlug} title={editing ? service.titleAr : undefined} redirectTo={editing ? undefined : dashboardHref("admin", "services")} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">{editing ? "حفظ التعديلات" : "إضافة الخدمة"}</AdminManagementActionButton>
             <Link href={dashboardHref("admin", "services")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-6 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إلغاء</Link>
           </div>
         </form>
@@ -6125,7 +6123,7 @@ async function AdminServicePricingPage({ config }: { config: DashboardRoleConfig
           <table className="w-full border-collapse text-right text-sm" style={{ minWidth: 900 }}>
             <thead>
               <tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">
-                {["الخدمة", "النوع", "السعر الأساسي", "سعر عاجل", "مدة التنفيذ", "آخر تحديث", "الإجراء"].map((header) => (
+                {["الخدمة", "النوع", "السعر الأساسي", "مدة التنفيذ", "آخر تحديث", "الإجراء"].map((header) => (
                   <th key={header} className="px-4 py-3 font-extrabold first:w-[290px]">{header}</th>
                 ))}
               </tr>
@@ -6136,7 +6134,6 @@ async function AdminServicePricingPage({ config }: { config: DashboardRoleConfig
                   <td className="px-4 py-4 font-display text-lg font-extrabold text-[#1D1916]">{service.titleAr}</td>
                   <td className="px-4 py-4 font-bold text-[#6E6258]">{service.levelAr}</td>
                   <td className="px-4 py-4 font-bold text-[#1D1916]">{formatSar(service.basePrice)}</td>
-                  <td className="px-4 py-4 font-bold text-[#1D1916]">{formatSar(Math.round(service.basePrice * 1.35))}</td>
                   <td className="px-4 py-4 font-bold text-[#6E6258]">{service.durationAr}</td>
                   <td className="px-4 py-4 font-bold text-[#6E6258]">{service.updatedAt ? formatDashboardDate(service.updatedAt) : "---"}</td>
                   <td className="px-4 py-4">
@@ -6324,7 +6321,8 @@ async function AdminProvidersPage({ config, status, searchParams = {} }: { confi
 async function AdminProviderDetailsPage({ config, searchParams = {} }: { config: DashboardRoleConfig; searchParams?: DashboardSearchParams }) {
   const providersResult = await listDashboardAdminProviders();
   const selectedProvider = selectEntityByParam(providersResult.data, searchParams, "provider", "id", "slug");
-  const provider = selectedProvider ?? providersResult.data.find((row) => row.status === "pending") ?? providersResult.data[0] ?? adminProviderRows[0];
+  const provider = selectedProvider ?? providersResult.data.find((row) => row.status === "pending") ?? providersResult.data[0];
+  if (!provider) notFound();
   const meta = adminProviderStatusMeta[provider.status];
   return (
     <div className="grid gap-5">
@@ -6334,7 +6332,6 @@ async function AdminProviderDetailsPage({ config, searchParams = {} }: { config:
       <section className="grid gap-5 lg:grid-cols-3">
         <aside className="grid content-start gap-4">
           <article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">إجراءات الاعتماد</h3><div className="mt-4 grid gap-2"><AdminManagementActionButton action="provider_status" entityId={provider.id} slug={provider.slug} title={provider.name} status="approved" className="min-h-11 rounded-xl px-4 text-sm font-extrabold text-white" style={{ backgroundColor: "#087342" }}>اعتماد المزود</AdminManagementActionButton><AdminManagementActionButton action="provider_status" entityId={provider.id} slug={provider.slug} title={provider.name} status="pending" className="min-h-11 rounded-xl border bg-white px-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>طلب استكمال مستند</AdminManagementActionButton><AdminManagementActionButton action="provider_status" entityId={provider.id} slug={provider.slug} title={provider.name} status="rejected" className="min-h-11 rounded-xl border bg-[#fff0eb] px-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#efc5b9" }}>رفض المزود</AdminManagementActionButton></div></article>
-          <article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">التحقق</h3>{["السجل التجاري", "الترخيص المهني", "العنوان الوطني", "الحساب البنكي"].map((item, index) => <div key={item} className="flex items-center justify-between border-b py-3 last:border-b-0" style={{ borderColor: uiColors.border }}><span className="text-sm font-extrabold text-[#1D1916]">{item}</span><StatusPill label={index < 2 ? "مكتمل" : "قيد المراجعة"} tone={index < 2 ? "green" : "gold"} /></div>)}</article>
         </aside>
         <article className="rounded-[22px] border bg-white p-5 shadow-card lg:col-span-2" style={{ borderColor: uiColors.border }}>
           <StatusPill label={meta.label} tone={meta.tone} />
@@ -6353,7 +6350,6 @@ async function AdminProviderFormPage({ config, mode, searchParams = {} }: { conf
   const selectedProvider = selectEntityByParam(providersResult.data, searchParams, "provider", "id", "slug");
   const provider = (editing ? selectedProvider : undefined) ?? providersResult.data.find((row) => row.status === "approved") ?? providersResult.data[0] ?? adminProviderRows[1];
   const providerRef = provider.slug || provider.id;
-  const savePayload = { name: editing ? provider.name : "مزود خدمة جديد", category: editing ? provider.category : "خدمات عقارية", city: editing ? provider.city : "الرياض", contact: editing ? provider.contact : "", license: editing ? provider.license : "", rating: editing ? provider.rating : 0, requests: editing ? provider.requests : 0 };
   const providerFields = [
     ["اسم المزود", "name", editing ? provider.name : ""],
     ["التصنيف", "category", editing ? provider.category : ""],
@@ -6372,7 +6368,7 @@ async function AdminProviderFormPage({ config, mode, searchParams = {} }: { conf
           {providerFields.map(([label, name, value]) => (
             <label key={name} className="grid gap-2 text-sm font-extrabold text-[#1D1916]">
               {label}
-              <input name={name} defaultValue={value} className="h-12 rounded-xl border bg-[#fffdf9] px-4 text-sm outline-none focus:border-[#A7815E]" style={{ borderColor: uiColors.border }} placeholder={`أدخل ${label}`} />
+              <input name={name} required={name === "name"} defaultValue={value} className="h-12 rounded-xl border bg-[#fffdf9] px-4 text-sm outline-none focus:border-[#A7815E]" style={{ borderColor: uiColors.border }} placeholder={`أدخل ${label}`} />
             </label>
           ))}
           <label className="grid gap-2 text-sm font-extrabold text-[#1D1916]">
@@ -6385,7 +6381,7 @@ async function AdminProviderFormPage({ config, mode, searchParams = {} }: { conf
           </label>
         </div>
         <div className="mt-5 flex flex-wrap gap-3">
-          <AdminManagementActionButton action="provider_save" entityId={editing ? provider.id : undefined} slug={editing ? provider.slug : undefined} title={savePayload.name} status={editing ? provider.status : "pending"} payload={savePayload} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">{editing ? "حفظ التعديلات" : "إضافة المزود"}</AdminManagementActionButton>
+          <AdminManagementActionButton action="provider_save" entityId={editing ? provider.id : undefined} slug={editing ? provider.slug : undefined} title={editing ? provider.name : undefined} status={editing ? provider.status : "pending"} redirectTo={editing ? undefined : dashboardHref("admin", "providers")} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">{editing ? "حفظ التعديلات" : "إضافة المزود"}</AdminManagementActionButton>
           <Link href={dashboardHref("admin", "providers")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-6 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إلغاء</Link>
         </div>
       </form>
@@ -6405,7 +6401,7 @@ async function AdminProviderDocumentsPage({ config }: { config: DashboardRoleCon
       entityTypes: ["provider_document", "provider_license", "provider_commercial_record", "provider_national_address"],
     }),
   })));
-  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminProvidersHeader title="مستندات المزود" subtitle="متابعة مستندات الاعتماد والهوية المهنية لكل مزود خدمة." /><AdminProviderNav activePath="providers/documents" />{providersResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مزودي الخدمات الحية، وتم عرض البيانات المتاحة مع الاحتياطي.</section> : null}<section className="grid gap-4 xl:grid-cols-3">{providerDocumentRows.map(({ provider, documents }) => <article key={provider.id} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex items-start justify-between gap-3"><div><h3 className="font-display text-lg font-extrabold text-[#1D1916]">{provider.name}</h3><p className="mt-1 text-xs font-bold text-[#6E6258]">{provider.license} · {provider.category}</p></div><StatusPill label={`${documents.data.length} ملفات`} tone={documents.data.length ? "green" : "gold"} /></div>{documents.error ? <p className="mt-3 rounded-xl border bg-[#fff7ec] p-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مستندات هذا المزود من Supabase.</p> : null}<div className="mt-4 grid gap-2">{documents.data.length === 0 ? <p className="rounded-xl border bg-[#fffdf9] p-3 text-sm font-bold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد مستندات مرفوعة لهذا المزود بعد.</p> : documents.data.map((doc) => <div key={doc.id} className="flex items-center justify-between gap-3 border-b pb-2 last:border-b-0" style={{ borderColor: uiColors.border }}><div className="min-w-0"><a href={`/api/dashboard/document/file?id=${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener noreferrer" className="block truncate text-sm font-bold text-[#1D1916] underline-offset-4 hover:text-[#8F6B4C] hover:underline">{doc.fileName}</a><span className="mt-1 block text-xs font-bold text-[#6E6258]">{formatDashboardDate(doc.createdAt)}</span></div><span className="shrink-0 text-xs font-extrabold text-[#A7815E]">{documentSizeLabel(doc.sizeBytes)}</span></div>)}</div><div className="mt-4 flex flex-wrap gap-2"><DashboardDocumentUploadButton scope="admin" entityType="provider_document" entityId={provider.id} label={`مستندات ${provider.name}`} className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>رفع مستند</DashboardDocumentUploadButton><Link href={dashboardHref("admin", `providers/details?provider=${encodeURIComponent(provider.slug || provider.id)}`)} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تفاصيل المزود</Link></div></article>)}</section></div>;
+  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminProvidersHeader title="مستندات المزود" subtitle="متابعة مستندات الاعتماد والهوية المهنية لكل مزود خدمة." /><AdminProviderNav activePath="providers/documents" />{providersResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مزودي الخدمات الحية، وتم عرض البيانات المتاحة مع الاحتياطي.</section> : null}<section className="grid gap-4 xl:grid-cols-3">{providerDocumentRows.map(({ provider, documents }) => <article key={provider.id} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex items-start justify-between gap-3"><div><h3 className="font-display text-lg font-extrabold text-[#1D1916]">{provider.name}</h3><p className="mt-1 text-xs font-bold text-[#6E6258]">{provider.license} · {provider.category}</p></div><StatusPill label={`${documents.data.length} ملفات`} tone={documents.data.length ? "green" : "gold"} /></div>{documents.error ? <p className="mt-3 rounded-xl border bg-[#fff7ec] p-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مستندات هذا المزود من الخادم.</p> : null}<div className="mt-4 grid gap-2">{documents.data.length === 0 ? <p className="rounded-xl border bg-[#fffdf9] p-3 text-sm font-bold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد مستندات مرفوعة لهذا المزود بعد.</p> : documents.data.map((doc) => <div key={doc.id} className="flex items-center justify-between gap-3 border-b pb-2 last:border-b-0" style={{ borderColor: uiColors.border }}><div className="min-w-0"><a href={`/api/dashboard/document/file?id=${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener noreferrer" className="block truncate text-sm font-bold text-[#1D1916] underline-offset-4 hover:text-[#8F6B4C] hover:underline">{doc.fileName}</a><span className="mt-1 block text-xs font-bold text-[#6E6258]">{formatDashboardDate(doc.createdAt)}</span></div><span className="shrink-0 text-xs font-extrabold text-[#A7815E]">{documentSizeLabel(doc.sizeBytes)}</span></div>)}</div><div className="mt-4 flex flex-wrap gap-2"><DashboardDocumentUploadButton scope="admin" entityType="provider_document" entityId={provider.id} label={`مستندات ${provider.name}`} className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>رفع مستند</DashboardDocumentUploadButton><Link href={dashboardHref("admin", `providers/details?provider=${encodeURIComponent(provider.slug || provider.id)}`)} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تفاصيل المزود</Link></div></article>)}</section></div>;
 }
 
 async function AdminProviderRatingsPage({ config }: { config: DashboardRoleConfig }) {
@@ -6663,9 +6659,10 @@ async function AdminAccountSettingsPage({ config }: { config: DashboardRoleConfi
       <DashboardTopbar config={config} />
       <AdminAccountsHeader title="إعدادات الحسابات" subtitle="ضبط قواعد التوثيق والإيقاف والتنبيهات والسياسات العامة لحسابات المنصة." />
       <AdminAccountNav activePath="accounts/settings" />
+      <p className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold leading-7 text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>هذه السياسات للعرض فقط: لا تطبّقها المنصة على الحسابات بعد.</p>
       {settingsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل إعدادات الحسابات المحفوظة، وتم عرض القيم الافتراضية.</section> : null}
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {settings.map((setting) => <article key={setting.key} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex items-start justify-between gap-4"><Settings2 className="h-7 w-7 text-[#A7815E]" /><StatusPill label={setting.active ? "مفعل" : "غير مفعل"} tone={setting.active ? "green" : "gold"} /></div><h3 className="mt-4 font-display text-xl font-extrabold text-[#1D1916]">{setting.title}</h3><p className="mt-2 text-sm font-bold leading-7 text-[#6E6258]">{setting.description}</p>{setting.updatedAt ? <p className="mt-2 text-xs font-bold text-[#8A7E73]">آخر حفظ: {formatDashboardDate(setting.updatedAt)}</p> : null}<div className="mt-4 flex flex-wrap gap-2"><SettingsActionButton settingsKey={setting.key} label={setting.title} payload={{ section: "account_settings", title: setting.title, description: setting.description, active: !setting.active }} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>{setting.active ? "تعطيل الإعداد" : "تفعيل الإعداد"}</SettingsActionButton><Link href={dashboardQueryHref("admin", "accounts", { q: setting.title })} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>مراجعة الحسابات</Link></div></article>)}
+        {settings.map((setting) => <article key={setting.key} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex items-start justify-between gap-4"><Settings2 className="h-7 w-7 text-[#A7815E]" /><StatusPill label={setting.active ? "مفعل" : "غير مفعل"} tone={setting.active ? "green" : "gold"} /></div><h3 className="mt-4 font-display text-xl font-extrabold text-[#1D1916]">{setting.title}</h3><p className="mt-2 text-sm font-bold leading-7 text-[#6E6258]">{setting.description}</p>{setting.updatedAt ? <p className="mt-2 text-xs font-bold text-[#8A7E73]">آخر حفظ: {formatDashboardDate(setting.updatedAt)}</p> : null}<div className="mt-4 flex flex-wrap gap-2"><Link href={dashboardQueryHref("admin", "accounts", { q: setting.title })} className="inline-flex min-h-10 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>مراجعة الحسابات</Link></div></article>)}
       </section>
     </div>
   );
@@ -6856,19 +6853,21 @@ async function AdminContentDetailsPage({ config, kind = "page", searchParams = {
 }
 
 async function AdminContentFormPage({ config, kind, mode, actor, searchParams = {} }: { config: DashboardRoleConfig; kind: AdminContentKind; mode: "add" | "edit"; actor?: DashboardActorContext | null; searchParams?: DashboardSearchParams }) {
-  const editing = mode === "edit";
   const contentResult = await listDashboardAdminContentItems();
   const selectedContent = selectEntityByParam(contentResult.data, searchParams, "content", "id", "slug");
-  const item = (editing && selectedContent?.kind === kind ? selectedContent : undefined) ?? contentResult.data.find((row) => row.kind === kind) ?? contentResult.data[0] ?? adminContentRows[0];
-  const title = kind === "article" ? (editing ? "تعديل خبر" : "إضافة خبر") : (editing ? "تعديل صفحة" : "إضافة صفحة");
-  const contentUploadReference = editing && item.id ? item.id : stableDashboardFormReference("admin", `content-${kind}`, actor, stringParam(searchParams, "draft") || item.slug || kind);
-  const savePayload = { title: editing ? item.title : "محتوى جديد", slug: editing ? item.slug : undefined, kind, category: editing ? item.category : "صفحات الموقع", author: editing ? item.author : "فريق المحتوى", excerpt: "ملخص قصير يظهر في البطاقات ونتائج البحث داخل المنصة.", seo: "مهابة، عقار، مساهمات", formReference: editing ? undefined : contentUploadReference };
-  const contentFields = [
-    ["العنوان", "title", editing ? item.title : ""],
-    ["الرابط", "slug", editing ? item.slug : ""],
-    ["التصنيف", "category", editing ? item.category : ""],
-    ["المحرر", "author", editing ? item.author : ""],
-    ["وسم SEO", "seo", editing ? "مهابة، عقار، مساهمات" : ""],
+  const matching = selectedContent?.kind === kind ? selectedContent : contentResult.data.find((row) => row.kind === kind);
+  const editing = mode === "edit" && Boolean(matching);
+  const item = matching ?? contentResult.data[0] ?? adminContentRows[0];
+  const title = kind === "article" ? (mode === "edit" ? "تعديل خبر أو مقال" : "إضافة خبر أو مقال") : (mode === "edit" ? "تعديل صفحة" : "إضافة صفحة");
+  // Uploads made before the first save are linked to the new item when it is saved.
+  const contentUploadReference = editing ? item.id : stableDashboardFormReference("admin", `content-${kind}`, actor, "new");
+  const savePayload = editing ? undefined : { formReference: contentUploadReference };
+  const contentFields: [string, string, string, string][] = [
+    ["العنوان", "title", editing ? item.title : "", "أدخل العنوان"],
+    ["الرابط (اختياري)", "slug", editing ? item.slug : "", "يُنشأ تلقائياً من العنوان"],
+    ["التصنيف", "category", editing ? item.category : kind === "article" ? "مقالات" : "صفحات الموقع", "مثال: أخبار، مقالات"],
+    ["المحرر", "author", editing ? item.author : "", "اسم الكاتب"],
+    ["وسم SEO", "seo", editing ? item.seo ?? "" : "", "كلمات مفتاحية مفصولة بفاصلة"],
   ];
   return (
     <div className="grid gap-5">
@@ -6880,10 +6879,11 @@ async function AdminContentFormPage({ config, kind, mode, actor, searchParams = 
           <h2 className="font-display text-xl font-extrabold text-[#1D1916]">بيانات المحتوى</h2>
           <input type="hidden" name="kind" value={kind} />
           <div className="mt-5 grid gap-4 md:grid-cols-2">
-            {contentFields.map(([label, name, value]) => (
+            {contentFields.map(([label, name, value, hint]) => (
               <label key={name} className="grid gap-2 text-sm font-extrabold text-[#1D1916]">
                 {label}
-                <input name={name} defaultValue={value} className="h-12 rounded-xl border bg-[#fffdf9] px-4 text-sm outline-none focus:border-[#A7815E]" style={{ borderColor: uiColors.border }} placeholder={`أدخل ${label}`} />
+                <input name={name} required={name === "title"} defaultValue={value} className="h-12 rounded-xl border bg-[#fffdf9] px-4 text-sm outline-none focus:border-[#A7815E]" style={{ borderColor: uiColors.border }} placeholder={hint} />
+                {name === "category" && kind === "article" ? <span className="text-xs font-bold text-[#6E6258]">إذا احتوى التصنيف على «أخبار» يظهر في صفحة الأخبار، وإلا في المدونة.</span> : null}
               </label>
             ))}
             <label className="grid gap-2 text-sm font-extrabold text-[#1D1916]">
@@ -6897,23 +6897,23 @@ async function AdminContentFormPage({ config, kind, mode, actor, searchParams = 
             </label>
             <label className="grid gap-2 text-sm font-extrabold text-[#1D1916] md:col-span-2">
               ملخص المحتوى
-              <textarea name="excerpt" defaultValue={editing ? "ملخص قصير يظهر في البطاقات ونتائج البحث داخل المنصة." : ""} className="min-h-28 rounded-xl border bg-[#fffdf9] p-4 text-sm outline-none focus:border-[#A7815E]" style={{ borderColor: uiColors.border }} placeholder="اكتب ملخص المحتوى" />
+              <textarea name="excerpt" defaultValue={editing ? item.excerpt ?? "" : ""} className="min-h-28 rounded-xl border bg-[#fffdf9] p-4 text-sm outline-none focus:border-[#A7815E]" style={{ borderColor: uiColors.border }} placeholder="اكتب ملخص المحتوى" />
             </label>
             <label className="grid gap-2 text-sm font-extrabold text-[#1D1916] md:col-span-2">
               نص المحتوى
-              <textarea name="body" defaultValue={editing ? "محتوى قابل للتحرير من لوحة الإدارة." : ""} className="min-h-36 rounded-xl border bg-[#fffdf9] p-4 text-sm outline-none focus:border-[#A7815E]" style={{ borderColor: uiColors.border }} placeholder="اكتب نص المحتوى" />
+              <textarea name="body" required={kind === "article"} defaultValue={editing ? item.body ?? "" : ""} className="min-h-72 leading-8 rounded-xl border bg-[#fffdf9] p-4 text-sm outline-none focus:border-[#A7815E]" style={{ borderColor: uiColors.border }} placeholder="اكتب نص المحتوى" />
             </label>
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
-            <AdminManagementActionButton action="content_save" entityId={editing ? item.id : undefined} slug={editing ? item.slug : undefined} title={savePayload.title} status={editing ? item.status : "draft"} payload={savePayload} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">{editing ? "حفظ التعديلات" : "إضافة المحتوى"}</AdminManagementActionButton>
+            <AdminManagementActionButton action="content_save" entityId={editing ? item.id : undefined} slug={editing ? item.slug : undefined} title={editing ? item.title : undefined} status={editing ? item.status : "draft"} payload={savePayload} redirectTo={editing ? undefined : dashboardHref("admin", kind === "article" ? "content/articles" : "content")} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">{editing ? "حفظ التعديلات" : "إضافة المحتوى"}</AdminManagementActionButton>
             <Link href={dashboardHref("admin", kind === "article" ? "content/articles" : "content")} className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-6 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إلغاء</Link>
           </div>
         </form>
         <aside className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}>
           <UploadCloud className="h-8 w-8 text-[#A7815E]" />
           <h3 className="mt-3 font-display text-xl font-extrabold text-[#1D1916]">الصورة الرئيسية</h3>
-          <p className="mt-2 text-sm font-bold leading-7 text-[#6E6258]">اختر صورة متوافقة مع هوية مهابة وتظهر في البطاقات والبنرات.</p>
-          <DashboardDocumentUploadButton scope="admin" entityType="content_image" entityId={contentUploadReference} label="الصورة الرئيسية" className="mt-4 inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>رفع صورة</DashboardDocumentUploadButton>
+          <p className="mt-2 text-sm font-bold leading-7 text-[#6E6258]">صورة JPG أو PNG أو WebP حتى 10MB، تظهر في البطاقات وصفحة المقال.</p>
+          <DashboardDocumentUploadButton scope="admin" entityType="content_image" entityId={contentUploadReference} label="الصورة الرئيسية" accept=".jpg,.jpeg,.png,.webp" className="mt-4 inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>رفع صورة</DashboardDocumentUploadButton>
         </aside>
       </section>
     </div>
@@ -6922,20 +6922,53 @@ async function AdminContentFormPage({ config, kind, mode, actor, searchParams = 
 
 async function AdminContentCardsPage({ config, type }: { config: DashboardRoleConfig; type: "categories" | "media" | "banners" | "faq" | "partners" }) {
   const map = {
-    categories: { title: "التصنيفات", subtitle: "إدارة تصنيفات الصفحات والأخبار والمقالات.", active: "content/categories", kind: "category" as DashboardAdminContentKind, items: ["أخبار السوق", "مقالات", "حوكمة", "خدمات عقارية", "سياسات", "مساعدة"], icon: Tag, cta: "حفظ التصنيف" },
-    media: { title: "الوسائط", subtitle: "إدارة الصور والملفات المستخدمة في صفحات الموقع والمقالات.", active: "content/media", kind: "media" as DashboardAdminContentKind, items: ["صورة الصفحة الرئيسية", "صورة عن مهابة", "دليل الاستثمار PDF", "صورة مقال السوق", "أيقونة خدمة", "ملف تعريفي"], icon: UploadCloud, cta: "حفظ الملف" },
-    banners: { title: "البنرات", subtitle: "إدارة بنرات الصفحة الرئيسية والصفحات الداخلية وحالة عرضها.", active: "content/banners", kind: "banner" as DashboardAdminContentKind, items: ["بنر الرئيسية", "بنر الخدمات", "بنر المساهمات", "بنر الأخبار", "بنر الشركاء", "بنر التواصل"], icon: LayoutIcon, cta: "حفظ البنر" },
-    faq: { title: "الأسئلة الشائعة", subtitle: "إدارة الأسئلة والأجوبة المعروضة للمستخدمين.", active: "content/faq", kind: "faq" as DashboardAdminContentKind, items: ["كيف أضيف أصل؟", "كيف تتم المراجعة؟", "ما هي المساهمات؟", "طرق الدفع", "التوثيق", "الدعم الفني"], icon: MessageSquare, cta: "حفظ السؤال" },
-    partners: { title: "الشركاء", subtitle: "إدارة شعارات وبيانات الشركاء وترتيب ظهورهم.", active: "content/partners", kind: "partner" as DashboardAdminContentKind, items: ["شركة البناء المتطور", "رواسي العقارية", "مدار للاستثمار", "أفق للتطوير", "وثق للخدمات", "الدار العقارية"], icon: Users, cta: "حفظ الشريك" },
+    categories: { title: "التصنيفات", subtitle: "إدارة تصنيفات الصفحات والأخبار والمقالات.", active: "content/categories", kind: "category" as DashboardAdminContentKind, name: "اسم التصنيف", text: "وصف التصنيف", add: "إضافة تصنيف", icon: Tag, note: "" },
+    media: { title: "الوسائط", subtitle: "إدارة الصور والملفات المستخدمة في صفحات الموقع والمقالات.", active: "content/media", kind: "media" as DashboardAdminContentKind, name: "اسم الملف", text: "وصف الملف", add: "إضافة عنصر وسائط", icon: UploadCloud, note: "صور المقالات تُرفع من صفحة المقال نفسه." },
+    banners: { title: "البنرات", subtitle: "إدارة بنرات الصفحة الرئيسية والصفحات الداخلية وحالة عرضها.", active: "content/banners", kind: "banner" as DashboardAdminContentKind, name: "عنوان البنر", text: "نص البنر", add: "إضافة بنر", icon: LayoutIcon, note: "لا يوجد مكان مخصص للبنرات في الموقع العام بعد، لذلك لا تظهر للزوار." },
+    faq: { title: "الأسئلة الشائعة", subtitle: "إدارة الأسئلة والأجوبة المعروضة للمستخدمين.", active: "content/faq", kind: "faq" as DashboardAdminContentKind, name: "السؤال", text: "الإجابة", add: "إضافة سؤال", icon: MessageSquare, note: "الأسئلة المنشورة تظهر في صفحة الأسئلة الشائعة." },
+    partners: { title: "الشركاء", subtitle: "إدارة بيانات الشركاء.", active: "content/partners", kind: "partner" as DashboardAdminContentKind, name: "اسم الشريك", text: "نبذة عن الشريك", add: "إضافة شريك", icon: Users, note: "لا يوجد قسم للشركاء في الموقع العام بعد، لذلك لا يظهرون للزوار." },
   }[type];
-  const cardSlug = (title: string) => `admin-${type}-${settingsFieldName(title)}`;
   const contentResult = await listDashboardAdminContentItems();
-  const liveRows = contentResult.data.filter((row) => row.kind === map.kind);
-  const cards = liveRows.length
-    ? liveRows.map((row) => ({ key: row.id, title: row.title, subtitle: row.category, status: row.status, updatedAt: row.updatedAt, row }))
-    : map.items.map((item, index) => ({ key: item, title: item, subtitle: type === "media" ? "وسيط غير محفوظ بعد" : `${index + 2} عناصر مرتبطة`, status: "review" as DashboardAdminContentStatus, updatedAt: null as string | null, row: null, order: index + 1, slug: cardSlug(item) }));
+  const rows = contentResult.data.filter((row) => row.kind === map.kind);
   const CardIcon = map.icon;
-  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminContentHeader title={map.title} subtitle={map.subtitle} /><AdminContentNav activePath={map.active} />{contentResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل عناصر المحتوى الحية، وتم عرض عناصر قابلة للحفظ.</section> : null}<section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{cards.map((card) => { const meta = adminContentStatusMeta[card.status]; return <article key={card.key} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex items-start justify-between gap-4"><CardIcon className="h-7 w-7 text-[#A7815E]" /><StatusPill label={meta.label} tone={meta.tone} /></div><h3 className="mt-4 font-display text-xl font-extrabold text-[#1D1916]">{card.title}</h3><p className="mt-2 text-sm font-bold leading-7 text-[#6E6258]">{card.row ? `آخر تحديث: ${card.updatedAt}` : card.subtitle}</p><div className="mt-4 flex flex-wrap gap-2">{card.row ? <><AdminManagementActionButton action="content_status" entityId={card.row.id} slug={card.row.slug} title={card.row.title} status="published" className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-[#087342] px-3 text-xs font-extrabold text-white">نشر</AdminManagementActionButton><AdminManagementActionButton action="content_status" entityId={card.row.id} slug={card.row.slug} title={card.row.title} status="archived" className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border bg-white px-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>أرشفة</AdminManagementActionButton></> : <AdminManagementActionButton action="content_save" slug={card.slug} title={card.title} status="draft" payload={{ slug: card.slug, title: card.title, kind: map.kind, category: map.title, section: type, order: card.order, excerpt: card.subtitle, body: `${map.title}: ${card.title}` }} className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>{map.cta}</AdminManagementActionButton>}</div></article>; })}</section></div>;
+  const inputClass = "rounded-xl border bg-[#fffdf9] px-4 text-sm font-bold outline-none focus:border-[#A7815E]";
+  return (
+    <div className="grid gap-5">
+      <DashboardTopbar config={config} />
+      <AdminContentHeader title={map.title} subtitle={map.subtitle} />
+      <AdminContentNav activePath={map.active} />
+      {contentResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل عناصر المحتوى الحية.</section> : null}
+      {map.note ? <p className="text-sm font-extrabold text-[#8F6B4C]">{map.note}</p> : null}
+      {/* The key remounts the form, and so clears it, once a new item appears. */}
+      <form key={rows.length} className="grid gap-3 rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}>
+        <h2 className="font-display text-xl font-extrabold text-[#1D1916]">{map.add}</h2>
+        <input name="title" required placeholder={map.name} aria-label={map.name} className={cn(inputClass, "h-12")} style={{ borderColor: uiColors.border }} />
+        <textarea name="body" required={type === "faq"} placeholder={map.text} aria-label={map.text} className={cn(inputClass, "min-h-24 py-3")} style={{ borderColor: uiColors.border }} />
+        <AdminManagementActionButton action="content_save" status="published" payload={{ kind: map.kind, category: map.title, status: "published" }} className="min-h-11 justify-self-start rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">{map.add}</AdminManagementActionButton>
+      </form>
+      {rows.length === 0 ? <p className="rounded-[18px] border bg-white p-5 text-sm font-bold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد عناصر بعد.</p> : null}
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {rows.map((row) => {
+          const meta = adminContentStatusMeta[row.status];
+          return (
+            <article key={row.id} className="rounded-[20px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}>
+              <div className="flex items-start justify-between gap-4"><CardIcon className="h-7 w-7 text-[#A7815E]" /><StatusPill label={meta.label} tone={meta.tone} /></div>
+              <form className="mt-4 grid gap-2">
+                <input name="title" required defaultValue={row.title} aria-label={map.name} className={cn(inputClass, "h-11")} style={{ borderColor: uiColors.border }} />
+                <textarea name="body" defaultValue={row.body ?? ""} aria-label={map.text} className={cn(inputClass, "min-h-24 py-3")} style={{ borderColor: uiColors.border }} />
+                <AdminManagementActionButton action="content_save" entityId={row.id} slug={row.slug} status={row.status} payload={{ kind: map.kind, category: row.category, author: row.author, excerpt: row.excerpt ?? "", seo: row.seo ?? "", status: row.status }} className="min-h-10 rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]">حفظ التعديلات</AdminManagementActionButton>
+              </form>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {row.status === "published"
+                  ? <AdminManagementActionButton action="content_status" entityId={row.id} slug={row.slug} title={row.title} status="archived" collectFormValues={false} className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border bg-white px-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إخفاء</AdminManagementActionButton>
+                  : <AdminManagementActionButton action="content_status" entityId={row.id} slug={row.slug} title={row.title} status="published" collectFormValues={false} className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-[#087342] px-3 text-xs font-extrabold text-white">نشر</AdminManagementActionButton>}
+              </div>
+            </article>
+          );
+        })}
+      </section>
+    </div>
+  );
 }
 
 const LayoutIcon = BriefcaseBusiness;
@@ -7318,7 +7351,7 @@ async function AdminRevenuePage({ config }: { config: DashboardRoleConfig }) {
     ...metrics.series.map((point) => ({ النوع: "إيراد شهري", البند: point.label, المبلغ: point.value, النسبة: "" })),
   ];
   const growthTone: TrendTone = metrics.growthPct >= 0 ? "green" : "red";
-  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminFinanceHeader title="الإيرادات" subtitle="تحليل إيرادات المنصة حسب الفترة ومصادر الدخل ونسب النمو." /><AdminFinanceKpis cards={[{ label: "إجمالي الإيرادات", value: formatSar(metrics.totalRevenue), unit: financial.source === "supabase" ? "ريال سعودي" : "بيانات تجريبية", icon: "circle-dollar", tone: "gold" }, { label: "إجمالي هذا الشهر", value: formatSar(metrics.currentMonthRevenue), unit: "ريال سعودي", icon: "chart", tone: "green" }, { label: "إجمالي الشهر الماضي", value: formatSar(metrics.previousMonthRevenue), unit: "ريال سعودي", icon: "chart", tone: "gold" }, { label: "نسبة النمو", value: `${metrics.growthPct.toFixed(2)}%`, unit: "عن الشهر الماضي", icon: "shield", tone: growthTone }]} />{financial.error ? <section className="rounded-[18px] border bg-[#fff8f2] p-4 text-sm font-bold text-[#8F6B4C]" style={{ borderColor: "#efdbc8" }}>تعذر تحميل بيانات Supabase المالية، ويتم عرض بيانات احتياطية مؤقتة: {financial.error}</section> : null}<AdminFinanceNav activePath="revenue" /><section className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-xl font-extrabold text-[#1D1916]">نظرة عامة على الإيرادات</h2><div className="flex gap-2"><Link href={dashboardHref("admin", "revenue?range=month")} className="inline-flex h-10 items-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>شهري</Link><Link href={dashboardHref("admin", "revenue?range=12m")} className="inline-flex h-10 items-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>آخر 12 شهر</Link><FinancialExportButton filename="mahabah-revenue.csv" rows={exportRows} className="h-10 rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تصدير</FinancialExportButton></div></div><RevenueLineChart series={metrics.series} /></section><section className="grid gap-4 lg:grid-cols-2"><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">مصادر الإيرادات</h3><div className="mt-5 flex flex-col gap-4 md:flex-row md:items-center"><RevenueDonut sources={metrics.sources} total={metrics.totalRevenue} /><div className="grid flex-1 gap-3">{metrics.sources.map((source) => <div key={source.label} className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm font-extrabold text-[#1D1916]"><span className="h-3 w-3 rounded-full" style={{ backgroundColor: source.color }} />{source.label}</span><span className="text-sm font-bold text-[#6E6258]">{formatSar(source.value)} · {source.pct}</span></div>)}</div></div></article><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">تفصيل الإيرادات</h3><div className="mt-4 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-[#6E6258]" style={{ borderColor: uiColors.border }}><th className="py-3 text-right">البند</th><th className="py-3 text-right">المبلغ</th><th className="py-3 text-right">النسبة</th></tr></thead><tbody>{metrics.sources.map((source) => <tr key={source.label} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="py-3 font-extrabold text-[#1D1916]">{source.label}</td><td className="py-3 font-bold text-[#1D1916]">{formatSar(source.value)}</td><td className="py-3 font-bold text-[#6E6258]">{source.pct}</td></tr>)}<tr><td className="py-3 font-extrabold text-[#1D1916]">الإجمالي</td><td className="py-3 font-extrabold text-[#A54118]">{formatSar(metrics.totalRevenue)}</td><td className="py-3 font-extrabold text-[#1D1916]">{metrics.totalRevenue > 0 ? "100%" : "0%"}</td></tr></tbody></table></div></article></section></div>;
+  return <div className="grid gap-5"><DashboardTopbar config={config} /><AdminFinanceHeader title="الإيرادات" subtitle="تحليل إيرادات المنصة حسب الفترة ومصادر الدخل ونسب النمو." /><AdminFinanceKpis cards={[{ label: "إجمالي الإيرادات", value: formatSar(metrics.totalRevenue), unit: financial.source === "supabase" ? "ريال سعودي" : "بيانات تجريبية", icon: "circle-dollar", tone: "gold" }, { label: "إجمالي هذا الشهر", value: formatSar(metrics.currentMonthRevenue), unit: "ريال سعودي", icon: "chart", tone: "green" }, { label: "إجمالي الشهر الماضي", value: formatSar(metrics.previousMonthRevenue), unit: "ريال سعودي", icon: "chart", tone: "gold" }, { label: "نسبة النمو", value: `${metrics.growthPct.toFixed(2)}%`, unit: "عن الشهر الماضي", icon: "shield", tone: growthTone }]} />{financial.error ? <section className="rounded-[18px] border bg-[#fff8f2] p-4 text-sm font-bold text-[#8F6B4C]" style={{ borderColor: "#efdbc8" }}>تعذر تحميل البيانات المالية، ويتم عرض بيانات احتياطية مؤقتة: {financial.error}</section> : null}<AdminFinanceNav activePath="revenue" /><section className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-xl font-extrabold text-[#1D1916]">نظرة عامة على الإيرادات</h2><div className="flex gap-2"><Link href={dashboardHref("admin", "revenue?range=month")} className="inline-flex h-10 items-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>شهري</Link><Link href={dashboardHref("admin", "revenue?range=12m")} className="inline-flex h-10 items-center rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>آخر 12 شهر</Link><FinancialExportButton filename="mahabah-revenue.csv" rows={exportRows} className="h-10 rounded-xl border px-4 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تصدير</FinancialExportButton></div></div><RevenueLineChart series={metrics.series} /></section><section className="grid gap-4 lg:grid-cols-2"><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">مصادر الإيرادات</h3><div className="mt-5 flex flex-col gap-4 md:flex-row md:items-center"><RevenueDonut sources={metrics.sources} total={metrics.totalRevenue} /><div className="grid flex-1 gap-3">{metrics.sources.map((source) => <div key={source.label} className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm font-extrabold text-[#1D1916]"><span className="h-3 w-3 rounded-full" style={{ backgroundColor: source.color }} />{source.label}</span><span className="text-sm font-bold text-[#6E6258]">{formatSar(source.value)} · {source.pct}</span></div>)}</div></div></article><article className="rounded-[22px] border bg-white p-5 shadow-card" style={{ borderColor: uiColors.border }}><h3 className="font-display text-xl font-extrabold text-[#1D1916]">تفصيل الإيرادات</h3><div className="mt-4 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-[#6E6258]" style={{ borderColor: uiColors.border }}><th className="py-3 text-right">البند</th><th className="py-3 text-right">المبلغ</th><th className="py-3 text-right">النسبة</th></tr></thead><tbody>{metrics.sources.map((source) => <tr key={source.label} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="py-3 font-extrabold text-[#1D1916]">{source.label}</td><td className="py-3 font-bold text-[#1D1916]">{formatSar(source.value)}</td><td className="py-3 font-bold text-[#6E6258]">{source.pct}</td></tr>)}<tr><td className="py-3 font-extrabold text-[#1D1916]">الإجمالي</td><td className="py-3 font-extrabold text-[#A54118]">{formatSar(metrics.totalRevenue)}</td><td className="py-3 font-extrabold text-[#1D1916]">{metrics.totalRevenue > 0 ? "100%" : "0%"}</td></tr></tbody></table></div></article></section></div>;
 }
 
 function FinanceFacts({ facts }: { facts: [string, string][] }) {
@@ -7400,7 +7433,8 @@ const adminReportRows: AdminReportRow[] = [
   { id: "RPT-9005", name: "سجل الاعتمادات", kind: "تشغيلي", owner: "مركز المراجعة", period: "آخر 90 يوم", status: "مجدول", downloads: 9, updatedAt: "09/06/2026" },
 ];
 
-const reportSeries = [72, 86, 64, 118, 104, 138, 126, 168, 154, 182, 171, 205];
+// Shown when there is nothing to chart: a flat line, never an invented trend.
+const reportSeries = new Array<number>(12).fill(0);
 
 function AdminReportsHeader({ title, subtitle, exportRows, filename }: { title: string; subtitle: string; exportRows: Array<Record<string, string | number | null | undefined>>; filename: string }) {
   return <AdminPageHeader title={title} description={subtitle} actions={<FinancialExportButton filename={filename} rows={exportRows} className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#E5DED6] bg-white px-3 text-xs font-extrabold text-[#3B332C] transition hover:border-[#A7815E]/60">تصدير CSV</FinancialExportButton>} />;
@@ -7769,17 +7803,14 @@ function SettingsCheckboxSwitch({ name, defaultChecked = true, readOnly = false,
   </label>;
 }
 
-function SettingsActionButton({ settingsKey, label, payload, className, style, children }: { settingsKey: string; label: string; payload?: Record<string, string | number | boolean | null>; className?: string; style?: CSSProperties; children: ReactNode }) {
-  return <AdminManagementActionButton action="settings_save" slug={settingsKey} title={label} payload={{ label, ...payload }} className={className} style={style}>{children}</AdminManagementActionButton>;
-}
-
 function SettingsToggleRow({ label, detail, on = true }: { label: string; detail?: string; on?: boolean }) {
   const fieldName = settingsFieldName(label);
   return <div className="flex w-full items-center justify-between gap-4 border-b py-3 text-right last:border-b-0" style={{ borderColor: uiColors.border }}><span><span className="block text-sm font-extrabold text-[#1D1916]">{label}</span>{detail ? <span className="mt-1 block text-xs font-bold text-[#8A7E73]">{detail}</span> : null}</span><SettingsCheckboxSwitch name={fieldName} defaultChecked={on} label={label} /></div>;
 }
 
-function SettingsSaveBar({ settingsKey = "admin_settings", label = "إعدادات الإدارة", section }: { settingsKey?: string; label?: string; section?: string }) {
-  return <div className="flex justify-start"><AdminManagementActionButton action="settings_save" slug={settingsKey} title={label} payload={{ label, ...(section ? { section } : {}) }} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">حفظ التغييرات</AdminManagementActionButton></div>;
+async function SettingsSaveBar({ settingsKey = "admin_settings", label = "إعدادات الإدارة", section }: { settingsKey?: string; label?: string; section?: string }) {
+  const saved = (await listDashboardPlatformSettings(settingsKey)).data.find((setting) => setting.key === settingsKey);
+  return <div className="flex justify-start">{saved ? <RestoreFormValues values={saved.value as Record<string, unknown>} /> : null}<AdminManagementActionButton action="settings_save" slug={settingsKey} title={label} payload={{ label, ...(section ? { section } : {}) }} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">حفظ التغييرات</AdminManagementActionButton></div>;
 }
 
 function SiteMiniPreview({ compact = false }: { compact?: boolean }) {
@@ -7788,7 +7819,7 @@ function SiteMiniPreview({ compact = false }: { compact?: boolean }) {
 
 function AdminSettingsShell({ config, kind, children }: { config: DashboardRoleConfig; kind: AdminSettingsKind; children: ReactNode }) {
   const meta = settingsMeta[kind];
-  return <div className="grid gap-5" data-dashboard-form><DashboardTopbar config={config} /><AdminSettingsHeader meta={meta} /><AdminSettingsNav activePath={meta.active} />{children}</div>;
+  return <div className="grid gap-5" data-dashboard-form><DashboardTopbar config={config} /><AdminSettingsHeader meta={meta} /><AdminSettingsNav activePath={meta.active} /><p className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold leading-7 text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>{kind === "integrations" ? "هذه التكاملات للعرض فقط ولم يتم ربط أي خدمة خارجية بعد." : "تُحفظ هذه الإعدادات في لوحة الإدارة، لكنها غير مربوطة بعد بالموقع العام ولا تغيّر ما يظهر للزوار."}</p>{children}</div>;
 }
 
 function AdminSiteSettingsPage({ config }: { config: DashboardRoleConfig }) {
@@ -7797,14 +7828,14 @@ function AdminSiteSettingsPage({ config }: { config: DashboardRoleConfig }) {
 
 function AdminIdentitySettingsPage({ config }: { config: DashboardRoleConfig }) {
   const colors = [["Copper Light", "#B89A7A"], ["Warm Beige", "#C8B8A4"], ["Soft Stone", "#D9D1C7"], ["Light Background", "#F6F4F1"], ["White", "#FFFFFF"], ["النحاسي", "#A7815E"], ["الأسود الفاخر", "#1D1916"]];
-  return <AdminSettingsShell config={config} kind="identity"><section className="grid gap-4 xl:grid-cols-[0.8fr_1.4fr]"><SettingsPanel title="معاينة الهوية البصرية"><SiteMiniPreview compact /></SettingsPanel><div className="grid gap-4"><SettingsPanel title="الشعار"><div className="grid gap-4 md:grid-cols-3">{["الشعار الرئيسي", "الشعار الثانوي", "أيقونة الموقع"].map((label, index) => <div key={label} className="grid place-items-center gap-3 rounded-2xl border p-5 text-center" style={{ borderColor: uiColors.border }}><div className={cn("grid h-24 w-full place-items-center rounded-xl", index === 2 ? "bg-[#1D1916]" : "bg-white")}><strong className={cn("font-display text-3xl", index === 2 ? "text-white" : "text-[#1D1916]")}>{index === 2 ? "م" : "مهابة"}</strong></div><p className="text-sm font-extrabold text-[#5f5953]">{label}</p><div className="flex gap-2"><DashboardDocumentUploadButton scope="admin" entityType="brand_asset" label={label} className="grid cursor-pointer rounded-lg border p-2" style={{ borderColor: uiColors.border }}><UploadCloud className="h-4 w-4" /></DashboardDocumentUploadButton><SettingsActionButton settingsKey={"brand-asset-delete-" + label} label={"حذف " + label} payload={{ asset: label, deleteRequested: true }} className="rounded-lg border px-3 py-2 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>حذف</SettingsActionButton></div></div>)}</div></SettingsPanel><SettingsPanel title="الألوان"><div className="grid grid-cols-2 gap-3 md:grid-cols-7">{colors.map(([name, color]) => <div key={name} className="text-center"><span className="block h-16 rounded-xl border" style={{ backgroundColor: color, borderColor: uiColors.border }} /><p className="mt-2 text-xs font-bold text-[#5f5953]">{name}</p><p className="text-xs font-extrabold text-[#1D1916]">{color}</p></div>)}</div></SettingsPanel></div></section><section className="grid gap-4 lg:grid-cols-3"><SettingsPanel title="الخطوط"><div className="grid gap-3"><SettingsInput label="الخط الأساسي" value="Tajawal Bold" /><SettingsInput label="الخط الثانوي" value="Tajawal Regular" /></div></SettingsPanel><SettingsPanel title="أنماط العناصر"><div className="grid gap-3"><SettingsActionButton settingsKey="identity-primary-button" label="تحديث الزر الأساسي" payload={{ component: "primary_button" }} className="min-h-11 rounded-xl bg-[#A7815E] px-4 text-sm font-extrabold text-white">زر أساسي</SettingsActionButton><SettingsActionButton settingsKey="identity-secondary-button" label="تحديث الزر الثانوي" payload={{ component: "secondary_button" }} className="min-h-11 rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>زر ثانوي</SettingsActionButton><SettingsInput label="حقول الإدخال" value="نص الحقل" /></div></SettingsPanel><SettingsPanel title="الخلفيات والأنماط"><div className="grid grid-cols-2 gap-3"><div className="h-28 rounded-xl border bg-[#f7f5f2]" style={{ borderColor: uiColors.border }} /><div className="relative h-28 overflow-hidden rounded-xl border" style={{ borderColor: uiColors.border }}><Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-60 grayscale sepia" sizes="220px" /></div></div></SettingsPanel></section><SettingsSaveBar settingsKey="identity-settings" label="إعدادات الهوية البصرية" section="identity" /></AdminSettingsShell>;
+  return <AdminSettingsShell config={config} kind="identity"><section className="grid gap-4 xl:grid-cols-[0.8fr_1.4fr]"><SettingsPanel title="معاينة الهوية البصرية"><SiteMiniPreview compact /></SettingsPanel><div className="grid gap-4"><SettingsPanel title="الشعار"><div className="grid gap-4 md:grid-cols-3">{["الشعار الرئيسي", "الشعار الثانوي", "أيقونة الموقع"].map((label, index) => <div key={label} className="grid place-items-center gap-3 rounded-2xl border p-5 text-center" style={{ borderColor: uiColors.border }}><div className={cn("grid h-24 w-full place-items-center rounded-xl", index === 2 ? "bg-[#1D1916]" : "bg-white")}><strong className={cn("font-display text-3xl", index === 2 ? "text-white" : "text-[#1D1916]")}>{index === 2 ? "م" : "مهابة"}</strong></div><p className="text-sm font-extrabold text-[#5f5953]">{label}</p><div className="flex gap-2"><DashboardDocumentUploadButton scope="admin" entityType="brand_asset" label={label} className="grid cursor-pointer rounded-lg border p-2" style={{ borderColor: uiColors.border }}><UploadCloud className="h-4 w-4" /></DashboardDocumentUploadButton></div></div>)}</div></SettingsPanel><SettingsPanel title="الألوان"><div className="grid grid-cols-2 gap-3 md:grid-cols-7">{colors.map(([name, color]) => <div key={name} className="text-center"><span className="block h-16 rounded-xl border" style={{ backgroundColor: color, borderColor: uiColors.border }} /><p className="mt-2 text-xs font-bold text-[#5f5953]">{name}</p><p className="text-xs font-extrabold text-[#1D1916]">{color}</p></div>)}</div></SettingsPanel></div></section><section className="grid gap-4 lg:grid-cols-3"><SettingsPanel title="الخطوط"><div className="grid gap-3"><SettingsInput label="الخط الأساسي" value="Tajawal Bold" /><SettingsInput label="الخط الثانوي" value="Tajawal Regular" /></div></SettingsPanel><SettingsPanel title="أنماط العناصر"><div className="grid gap-3"><SettingsInput label="حقول الإدخال" value="نص الحقل" /></div></SettingsPanel><SettingsPanel title="الخلفيات والأنماط"><div className="grid grid-cols-2 gap-3"><div className="h-28 rounded-xl border bg-[#f7f5f2]" style={{ borderColor: uiColors.border }} /><div className="relative h-28 overflow-hidden rounded-xl border" style={{ borderColor: uiColors.border }}><Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-60 grayscale sepia" sizes="220px" /></div></div></SettingsPanel></section><SettingsSaveBar settingsKey="identity-settings" label="إعدادات الهوية البصرية" section="identity" /></AdminSettingsShell>;
 }
 
 async function AdminHomepageSettingsPage({ config }: { config: DashboardRoleConfig }) {
   const settings = await listDashboardPlatformSettings();
   const sections = ["شركاؤنا", "أحدث الأخبار", "الإحصائيات", "عن مهابة", "خدماتنا", "المشاريع المميزة"];
   const sectionVisible = (item: string, fallback: boolean) => platformSettingBoolean(settings.data, `homepage_section_${settingsFieldName(item)}_visible`, fallback);
-  return <AdminSettingsShell config={config} kind="homepage"><section className="grid gap-4 xl:grid-cols-[0.9fr_1.6fr]"><SettingsPanel title="معاينة الصفحة الرئيسية"><SiteMiniPreview /></SettingsPanel><SettingsPanel title="إعدادات العرض"><div className="grid gap-4 lg:grid-cols-3"><div className="relative min-h-40 overflow-hidden rounded-xl border" style={{ borderColor: uiColors.border }}><Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-70 grayscale sepia" sizes="300px" /></div><div className="grid gap-3 lg:col-span-2"><SettingsSelect label="نوع العرض" value="منزلق (Slider)" /><SettingsInput label="العنوان الرئيسي" value="استثمر بثقة في عقارك" /><SettingsInput label="النص الفرعي" value="منصة متكاملة لإدارة الأصول والمساهمات العقارية بكفاءة وشفافية" /><SettingsToggleRow label="الانتقال التلقائي" /><SettingsToggleRow label="عرض نقاط التنقل" /></div></div></SettingsPanel></section><SettingsPanel title="الأقسام الظاهرة في الصفحة الرئيسية"><div className="grid gap-3 md:grid-cols-6">{sections.map((item, index) => <div key={item} className="flex min-h-12 items-center justify-between rounded-xl border bg-[#fffdf9] px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}><span>{item}</span><SettingsCheckboxSwitch name={`homepage_section_${settingsFieldName(item)}_visible`} defaultChecked={sectionVisible(item, index !== 0)} label={`عرض قسم ${item}`} /></div>)}</div></SettingsPanel><section className="grid gap-4 lg:grid-cols-3"><SettingsPanel title="إعدادات SEO للصفحة الرئيسية"><div className="grid gap-3"><SettingsInput label="عنوان الصفحة" value="منصة إدارة المساهمات العقارية | مهابة" /><SettingsInput label="الوصف التعريفي" value="منصة متكاملة لإدارة الأصول والمساهمات العقارية بكفاءة وشفافية عالية." /><SettingsInput label="الكلمات المفتاحية" value="مساهمات عقارية، إدارة أصول، استثمار عقاري" /></div></SettingsPanel><SettingsPanel title="إعدادات الإحصائيات"><div className="grid gap-3">{["إجمالي الأصول المدارة", "عدد المساهمات", "عدد المستثمرين", "القيمة الإجمالية"].map((item) => <SettingsToggleRow key={item} label={item} />)}<SettingsActionButton settingsKey="homepage-stat-add" label="إضافة إحصائية" payload={{ section: "homepage_stats", createRequested: true }} className="min-h-11 rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إضافة إحصائية +</SettingsActionButton></div></SettingsPanel><SettingsPanel title="إعدادات المشاريع المميزة"><div className="grid gap-3"><SettingsSelect label="عدد المشاريع المعروضة" value="6 مشاريع" /><SettingsSelect label="ترتيب العرض" value="الأحدث أولاً" /><SettingsToggleRow label="عرض أزرار التنقل" /><SettingsToggleRow label="عرض زر عرض جميع المشاريع" /></div></SettingsPanel></section><SettingsSaveBar settingsKey="homepage-settings" label="إعدادات الصفحة الرئيسية" section="homepage" /></AdminSettingsShell>;
+  return <AdminSettingsShell config={config} kind="homepage"><section className="grid gap-4 xl:grid-cols-[0.9fr_1.6fr]"><SettingsPanel title="معاينة الصفحة الرئيسية"><SiteMiniPreview /></SettingsPanel><SettingsPanel title="إعدادات العرض"><div className="grid gap-4 lg:grid-cols-3"><div className="relative min-h-40 overflow-hidden rounded-xl border" style={{ borderColor: uiColors.border }}><Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-70 grayscale sepia" sizes="300px" /></div><div className="grid gap-3 lg:col-span-2"><SettingsSelect label="نوع العرض" value="منزلق (Slider)" /><SettingsInput label="العنوان الرئيسي" value="استثمر بثقة في عقارك" /><SettingsInput label="النص الفرعي" value="منصة متكاملة لإدارة الأصول والمساهمات العقارية بكفاءة وشفافية" /><SettingsToggleRow label="الانتقال التلقائي" /><SettingsToggleRow label="عرض نقاط التنقل" /></div></div></SettingsPanel></section><SettingsPanel title="الأقسام الظاهرة في الصفحة الرئيسية"><div className="grid gap-3 md:grid-cols-6">{sections.map((item, index) => <div key={item} className="flex min-h-12 items-center justify-between rounded-xl border bg-[#fffdf9] px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}><span>{item}</span><SettingsCheckboxSwitch name={`homepage_section_${settingsFieldName(item)}_visible`} defaultChecked={sectionVisible(item, index !== 0)} label={`عرض قسم ${item}`} /></div>)}</div></SettingsPanel><section className="grid gap-4 lg:grid-cols-3"><SettingsPanel title="إعدادات SEO للصفحة الرئيسية"><div className="grid gap-3"><SettingsInput label="عنوان الصفحة" value="منصة إدارة المساهمات العقارية | مهابة" /><SettingsInput label="الوصف التعريفي" value="منصة متكاملة لإدارة الأصول والمساهمات العقارية بكفاءة وشفافية عالية." /><SettingsInput label="الكلمات المفتاحية" value="مساهمات عقارية، إدارة أصول، استثمار عقاري" /></div></SettingsPanel><SettingsPanel title="إعدادات الإحصائيات"><div className="grid gap-3">{["إجمالي الأصول المدارة", "عدد المساهمات", "عدد المستثمرين", "القيمة الإجمالية"].map((item) => <SettingsToggleRow key={item} label={item} />)}</div></SettingsPanel><SettingsPanel title="إعدادات المشاريع المميزة"><div className="grid gap-3"><SettingsSelect label="عدد المشاريع المعروضة" value="6 مشاريع" /><SettingsSelect label="ترتيب العرض" value="الأحدث أولاً" /><SettingsToggleRow label="عرض أزرار التنقل" /><SettingsToggleRow label="عرض زر عرض جميع المشاريع" /></div></SettingsPanel></section><SettingsSaveBar settingsKey="homepage-settings" label="إعدادات الصفحة الرئيسية" section="homepage" /></AdminSettingsShell>;
 }
 
 const headerItems = [["الرئيسية", "الصفحة الرئيسية", true], ["عن مهابة", "/about", true], ["المشاريع", "/projects", true], ["الخدمات", "/services", true], ["الأخبار", "/news", true], ["تواصل معنا", "/contact", true], ["الوظائف", "/careers", false]] as const;
@@ -7812,7 +7843,7 @@ const headerItems = [["الرئيسية", "الصفحة الرئيسية", true]
 async function AdminHeaderSettingsPage({ config }: { config: DashboardRoleConfig }) {
   const settings = await listDashboardPlatformSettings();
   const headerNavActive = (label: string, fallback: boolean) => platformSettingBoolean(settings.data, `header_nav_${settingsFieldName(label)}_active`, fallback);
-  return <AdminSettingsShell config={config} kind="header"><section className="grid gap-4 xl:grid-cols-[0.9fr_1.4fr_0.8fr]"><SettingsPanel title="معاينة الشريط الرئيسي"><SiteMiniPreview /></SettingsPanel><SettingsPanel title="عناصر الشريط الرئيسي"><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 560 }}><thead><tr className="border-b text-[#6E6258]" style={{ borderColor: uiColors.border }}><th className="py-3 text-right">#</th><th className="py-3 text-right">العنصر</th><th className="py-3 text-right">الرابط</th><th className="py-3 text-right">مفعل</th><th className="py-3 text-right">ترتيب</th></tr></thead><tbody>{headerItems.map(([label, link, active], index) => <tr key={label} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="py-3 font-bold">{String(index + 1).padStart(2, "0")}</td><td className="py-3 font-extrabold text-[#1D1916]">{label}</td><td className="py-3"><span className="rounded-lg border px-3 py-2 text-xs font-bold text-[#5f5953]" style={{ borderColor: uiColors.border }}>{link}</span></td><td className="py-3"><SettingsCheckboxSwitch name={`header_nav_${settingsFieldName(label)}_active`} defaultChecked={headerNavActive(label, active)} label={`تفعيل ${label}`} /></td><td className="py-3"><span className="rounded-lg border px-3 py-2 text-xs font-bold" style={{ borderColor: uiColors.border }}>{index + 1}</span></td></tr>)}</tbody></table></div><SettingsActionButton settingsKey="header-nav-add" label="إضافة عنصر جديد" payload={{ section: "header_navigation", createRequested: true }} className="mt-4 min-h-11 w-full rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إضافة عنصر جديد +</SettingsActionButton></SettingsPanel><SettingsPanel title="إعدادات عامة"><div className="grid gap-4"><SettingsSelect label="نمط الشريط" value="شفاف (Transparent)" /><SettingsSelect label="تثبيت الشريط" value="تثبيت عند التمرير" /><div className="grid grid-cols-3 gap-2 text-center text-xs font-bold"><SettingsActionButton settingsKey="header-style-transparent" label="تغيير نمط الشريط إلى شفاف" payload={{ headerStyle: "transparent" }} className="rounded-xl border p-3" style={{ borderColor: uiColors.border }}>شفاف</SettingsActionButton><SettingsActionButton settingsKey="header-style-light" label="تغيير نمط الشريط إلى فاتح" payload={{ headerStyle: "light" }} className="rounded-xl border p-3" style={{ borderColor: uiColors.border }}>فاتح</SettingsActionButton><SettingsActionButton settingsKey="header-style-dark" label="تغيير نمط الشريط إلى داكن" payload={{ headerStyle: "dark" }} className="rounded-xl border bg-[#1D1916] p-3 text-white" style={{ borderColor: uiColors.border }}>داكن</SettingsActionButton></div><SettingsToggleRow label="عرض الشريط في الجوال" /><SettingsToggleRow label="إظهار زر طلب استشارة" /><SettingsToggleRow label="إظهار اللغة" on={false} /></div></SettingsPanel></section><SettingsSaveBar settingsKey="header-settings" label="إعدادات الشريط الرئيسي" section="header" /></AdminSettingsShell>;
+  return <AdminSettingsShell config={config} kind="header"><section className="grid gap-4 xl:grid-cols-[0.9fr_1.4fr_0.8fr]"><SettingsPanel title="معاينة الشريط الرئيسي"><SiteMiniPreview /></SettingsPanel><SettingsPanel title="عناصر الشريط الرئيسي"><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 560 }}><thead><tr className="border-b text-[#6E6258]" style={{ borderColor: uiColors.border }}><th className="py-3 text-right">#</th><th className="py-3 text-right">العنصر</th><th className="py-3 text-right">الرابط</th><th className="py-3 text-right">مفعل</th><th className="py-3 text-right">ترتيب</th></tr></thead><tbody>{headerItems.map(([label, link, active], index) => <tr key={label} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="py-3 font-bold">{String(index + 1).padStart(2, "0")}</td><td className="py-3 font-extrabold text-[#1D1916]">{label}</td><td className="py-3"><span className="rounded-lg border px-3 py-2 text-xs font-bold text-[#5f5953]" style={{ borderColor: uiColors.border }}>{link}</span></td><td className="py-3"><SettingsCheckboxSwitch name={`header_nav_${settingsFieldName(label)}_active`} defaultChecked={headerNavActive(label, active)} label={`تفعيل ${label}`} /></td><td className="py-3"><span className="rounded-lg border px-3 py-2 text-xs font-bold" style={{ borderColor: uiColors.border }}>{index + 1}</span></td></tr>)}</tbody></table></div></SettingsPanel><SettingsPanel title="إعدادات عامة"><div className="grid gap-4"><SettingsSelect label="نمط الشريط" value="شفاف (Transparent)" /><SettingsSelect label="تثبيت الشريط" value="تثبيت عند التمرير" /><div className="grid grid-cols-3 gap-2 text-center text-xs font-bold"></div><SettingsToggleRow label="عرض الشريط في الجوال" /><SettingsToggleRow label="إظهار زر طلب استشارة" /><SettingsToggleRow label="إظهار اللغة" on={false} /></div></SettingsPanel></section><SettingsSaveBar settingsKey="header-settings" label="إعدادات الشريط الرئيسي" section="header" /></AdminSettingsShell>;
 }
 
 async function AdminFooterSettingsPage({ config }: { config: DashboardRoleConfig }) {
@@ -7846,27 +7877,17 @@ async function AdminFooterSettingsPage({ config }: { config: DashboardRoleConfig
         <SettingsPanel title="أقسام التذييل">
           <div className="grid gap-2">
             {["عن الشركة", "روابط سريعة", "الخدمات", "تواصل معنا", "النشرة البريدية", "وسائل التواصل الاجتماعي"].map((item) => <SettingsToggleRow key={item} label={item} />)}
-            <SettingsActionButton settingsKey="footer-section-add" label="إضافة قسم تذييل" payload={{ section: "footer", createRequested: true }} className="min-h-11 rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>
-              إضافة قسم جديد +
-            </SettingsActionButton>
+
           </div>
         </SettingsPanel>
       </section>
       <section className="grid gap-4 lg:grid-cols-3">
         <SettingsPanel title="محتوى الأقسام">
           <div className="grid gap-2">
-            {footerContentItems.map((item, index) => (
+            {footerContentItems.map((item) => (
               <div key={item} className="flex min-h-10 items-center justify-between gap-3 rounded-lg border px-3 text-sm font-bold" style={{ borderColor: uiColors.border }}>
                 <span>{item}</span>
-                <SettingsActionButton
-                  settingsKey={`footer-content-${settingsFieldName(item)}`}
-                  label={`تعديل محتوى ${item}`}
-                  payload={{ section: "footer_content", item, order: index + 1 }}
-                  className="rounded-lg border px-3 py-1 text-xs font-extrabold text-[#8F6B4C]"
-                  style={{ borderColor: uiColors.border }}
-                >
-                  تعديل
-                </SettingsActionButton>
+
               </div>
             ))}
           </div>
@@ -7899,14 +7920,14 @@ async function AdminNotificationSettingsPage({ config }: { config: DashboardRole
   const settings = await listDashboardPlatformSettings();
   const types = ["المساهمات", "المشاريع", "المدفوعات والفواتير", "التقارير", "النظام والتحديثات"];
   const notificationChannelActive = (type: string, col: number, fallback: boolean) => platformSettingBoolean(settings.data, `notification_${settingsFieldName(type)}_${col}`, fallback);
-  return <AdminSettingsShell config={config} kind="notifications"><section className="grid gap-4 xl:grid-cols-[0.8fr_1fr_1fr]"><SettingsPanel title="معاينة الإشعارات"><div className="grid gap-3 rounded-xl bg-[#fbf8f4] p-4">{["تم استلام مساهمة جديدة", "تم تحديث حالة مشروع", "تم إضافة أصل عقاري جديد", "تم استلام رسالة جديدة"].map((item, index) => <div key={item} className="flex items-center justify-between rounded-xl bg-white p-3 text-sm font-bold text-[#1D1916]"><span>{item}</span><span className="text-xs text-[#8A7E73]">منذ {index + 1}0 دقيقة</span></div>)}</div><SettingsActionButton settingsKey="notifications-preview-customize" label="تخصيص معاينة الإشعارات" payload={{ section: "notifications_preview" }} className="mt-4 min-h-10 w-full rounded-xl border text-sm font-extrabold" style={{ borderColor: uiColors.border }}>تخصيص المعاينة</SettingsActionButton></SettingsPanel><SettingsPanel title="إعدادات عامة"><SettingsToggleRow label="تفعيل الإشعارات" detail="تفعيل أو إيقاف جميع الإشعارات في النظام" /><SettingsToggleRow label="الإشعارات داخل النظام" /><SettingsToggleRow label="الإشعارات الصوتية" on={false} /><SettingsToggleRow label="الاهتزاز للأجهزة المحمولة" /><SettingsSelect label="تجميع الإشعارات" value="كل 15 دقيقة" /></SettingsPanel><SettingsPanel title="قنوات الإشعارات"><SettingsToggleRow label="داخل النظام" detail="عرض الإشعارات في لوحة التحكم" /><SettingsToggleRow label="البريد الإلكتروني" detail="إرسال الإشعارات عبر البريد الإلكتروني" /><SettingsToggleRow label="رسائل SMS" on={false} /><SettingsToggleRow label="إشعارات الجوال" /><SettingsToggleRow label="إشعارات المتصفح" on={false} /></SettingsPanel></section><section className="grid gap-4 lg:grid-cols-[0.7fr_1.2fr_0.8fr]"><SettingsPanel title="توقيت الإشعارات"><div className="grid gap-3"><SettingsInput label="وقت البدء" value="08:00 AM" /><SettingsInput label="وقت الانتهاء" value="08:00 PM" /><div className="flex flex-wrap gap-2">{["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"].map((day) => <span key={day} className="rounded-lg bg-[#A7815E] px-3 py-2 text-xs font-bold text-white">{day}</span>)}</div></div></SettingsPanel><SettingsPanel title="أنواع الإشعارات"><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 560 }}><thead><tr className="text-[#6E6258]"><th className="py-2 text-right">نوع الإشعار</th><th>داخل النظام</th><th>البريد</th><th>SMS</th><th>الجوال</th></tr></thead><tbody>{types.map((type, index) => <tr key={type} className="border-t" style={{ borderColor: uiColors.border }}><td className="py-3 font-extrabold text-[#1D1916]">{type}</td>{[0, 1, 2, 3].map((col) => <td key={col} className="text-center"><SettingsCheckboxSwitch name={`notification_${settingsFieldName(type)}_${col}`} defaultChecked={notificationChannelActive(type, col, index + col !== 5)} label={`${type} - قناة ${col + 1}`} /></td>)}</tr>)}</tbody></table></div></SettingsPanel><SettingsPanel title="مستلمو الإشعارات"><div className="grid gap-3">{["جميع المستخدمين", "مدراء النظام فقط", "مجموعات محددة"].map((item, index) => <div key={item} className="flex items-center justify-between rounded-xl border p-3 text-sm font-extrabold" style={{ borderColor: uiColors.border }}><span>{item}</span><SettingsCheckboxSwitch name={`notification_recipient_${settingsFieldName(item)}`} defaultChecked={index === 1} label={`تفعيل مستلم ${item}`} /></div>)}<SettingsActionButton settingsKey="notifications-recipients-manage" label="إدارة مستلمي الإشعارات" payload={{ section: "notification_recipients" }} className="min-h-10 rounded-xl border text-sm font-extrabold" style={{ borderColor: uiColors.border }}>إدارة المستلمين</SettingsActionButton></div></SettingsPanel></section><SettingsSaveBar settingsKey="notifications-settings" label="إعدادات الإشعارات" section="notifications" /></AdminSettingsShell>;
+  return <AdminSettingsShell config={config} kind="notifications"><section className="grid gap-4 xl:grid-cols-[0.8fr_1fr_1fr]"><SettingsPanel title="معاينة الإشعارات"><div className="grid gap-3 rounded-xl bg-[#fbf8f4] p-4">{["تم استلام مساهمة جديدة", "تم تحديث حالة مشروع", "تم إضافة أصل عقاري جديد", "تم استلام رسالة جديدة"].map((item, index) => <div key={item} className="flex items-center justify-between rounded-xl bg-white p-3 text-sm font-bold text-[#1D1916]"><span>{item}</span><span className="text-xs text-[#8A7E73]">منذ {index + 1}0 دقيقة</span></div>)}</div></SettingsPanel><SettingsPanel title="إعدادات عامة"><SettingsToggleRow label="تفعيل الإشعارات" detail="تفعيل أو إيقاف جميع الإشعارات في النظام" /><SettingsToggleRow label="الإشعارات داخل النظام" /><SettingsToggleRow label="الإشعارات الصوتية" on={false} /><SettingsToggleRow label="الاهتزاز للأجهزة المحمولة" /><SettingsSelect label="تجميع الإشعارات" value="كل 15 دقيقة" /></SettingsPanel><SettingsPanel title="قنوات الإشعارات"><SettingsToggleRow label="داخل النظام" detail="عرض الإشعارات في لوحة التحكم" /><SettingsToggleRow label="البريد الإلكتروني" detail="إرسال الإشعارات عبر البريد الإلكتروني" /><SettingsToggleRow label="رسائل SMS" on={false} /><SettingsToggleRow label="إشعارات الجوال" /><SettingsToggleRow label="إشعارات المتصفح" on={false} /></SettingsPanel></section><section className="grid gap-4 lg:grid-cols-[0.7fr_1.2fr_0.8fr]"><SettingsPanel title="توقيت الإشعارات"><div className="grid gap-3"><SettingsInput label="وقت البدء" value="08:00 AM" /><SettingsInput label="وقت الانتهاء" value="08:00 PM" /><div className="flex flex-wrap gap-2">{["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"].map((day) => <span key={day} className="rounded-lg bg-[#A7815E] px-3 py-2 text-xs font-bold text-white">{day}</span>)}</div></div></SettingsPanel><SettingsPanel title="أنواع الإشعارات"><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 560 }}><thead><tr className="text-[#6E6258]"><th className="py-2 text-right">نوع الإشعار</th><th>داخل النظام</th><th>البريد</th><th>SMS</th><th>الجوال</th></tr></thead><tbody>{types.map((type, index) => <tr key={type} className="border-t" style={{ borderColor: uiColors.border }}><td className="py-3 font-extrabold text-[#1D1916]">{type}</td>{[0, 1, 2, 3].map((col) => <td key={col} className="text-center"><SettingsCheckboxSwitch name={`notification_${settingsFieldName(type)}_${col}`} defaultChecked={notificationChannelActive(type, col, index + col !== 5)} label={`${type} - قناة ${col + 1}`} /></td>)}</tr>)}</tbody></table></div></SettingsPanel><SettingsPanel title="مستلمو الإشعارات"><div className="grid gap-3">{["جميع المستخدمين", "مدراء النظام فقط", "مجموعات محددة"].map((item, index) => <div key={item} className="flex items-center justify-between rounded-xl border p-3 text-sm font-extrabold" style={{ borderColor: uiColors.border }}><span>{item}</span><SettingsCheckboxSwitch name={`notification_recipient_${settingsFieldName(item)}`} defaultChecked={index === 1} label={`تفعيل مستلم ${item}`} /></div>)}</div></SettingsPanel></section><SettingsSaveBar settingsKey="notifications-settings" label="إعدادات الإشعارات" section="notifications" /></AdminSettingsShell>;
 }
 
 async function AdminMessageSettingsPage({ config }: { config: DashboardRoleConfig }) {
   const settings = await listDashboardPlatformSettings();
   const templates = ["تأكيد التسجيل", "تأكيد البريد الإلكتروني", "إعادة تعيين كلمة المرور", "تغيير كلمة المرور", "تأكيد إنشاء مساهمة", "رسالة عامة"];
   const templateActive = (item: string, fallback: boolean) => platformSettingBoolean(settings.data, `message_template_${settingsFieldName(item)}_active`, fallback);
-  return <AdminSettingsShell config={config} kind="messages"><section className="grid gap-4 xl:grid-cols-[0.8fr_1.6fr]"><SettingsPanel title="معاينة الرسائل"><SiteMiniPreview compact /><h3 className="mt-5 font-display text-lg font-extrabold text-[#1D1916]">متغيرات الرسائل المتاحة</h3><div className="mt-3 flex flex-wrap gap-2">{["{{site_name}}", "{{user_name}}", "{{user_email}}", "{{reset_link}}", "{{activation_link}}", "{{date}}", "{{time}}", "{{support_email}}"].map((item) => <span key={item} className="rounded-lg border bg-[#fffdf9] px-3 py-2 text-xs font-extrabold" style={{ borderColor: uiColors.border }}>{item}</span>)}</div></SettingsPanel><SettingsPanel title="قوالب الرسائل"><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 760 }}><thead><tr className="text-[#6E6258]"><th className="py-3 text-right">القالب</th><th className="text-right">الوصف</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>{templates.map((item, index) => <tr key={item} className="border-t" style={{ borderColor: uiColors.border }}><td className="py-3 font-extrabold text-[#1D1916]">{item}</td><td className="py-3 font-bold text-[#5f5953]">إرسال عند {index < 3 ? "تفعيل إجراء مهم في النظام" : "تحديث بيانات المستخدم"}</td><td className="text-center"><SettingsCheckboxSwitch name={`message_template_${settingsFieldName(item)}_active`} defaultChecked={templateActive(item, index !== 3 && index !== 5)} label={`تفعيل قالب ${item}`} /></td><td className="text-center"><SettingsActionButton settingsKey={"message-template-" + item} label={"تعديل قالب " + item} payload={{ template: item }} className="rounded-lg border px-3 py-2 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تعديل</SettingsActionButton></td></tr>)}</tbody></table></div><SettingsActionButton settingsKey="message-template-add" label="إضافة قالب رسالة جديد" payload={{ section: "message_templates", createRequested: true }} className="mt-4 min-h-11 w-full rounded-xl border text-sm font-extrabold" style={{ borderColor: uiColors.border }}>إضافة قالب رسالة جديد +</SettingsActionButton></SettingsPanel></section><section className="grid gap-4 lg:grid-cols-3"><SettingsPanel title="تصميم الرسائل"><div className="grid gap-3"><SettingsSelect label="عرض المحتوى" value="عرض الجوال" /><SettingsSelect label="النمط" value="فاتح" /><SettingsInput label="لون أساسي" value="#A7815E" /><SettingsInput label="لون النص" value="#1D1916" /></div></SettingsPanel><SettingsPanel title="معاينة التصميم"><div className="rounded-2xl border bg-[#F6F4F1] p-5 text-center" style={{ borderColor: uiColors.border }}><strong className="font-display text-3xl text-[#1D1916]">مهابة</strong><p className="mt-4 font-extrabold text-[#1D1916]">{"{{user_name}}"}</p><p className="mt-2 text-sm font-bold text-[#5f5953]">نص الرسالة يظهر هنا.</p><SettingsActionButton settingsKey="message-preview-confirm-email" label="حفظ زر تأكيد البريد الإلكتروني" payload={{ templateAction: "confirm_email" }} className="mt-4 rounded-lg bg-[#A7815E] px-4 py-2 text-xs font-extrabold text-white">تأكيد البريد الإلكتروني</SettingsActionButton></div></SettingsPanel><SettingsPanel title="إعدادات متقدمة"><SettingsToggleRow label="تفعيل إرسال الرسائل" /><SettingsToggleRow label="استخدام طابور الإرسال" /><SettingsToggleRow label="إعادة المحاولة في حال الفشل" /><SettingsSelect label="عدد مرات إعادة المحاولة" value="3 مرات" /><SettingsSelect label="فترة الانتظار بين المحاولات" value="5 دقائق" /></SettingsPanel></section><SettingsSaveBar settingsKey="messages-settings" label="إعدادات الرسائل" section="messages" /></AdminSettingsShell>;
+  return <AdminSettingsShell config={config} kind="messages"><section className="grid gap-4 xl:grid-cols-[0.8fr_1.6fr]"><SettingsPanel title="معاينة الرسائل"><SiteMiniPreview compact /><h3 className="mt-5 font-display text-lg font-extrabold text-[#1D1916]">متغيرات الرسائل المتاحة</h3><div className="mt-3 flex flex-wrap gap-2">{["{{site_name}}", "{{user_name}}", "{{user_email}}", "{{reset_link}}", "{{activation_link}}", "{{date}}", "{{time}}", "{{support_email}}"].map((item) => <span key={item} className="rounded-lg border bg-[#fffdf9] px-3 py-2 text-xs font-extrabold" style={{ borderColor: uiColors.border }}>{item}</span>)}</div></SettingsPanel><SettingsPanel title="قوالب الرسائل"><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 760 }}><thead><tr className="text-[#6E6258]"><th className="py-3 text-right">القالب</th><th className="text-right">الوصف</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>{templates.map((item, index) => <tr key={item} className="border-t" style={{ borderColor: uiColors.border }}><td className="py-3 font-extrabold text-[#1D1916]">{item}</td><td className="py-3 font-bold text-[#5f5953]">إرسال عند {index < 3 ? "تفعيل إجراء مهم في النظام" : "تحديث بيانات المستخدم"}</td><td className="text-center"><SettingsCheckboxSwitch name={`message_template_${settingsFieldName(item)}_active`} defaultChecked={templateActive(item, index !== 3 && index !== 5)} label={`تفعيل قالب ${item}`} /></td><td className="text-center"></td></tr>)}</tbody></table></div></SettingsPanel></section><section className="grid gap-4 lg:grid-cols-3"><SettingsPanel title="تصميم الرسائل"><div className="grid gap-3"><SettingsSelect label="عرض المحتوى" value="عرض الجوال" /><SettingsSelect label="النمط" value="فاتح" /><SettingsInput label="لون أساسي" value="#A7815E" /><SettingsInput label="لون النص" value="#1D1916" /></div></SettingsPanel><SettingsPanel title="معاينة التصميم"><div className="rounded-2xl border bg-[#F6F4F1] p-5 text-center" style={{ borderColor: uiColors.border }}><strong className="font-display text-3xl text-[#1D1916]">مهابة</strong><p className="mt-4 font-extrabold text-[#1D1916]">{"{{user_name}}"}</p><p className="mt-2 text-sm font-bold text-[#5f5953]">نص الرسالة يظهر هنا.</p></div></SettingsPanel><SettingsPanel title="إعدادات متقدمة"><SettingsToggleRow label="تفعيل إرسال الرسائل" /><SettingsToggleRow label="استخدام طابور الإرسال" /><SettingsToggleRow label="إعادة المحاولة في حال الفشل" /><SettingsSelect label="عدد مرات إعادة المحاولة" value="3 مرات" /><SettingsSelect label="فترة الانتظار بين المحاولات" value="5 دقائق" /></SettingsPanel></section><SettingsSaveBar settingsKey="messages-settings" label="إعدادات الرسائل" section="messages" /></AdminSettingsShell>;
 }
 
 function AdminEmailSettingsPage({ config }: { config: DashboardRoleConfig }) {
@@ -7926,9 +7947,7 @@ function AdminEmailSettingsPage({ config }: { config: DashboardRoleConfig }) {
               </div>
             ))}
           </div>
-          <SettingsActionButton settingsKey="email-template-add" label="إضافة قالب بريد جديد" payload={{ section: "email_templates", createRequested: true }} className="mt-4 min-h-10 w-full rounded-xl border text-sm font-extrabold" style={{ borderColor: uiColors.border }}>
-            إضافة قالب جديد +
-          </SettingsActionButton>
+
         </SettingsPanel>
         <div className="grid gap-4">
           <SettingsPanel title="إعدادات SMTP">
@@ -7944,9 +7963,7 @@ function AdminEmailSettingsPage({ config }: { config: DashboardRoleConfig }) {
               <SettingsToggleRow label="تفعيل المستخدم وكلمة المرور" />
               <SettingsToggleRow label="السماح بالإرسال من نطاقات متعددة" on={false} />
             </div>
-            <SettingsActionButton settingsKey="email-smtp-test" label="اختبار اتصال SMTP" payload={{ section: "smtp", testRequested: true }} className="mt-4 min-h-10 rounded-xl border px-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>
-              اختبار الاتصال
-            </SettingsActionButton>
+
           </SettingsPanel>
           <SettingsPanel title="إعدادات المرسل الافتراضي">
             <div className="grid gap-3 md:grid-cols-2">
@@ -7970,20 +7987,10 @@ function AdminEmailSettingsPage({ config }: { config: DashboardRoleConfig }) {
               {trustedDomains.map((item) => (
                 <div key={item} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm font-bold" style={{ borderColor: uiColors.border }}>
                   <span>{item}</span>
-                  <SettingsActionButton
-                    settingsKey={`email-domain-remove-${item.replaceAll(".", "-")}`}
-                    label={`حذف نطاق ${item}`}
-                    payload={{ section: "trusted_domains", domain: item, removeRequested: true }}
-                    className="grid h-8 w-8 place-items-center rounded-lg border text-xs font-extrabold text-[#8F6B4C]"
-                    style={{ borderColor: uiColors.border }}
-                  >
-                    حذف
-                  </SettingsActionButton>
+
                 </div>
               ))}
-              <SettingsActionButton settingsKey="email-domain-add" label="إضافة نطاق إرسال جديد" payload={{ section: "trusted_domains", createRequested: true }} className="min-h-10 rounded-xl border text-sm font-extrabold" style={{ borderColor: uiColors.border }}>
-                إضافة نطاق جديد +
-              </SettingsActionButton>
+
             </div>
           </SettingsPanel>
           <SettingsPanel title="حدود الإرسال">
@@ -7998,7 +8005,7 @@ function AdminEmailSettingsPage({ config }: { config: DashboardRoleConfig }) {
 }
 
 function AdminSeoSettingsPage({ config }: { config: DashboardRoleConfig }) {
-  return <AdminSettingsShell config={config} kind="seo"><section className="grid gap-4 xl:grid-cols-[1.2fr_0.9fr]"><SettingsPanel title="معاينة محرك البحث"><div className="rounded-2xl border p-5" style={{ borderColor: uiColors.border }}><strong className="text-lg text-[#3156A3]">مهابة - إدارة المساهمات العقارية بكفاءة وشفافية</strong><p className="mt-1 text-sm font-bold text-[#0B8043]">https://www.mahabah.sa</p><p className="mt-2 text-sm font-bold leading-7 text-[#5f5953]">منصة متكاملة لإدارة الأصول والمساهمات العقارية بكفاءة وشفافية.</p></div><p className="mt-4 text-sm font-bold leading-7 text-[#5f5953]">هذه معاينة لكيفية ظهور موقعك في نتائج محركات البحث.</p></SettingsPanel><SettingsPanel title="إعدادات عامة"><SettingsToggleRow label="تفعيل SEO للموقع" /><SettingsToggleRow label="فهرسة الموقع في محركات البحث" /><SettingsToggleRow label="السماح باتباع الروابط" /><SettingsToggleRow label="السماح بمحركات البحث بتتبع الصور" /><SettingsToggleRow label="منع أرشفة الصفحات التجريبية" on={false} /></SettingsPanel></section><section className="grid gap-4 lg:grid-cols-3"><SettingsPanel title="خرائط الموقع Sitemap"><SettingsInput label="رابط خريطة الموقع" value="https://www.mahabah.sa/sitemap.xml" /><SettingsActionButton settingsKey="seo-sitemap-resubmit" label="إعادة إرسال خريطة الموقع" payload={{ section: "sitemap", submitRequested: true }} className="mt-3 min-h-10 w-full rounded-xl border text-sm font-extrabold" style={{ borderColor: uiColors.border }}>إعادة إرسال خريطة الموقع</SettingsActionButton><SettingsInput label="ملف Robots.txt" value="https://www.mahabah.sa/robots.txt" /></SettingsPanel><SettingsPanel title="البيانات الأساسية للموقع"><div className="grid gap-3"><SettingsInput label="عنوان الموقع Title" value="مهابة - إدارة المساهمات العقارية بكفاءة وشفافية" /><SettingsInput label="الوصف التعريفي Meta Description" value="منصة متكاملة لإدارة الأصول والمساهمات العقارية بكفاءة وشفافية." /><SettingsInput label="الكلمات المفتاحية Meta Keywords" value="إدارة عقارات، مساهمات عقارية، أصول عقارية" /></div></SettingsPanel><SettingsPanel title="إعدادات الصفحة الرئيسية"><div className="grid gap-3"><SettingsInput label="عنوان الصفحة الرئيسية" value="مهابة - إدارة الأصول والمساهمات العقارية" /><SettingsInput label="وصف الصفحة الرئيسية" value="اكتشف منصة مهابة لإدارة الأصول والمساهمات العقارية." /><div className="relative h-24 overflow-hidden rounded-xl border" style={{ borderColor: uiColors.border }}><Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-60 grayscale sepia" sizes="300px" /></div><DashboardDocumentUploadButton scope="admin" entityType="seo_homepage_image" label="صورة الصفحة الرئيسية" className="grid min-h-10 cursor-pointer place-items-center rounded-xl border text-sm font-extrabold" style={{ borderColor: uiColors.border }}>تغيير الصورة</DashboardDocumentUploadButton></div></SettingsPanel></section><section className="grid gap-4 lg:grid-cols-2"><SettingsPanel title="البيانات المنظمة Schema Markup"><SettingsSelect label="نوع المخطط" value="Organization" /><StatusPill label="مفعل" tone="green" /><SettingsActionButton settingsKey="seo-schema-edit" label="تعديل مخطط البيانات المنظمة" payload={{ section: "schema_markup" }} className="mt-4 min-h-10 w-full rounded-xl border text-sm font-extrabold" style={{ borderColor: uiColors.border }}>تعديل مخطط البيانات المنظمة</SettingsActionButton></SettingsPanel><SettingsPanel title="إعدادات وسائل التواصل الاجتماعي"><div className="grid gap-3"><SettingsInput label="X" value="@mahabah_sa" /><SettingsInput label="Instagram" value="mahabah_sa" /><SettingsInput label="LinkedIn" value="Mahabah.sa" /></div></SettingsPanel></section><SettingsSaveBar settingsKey="seo-settings" label="إعدادات SEO" section="seo" /></AdminSettingsShell>;
+  return <AdminSettingsShell config={config} kind="seo"><section className="grid gap-4 xl:grid-cols-[1.2fr_0.9fr]"><SettingsPanel title="معاينة محرك البحث"><div className="rounded-2xl border p-5" style={{ borderColor: uiColors.border }}><strong className="text-lg text-[#3156A3]">مهابة - إدارة المساهمات العقارية بكفاءة وشفافية</strong><p className="mt-1 text-sm font-bold text-[#0B8043]">https://www.mahabah.sa</p><p className="mt-2 text-sm font-bold leading-7 text-[#5f5953]">منصة متكاملة لإدارة الأصول والمساهمات العقارية بكفاءة وشفافية.</p></div><p className="mt-4 text-sm font-bold leading-7 text-[#5f5953]">هذه معاينة لكيفية ظهور موقعك في نتائج محركات البحث.</p></SettingsPanel><SettingsPanel title="إعدادات عامة"><SettingsToggleRow label="تفعيل SEO للموقع" /><SettingsToggleRow label="فهرسة الموقع في محركات البحث" /><SettingsToggleRow label="السماح باتباع الروابط" /><SettingsToggleRow label="السماح بمحركات البحث بتتبع الصور" /><SettingsToggleRow label="منع أرشفة الصفحات التجريبية" on={false} /></SettingsPanel></section><section className="grid gap-4 lg:grid-cols-3"><SettingsPanel title="خرائط الموقع Sitemap"><SettingsInput label="رابط خريطة الموقع" value="https://www.mahabah.sa/sitemap.xml" /><SettingsInput label="ملف Robots.txt" value="https://www.mahabah.sa/robots.txt" /></SettingsPanel><SettingsPanel title="البيانات الأساسية للموقع"><div className="grid gap-3"><SettingsInput label="عنوان الموقع Title" value="مهابة - إدارة المساهمات العقارية بكفاءة وشفافية" /><SettingsInput label="الوصف التعريفي Meta Description" value="منصة متكاملة لإدارة الأصول والمساهمات العقارية بكفاءة وشفافية." /><SettingsInput label="الكلمات المفتاحية Meta Keywords" value="إدارة عقارات، مساهمات عقارية، أصول عقارية" /></div></SettingsPanel><SettingsPanel title="إعدادات الصفحة الرئيسية"><div className="grid gap-3"><SettingsInput label="عنوان الصفحة الرئيسية" value="مهابة - إدارة الأصول والمساهمات العقارية" /><SettingsInput label="وصف الصفحة الرئيسية" value="اكتشف منصة مهابة لإدارة الأصول والمساهمات العقارية." /><div className="relative h-24 overflow-hidden rounded-xl border" style={{ borderColor: uiColors.border }}><Image src="/images/about-lobby.png" alt="" fill className="object-cover opacity-60 grayscale sepia" sizes="300px" /></div><DashboardDocumentUploadButton scope="admin" entityType="seo_homepage_image" label="صورة الصفحة الرئيسية" className="grid min-h-10 cursor-pointer place-items-center rounded-xl border text-sm font-extrabold" style={{ borderColor: uiColors.border }}>تغيير الصورة</DashboardDocumentUploadButton></div></SettingsPanel></section><section className="grid gap-4 lg:grid-cols-2"><SettingsPanel title="البيانات المنظمة Schema Markup"><SettingsSelect label="نوع المخطط" value="Organization" /><StatusPill label="مفعل" tone="green" /></SettingsPanel><SettingsPanel title="إعدادات وسائل التواصل الاجتماعي"><div className="grid gap-3"><SettingsInput label="X" value="@mahabah_sa" /><SettingsInput label="Instagram" value="mahabah_sa" /><SettingsInput label="LinkedIn" value="Mahabah.sa" /></div></SettingsPanel></section><SettingsSaveBar settingsKey="seo-settings" label="إعدادات SEO" section="seo" /></AdminSettingsShell>;
 }
 
 type IntegrationCategory = "الكل" | "التسويق والبريد" | "الدفع والفوترة" | "التخزين والملفات" | "التحليلات والتقارير";
@@ -8150,11 +8157,7 @@ async function AdminIntegrationsSettingsPage({ config, searchParams = {} }: { co
                 <Link href="/api/system/status" className="mt-4 grid min-h-10 w-full place-items-center rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>
                   عرض حالة الربط
                 </Link>
-              ) : (
-                <SettingsActionButton settingsKey={"integration-" + card.name} label={card.active ? "إعدادات " + card.name : "تفعيل " + card.name} payload={{ integration: card.name, category: card.category, active: !card.active }} className="mt-4 min-h-10 w-full rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>
-                  {card.active ? "تعطيل" : "تفعيل"}
-                </SettingsActionButton>
-              )}
+              ) : null}
             </article>
           );
         })}
@@ -8273,7 +8276,7 @@ async function AdminRolesPage({ config, searchParams = {} }: { config: Dashboard
   const result = await listDashboardAdminRoles();
   const q = stringParam(searchParams, "q").trim();
   const rows = result.data.filter((row) => matchesDashboardSearch(q, [row.id, row.slug, row.name, row.scope, row.status, row.users, row.permissions, row.updated]));
-  return <AdminSystemShell config={config} kind="roles"><SystemKpis mode="roles" roles={result.data} />{result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل الأدوار من Supabase، وتم عرض بيانات احتياطية مؤقتة.</section> : null}<AdminSystemSearchBar activePath="system/roles" q={q} placeholder="البحث باسم الدور أو الصلاحية..." action={<Link href={dashboardHref("admin", "system/roles/add")} className="inline-flex h-12 items-center rounded-xl bg-[#A54118] px-5 text-sm font-extrabold text-white"><Plus className="ml-2 h-4 w-4" />إضافة دور وظيفي</Link>} /><AdminRoleTable rows={rows} /></AdminSystemShell>;
+  return <AdminSystemShell config={config} kind="roles"><SystemKpis mode="roles" roles={result.data} />{result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل الأدوار من الخادم، وتم عرض بيانات احتياطية مؤقتة.</section> : null}<AdminSystemSearchBar activePath="system/roles" q={q} placeholder="البحث باسم الدور أو الصلاحية..." action={<Link href={dashboardHref("admin", "system/roles/add")} className="inline-flex h-12 items-center rounded-xl bg-[#A54118] px-5 text-sm font-extrabold text-white"><Plus className="ml-2 h-4 w-4" />إضافة دور وظيفي</Link>} /><AdminRoleTable rows={rows} /></AdminSystemShell>;
 }
 
 function PermissionMatrix({ namePrefix = "permission", readOnly = false }: { namePrefix?: string; readOnly?: boolean } = {}) {
@@ -8318,14 +8321,14 @@ async function AdminRoleFormPage({ config, mode, searchParams = {} }: { config: 
   const roleStatus = selectedRole?.status ?? "نشط";
   const roleScope = selectedRole?.scope ?? "مركز المراجعة والاعتماد";
   const rolePermissions = selectedRole?.permissions ?? 46;
-  const roleUsers = selectedRole?.users ?? 8;
+  const roleUsers = selectedRole?.users ?? 0;
   const roleSlug = selectedRole?.slug || selectedRole?.id || (mode === "add" ? "approval-manager" : "review-manager");
   const roleStatusOptions = Array.from(new Set([roleStatus, "نشط", "محدود", "معطل"]));
   const roleScopeOptions = Array.from(new Set([roleScope, "مركز المراجعة والاعتماد", "إدارة النظام", "المالية", "الدعم الفني"]));
   return (
     <AdminSystemShell config={config} kind={kind}>
       <form className="grid gap-4">
-        {rolesResult?.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بيانات الدور الحية من Supabase، وتم عرض البيانات المتاحة مع الاحتياطي.</section> : null}
+        {rolesResult?.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بيانات الدور الحية من الخادم، وتم عرض البيانات المتاحة مع الاحتياطي.</section> : null}
         <section className="grid gap-4 xl:grid-cols-[0.9fr_1.4fr]">
           <SettingsPanel title="بيانات الدور">
             <div className="grid gap-4 md:grid-cols-2">
@@ -8367,19 +8370,22 @@ async function AdminSystemAdminsPage({ config, searchParams = {} }: { config: Da
   const result = await listDashboardSystemAdmins();
   const q = stringParam(searchParams, "q").trim();
   const rows = result.data.filter((row) => matchesDashboardSearch(q, [row.id, row.name, row.email, row.role, row.status, row.lastLogin, row.sessions]));
-  return <AdminSystemShell config={config} kind="admins"><SystemKpis mode="admins" admins={result.data} />{result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مدراء النظام من Supabase، وتم عرض بيانات احتياطية مؤقتة.</section> : null}<AdminSystemSearchBar activePath="system/admins" q={q} placeholder="البحث باسم المدير أو البريد..." action={<Link href={dashboardHref("admin", "system/admins/add")} className="inline-flex h-12 items-center rounded-xl bg-[#A54118] px-5 text-sm font-extrabold text-white"><Plus className="ml-2 h-4 w-4" />إضافة مدير نظام</Link>} /><AdminAdminsTable rows={rows} /></AdminSystemShell>;
+  return <AdminSystemShell config={config} kind="admins"><SystemKpis mode="admins" admins={result.data} />{result.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مدراء النظام من الخادم، وتم عرض بيانات احتياطية مؤقتة.</section> : null}<AdminSystemSearchBar activePath="system/admins" q={q} placeholder="البحث باسم المدير أو البريد..." action={<Link href={dashboardHref("admin", "system/admins/add")} className="inline-flex h-12 items-center rounded-xl bg-[#A54118] px-5 text-sm font-extrabold text-white"><Plus className="ml-2 h-4 w-4" />إضافة مدير نظام</Link>} /><AdminAdminsTable rows={rows} /></AdminSystemShell>;
 }
 
 function AdminSystemAdminFormPage({ config }: { config: DashboardRoleConfig }) {
   return (
     <AdminSystemShell config={config} kind="adminAdd">
       <form className="grid gap-4">
+        <p className="rounded-[18px] border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold leading-7 text-[#8F6B4C]">
+          تنبيه: كل مدير نظام يملك حالياً صلاحية كاملة على لوحة الإدارة. الصلاحيات المحددة أدناه تُحفظ لكنها غير مطبقة بعد، وكذلك خيارات المصادقة الثنائية وتقييد IP ومدة الجلسة.
+        </p>
         <section className="grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
           <SettingsPanel title="بيانات مدير النظام">
             <div className="grid gap-4 md:grid-cols-2">
-              <SettingsInput name="fullName" label="الاسم الكامل" value="عبدالعزيز محمد" required />
-              <SettingsInput name="email" label="البريد الإلكتروني" value="admin.new@mahabah.sa" type="email" required />
-              <SettingsInput name="phone" label="رقم الجوال" value="+966 50 123 4567" required />
+              <SettingsInput name="fullName" label="الاسم الكامل" value="" required />
+              <SettingsInput name="email" label="البريد الإلكتروني" value="" type="email" required />
+              <SettingsInput name="phone" label="رقم الجوال (اختياري)" value="" />
               <SettingsSelect name="adminRole" label="الدور الوظيفي" value="مدير المراجعة والاعتماد" options={["مدير المراجعة والاعتماد", "مدير النظام العام", "مدير الدعم الفني", "مدير المالية"]} />
               <SettingsSelect name="status" label="حالة الحساب" value="نشط" options={["نشط", "محدود", "معطل"]} />
               <SettingsSelect name="language" label="لغة الواجهة" value="العربية" options={["العربية", "English"]} />
@@ -8396,7 +8402,7 @@ function AdminSystemAdminFormPage({ config }: { config: DashboardRoleConfig }) {
         <SettingsPanel title="الصلاحيات الممنوحة"><PermissionMatrix namePrefix="admin_permission" /></SettingsPanel>
         <section className="flex flex-wrap justify-between gap-3 rounded-[20px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}>
           <Link href={dashboardHref("admin", "system/admins")} className="min-h-11 rounded-xl border bg-white px-5 py-3 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إلغاء</Link>
-          <AdminManagementActionButton action="admin_user_save" slug="admin-new-user" title="مدير نظام جديد" payload={{ sessions: 1 }} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">حفظ مدير النظام</AdminManagementActionButton>
+          <AdminManagementActionButton action="admin_user_save" slug="admin-new-user" redirectTo={dashboardHref("admin", "system/admins")} payload={{ sessions: 1 }} className="min-h-11 rounded-xl bg-[#A7815E] px-6 text-sm font-extrabold text-white">حفظ مدير النظام</AdminManagementActionButton>
         </section>
       </form>
     </AdminSystemShell>
@@ -8408,7 +8414,7 @@ async function AdminSystemAdminDetailsPage({ config, searchParams = {} }: { conf
   const selectedAdminRef = entityParam(searchParams, "admin", "id", "email");
   const selectedAdmin = selectedAdminRef ? admins.data.find((row) => row.id === selectedAdminRef || row.email === selectedAdminRef) : undefined;
   const admin = selectedAdmin ?? admins.data[0] ?? { id: "admin", name: "مدير النظام", email: "admin@mahabah.sa", role: "مدير النظام العام", status: "نشط" as const, lastLogin: "غير متوفر", sessions: 0 };
-  return <AdminSystemShell config={config} kind="adminDetails"><section className="grid gap-4 xl:grid-cols-[0.8fr_1.2fr_1fr]">{admins.error ? <div className="xl:col-span-3 rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بيانات مدير النظام من Supabase، وتم عرض بيانات احتياطية مؤقتة.</div> : null}<SettingsPanel title="بطاقة المدير"><div className="text-center"><div className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[#EFE8E1]"><UserRound className="h-10 w-10 text-[#A7815E]" /></div><h2 className="mt-4 font-display text-2xl font-extrabold text-[#1D1916]">{admin.name}</h2><p className="font-bold text-[#5f5953]">{admin.role}</p><StatusPill label={admin.status} tone={admin.status === "نشط" ? "green" : "red"} /></div></SettingsPanel><SettingsPanel title="معلومات الحساب"><div className="grid gap-3">{[["البريد الإلكتروني", admin.email], ["رقم الجوال", "مسجل في ملف المدير"], ["آخر دخول", admin.lastLogin], ["الجلسات المفتوحة", String(admin.sessions)], ["مصادقة ثنائية", "مفعلة"]].map(([label, value]) => <div key={label} className="flex justify-between border-b pb-2 last:border-b-0" style={{ borderColor: uiColors.border }}><span className="font-bold text-[#5f5953]">{label}</span><strong>{value}</strong></div>)}</div></SettingsPanel><SettingsPanel title="إجراءات الحساب"><div className="grid gap-3"><AdminManagementActionButton action="admin_security_action" entityId={admin.id} slug="reset_password" title="إعادة تعيين كلمة مرور مدير النظام" payload={{ label: "إعادة تعيين كلمة مرور مدير النظام", adminId: admin.id, securityAction: "reset_password" }} className="min-h-11 rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إعادة تعيين كلمة المرور</AdminManagementActionButton><AdminManagementActionButton action="admin_security_action" entityId={admin.id} slug="revoke_sessions" title="إنهاء جلسات مدير النظام" payload={{ label: "إنهاء جلسات مدير النظام", adminId: admin.id, securityAction: "revoke_sessions" }} className="min-h-11 rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إنهاء الجلسات المفتوحة</AdminManagementActionButton><AdminManagementActionButton action="admin_user_save" entityId={admin.id} slug="admin-account-suspended" title={admin.name} payload={{ fullName: admin.name, email: admin.email, adminRole: admin.role, status: "معطل", sessions: 0 }} className="min-h-11 rounded-xl bg-[#fff0eb] text-sm font-extrabold text-[#A54118]">إيقاف الحساب مؤقتاً</AdminManagementActionButton></div></SettingsPanel></section><section className="grid gap-4 lg:grid-cols-2"><SettingsPanel title="صلاحيات المدير"><PermissionMatrix namePrefix="admin_permission" readOnly /></SettingsPanel><SettingsPanel title="آخر النشاطات">{auditLogs.error ? <p className="mb-3 rounded-xl border bg-[#fff7ec] p-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل سجل النشاط الحي، وتم عرض بيانات تجريبية.</p> : null}<SystemLogList rows={auditLogs.data.slice(0, 4)} /></SettingsPanel></section></AdminSystemShell>;
+  return <AdminSystemShell config={config} kind="adminDetails"><section className="grid gap-4 xl:grid-cols-[0.8fr_1.2fr_1fr]">{admins.error ? <div className="xl:col-span-3 rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بيانات مدير النظام من الخادم، وتم عرض بيانات احتياطية مؤقتة.</div> : null}<SettingsPanel title="بطاقة المدير"><div className="text-center"><div className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[#EFE8E1]"><UserRound className="h-10 w-10 text-[#A7815E]" /></div><h2 className="mt-4 font-display text-2xl font-extrabold text-[#1D1916]">{admin.name}</h2><p className="font-bold text-[#5f5953]">{admin.role}</p><StatusPill label={admin.status} tone={admin.status === "نشط" ? "green" : "red"} /></div></SettingsPanel><SettingsPanel title="معلومات الحساب"><div className="grid gap-3">{[["البريد الإلكتروني", admin.email], ["رقم الجوال", "مسجل في ملف المدير"], ["آخر دخول", admin.lastLogin], ["الجلسات المفتوحة", String(admin.sessions)], ["مصادقة ثنائية", "مفعلة"]].map(([label, value]) => <div key={label} className="flex justify-between border-b pb-2 last:border-b-0" style={{ borderColor: uiColors.border }}><span className="font-bold text-[#5f5953]">{label}</span><strong>{value}</strong></div>)}</div></SettingsPanel><SettingsPanel title="إجراءات الحساب"><div className="grid gap-3"><AdminManagementActionButton action="admin_security_action" entityId={admin.id} slug="reset_password" title="إعادة تعيين كلمة مرور مدير النظام" payload={{ label: "إعادة تعيين كلمة مرور مدير النظام", adminId: admin.id, securityAction: "reset_password" }} className="min-h-11 rounded-xl border text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>إعادة تعيين كلمة المرور</AdminManagementActionButton><AdminManagementActionButton action="admin_user_save" entityId={admin.id} slug="admin-account-suspended" title={admin.name} payload={{ fullName: admin.name, email: admin.email, adminRole: admin.role, status: "معطل", sessions: 0 }} className="min-h-11 rounded-xl bg-[#fff0eb] text-sm font-extrabold text-[#A54118]">إيقاف الحساب مؤقتاً</AdminManagementActionButton></div></SettingsPanel></section><section className="grid gap-4 lg:grid-cols-2"><SettingsPanel title="صلاحيات المدير"><PermissionMatrix namePrefix="admin_permission" readOnly /></SettingsPanel><SettingsPanel title="آخر النشاطات">{auditLogs.error ? <p className="mb-3 rounded-xl border bg-[#fff7ec] p-3 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل سجل النشاط الحي، وتم عرض بيانات تجريبية.</p> : null}<SystemLogList rows={auditLogs.data.slice(0, 4)} /></SettingsPanel></section></AdminSystemShell>;
 }
 
 function SystemLogList({ rows }: { rows: DashboardAdminAuditLog[] }) {
@@ -8618,7 +8624,7 @@ function entityParam(params: DashboardSearchParams | undefined, ...keys: string[
 function selectEntityByParam<T extends { id: string; slug?: string }>(rows: T[], params: DashboardSearchParams | undefined, ...keys: string[]) {
   const selected = entityParam(params, ...keys);
   if (!selected) return rows[0];
-  return rows.find((row) => row.id === selected || row.slug === selected) ?? rows[0];
+  return rows.find((row) => row.id === selected || row.slug === selected) ?? notFound();
 }
 
 function verificationStatusFromParam(value: string): AdminVerificationStatus | undefined {
@@ -8826,7 +8832,7 @@ async function ReviewDashboardPage({ config }: { config: DashboardRoleConfig }) 
   const rejected = data.assets.data.filter((row) => row.status === "rejected").length + data.contributions.data.filter((row) => row.status === "rejected").length + data.providers.data.filter((row) => row.status === "rejected").length + data.verification.data.filter((row) => row.status === "rejected").length + data.content.data.filter((row) => row.status === "archived").length;
   const pending = Math.max(total - approved - rejected, 0);
   const hasFallback = Boolean(data.assets.error || data.contributions.error || data.services.error || data.providers.error || data.verification.error || data.content.error);
-  return <ReviewShell config={config} kind="dashboard"><ReviewKpis cards={reviewDashboardKpiCards(data)} />{hasFallback ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بعض بيانات مركز المراجعة من Supabase، وتم عرض البيانات المتاحة مع الاحتياطي.</section> : null}<section className="grid gap-4 xl:grid-cols-[1.3fr_0.8fr]"><SettingsPanel title="حالات المراجعة حسب النوع"><div className="grid gap-5 md:grid-cols-[1fr_1fr] md:items-center"><ReviewDonut total={String(total)} /><div className="grid gap-3">{[`معتمد ${approved}`, `قيد المراجعة ${pending}`, `مرفوض ${rejected}`, `أصول ${data.assets.data.length}`, `مساهمات ${data.contributions.data.length}`].map((item) => <div key={item} className="flex justify-between border-b pb-2 text-sm font-bold" style={{ borderColor: uiColors.border }}><span>{item}</span><span className="text-[#A7815E]">●</span></div>)}</div></div></SettingsPanel><SettingsPanel title="أداء المراجعة"><div className="grid gap-3">{[[String(total), "إجمالي الطلبات"], [String(approved), "إجمالي معتمد"], [String(rejected), "إجمالي مرفوض"], [data.auditLogs.source === "supabase" ? "حي" : "احتياطي", "مصدر سجل النشاط"]].map(([value, label]) => <div key={label} className="flex items-center justify-between rounded-xl border p-4" style={{ borderColor: uiColors.border }}><span className="font-bold text-[#5f5953]">{label}</span><strong className="font-display text-2xl text-[#1D1916]">{value}</strong></div>)}</div></SettingsPanel></section><SettingsPanel title="آخر الطلبات الواردة"><ReviewQueueTable rows={rows} /></SettingsPanel></ReviewShell>;
+  return <ReviewShell config={config} kind="dashboard"><ReviewKpis cards={reviewDashboardKpiCards(data)} />{hasFallback ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بعض بيانات مركز المراجعة من الخادم، وتم عرض البيانات المتاحة مع الاحتياطي.</section> : null}<section className="grid gap-4 xl:grid-cols-[1.3fr_0.8fr]"><SettingsPanel title="حالات المراجعة حسب النوع"><div className="grid gap-5 md:grid-cols-[1fr_1fr] md:items-center"><ReviewDonut total={String(total)} /><div className="grid gap-3">{[`معتمد ${approved}`, `قيد المراجعة ${pending}`, `مرفوض ${rejected}`, `أصول ${data.assets.data.length}`, `مساهمات ${data.contributions.data.length}`].map((item) => <div key={item} className="flex justify-between border-b pb-2 text-sm font-bold" style={{ borderColor: uiColors.border }}><span>{item}</span><span className="text-[#A7815E]">●</span></div>)}</div></div></SettingsPanel><SettingsPanel title="أداء المراجعة"><div className="grid gap-3">{[[String(total), "إجمالي الطلبات"], [String(approved), "إجمالي معتمد"], [String(rejected), "إجمالي مرفوض"], [data.auditLogs.source === "supabase" ? "حي" : "احتياطي", "مصدر سجل النشاط"]].map(([value, label]) => <div key={label} className="flex items-center justify-between rounded-xl border p-4" style={{ borderColor: uiColors.border }}><span className="font-bold text-[#5f5953]">{label}</span><strong className="font-display text-2xl text-[#1D1916]">{value}</strong></div>)}</div></SettingsPanel></section><SettingsPanel title="آخر الطلبات الواردة"><ReviewQueueTable rows={rows} /></SettingsPanel></ReviewShell>;
 }
 
 async function ReviewQueuePage({ config, kind, searchParams = {} }: { config: DashboardRoleConfig; kind: "assets" | "contributions" | "services" | "providers" | "verification" | "content"; searchParams?: Record<string, string | string[] | undefined> }) {
@@ -8904,7 +8910,7 @@ async function ReviewDetailPage({ config, kind, searchParams = {} }: { config: D
   const hasFallback = Boolean(assetsResult?.error || contributionsResult?.error);
   const entityLabel = contribution ? "المساهمة" : "الأصل";
   if (!reviewEntity) {
-    return <ReviewShell config={config} kind={kind}>{hasFallback ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بيانات التفاصيل الحية من Supabase، ولم يتم العثور على {entityLabel} مطابق.</section> : null}<section className="rounded-[22px] border bg-white p-8 text-center text-sm font-extrabold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد بيانات مراجعة مطابقة للطلب الحالي.</section></ReviewShell>;
+    return <ReviewShell config={config} kind={kind}>{hasFallback ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بيانات التفاصيل الحية من الخادم، ولم يتم العثور على {entityLabel} مطابق.</section> : null}<section className="rounded-[22px] border bg-white p-8 text-center text-sm font-extrabold text-[#6E6258]" style={{ borderColor: uiColors.border }}>لا توجد بيانات مراجعة مطابقة للطلب الحالي.</section></ReviewShell>;
   }
   const [documentsResult, auditLogs] = await Promise.all([
     listDashboardDocumentsForEntity({ scope: "admin", entityId: reviewEntity.entityId, entityRef: reviewEntity.slug, entityTypes: reviewEntity.documentTypes }),
@@ -8928,8 +8934,8 @@ async function ReviewDetailPage({ config, kind, searchParams = {} }: { config: D
 
   return (
     <ReviewShell config={config} kind={kind}>
-      {hasFallback ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بيانات التفاصيل الحية من Supabase، وتم عرض البيانات المتاحة مع الاحتياطي.</section> : null}
-      {documentsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مستندات المراجعة الحية من Supabase.</section> : null}
+      {hasFallback ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل بيانات التفاصيل الحية من الخادم، وتم عرض البيانات المتاحة مع الاحتياطي.</section> : null}
+      {documentsResult.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل مستندات المراجعة الحية من الخادم.</section> : null}
       <section className="grid gap-4 xl:grid-cols-[0.8fr_1.5fr_0.8fr]">
         <SettingsPanel title={contribution ? "بيانات المساهمة" : "حالة المراجعة"}>
           <StatusPill label={reviewEntity.statusLabel} tone={reviewEntity.statusTone} />
@@ -9063,7 +9069,7 @@ async function ApprovalLogPage({ config, searchParams = {} }: { config: Dashboar
   const maxCredits = rows.reduce((max, row) => Math.max(max, row.credits), 0);
   const minCredits = rows.reduce((min, row) => Math.min(min, row.credits), rows[0]?.credits ?? 0);
   const methodShares = approvalMethodShares(rows.length ? rows : allRows);
-  return <ReviewShell config={config} kind="approvals"><ReviewKpis cards={approvalKpiCards(allRows)} />{financial.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل سجل الاعتمادات المالي من Supabase، وتم عرض بيانات احتياطية مؤقتة.</section> : null}<section className="rounded-[20px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex flex-wrap items-center gap-3"><form action={dashboardHref("admin", "review-center/approvals")} className="relative min-w-[260px] flex-1"><Search className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6E6258]" /><input name="q" defaultValue={q} className="h-12 w-full rounded-xl border bg-[#fffdf9] pl-20 pr-12 text-sm font-bold outline-none" style={{ borderColor: uiColors.border }} placeholder="ابحث برقم العملية أو الوصف..." /><button type="submit" className="absolute left-2 top-1/2 h-9 -translate-y-1/2 rounded-lg bg-[#101010] px-4 text-xs font-extrabold text-white">بحث</button></form><Link href={dashboardHref("admin", "review-center/approvals")} className="grid h-12 place-items-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>كل العمليات</Link><Link href={dashboardHref("admin", "payments")} className="grid h-12 place-items-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>المدفوعات</Link><FinancialExportButton filename="mahabah-approval-log.csv" rows={approvalExportRows(rows)} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تصدير</FinancialExportButton></div></section><section className="grid gap-4 xl:grid-cols-[1.35fr_0.8fr]"><section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 900 }}><thead><tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">{["رقم العملية", "الوصف", "طريقة الدفع", "الاعتمادات", "الحالة", "التاريخ والوقت", "الإجراءات"].map((header) => <th key={header} className="px-4 py-3 text-right">{header}</th>)}</tr></thead><tbody>{rows.length === 0 ? <tr><td colSpan={7} className="px-4 py-8 text-center text-sm font-extrabold text-[#6E6258]">لا توجد عمليات مطابقة.</td></tr> : rows.map((row) => <tr key={row.id} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="px-4 py-4 font-bold">{row.id}</td><td className="px-4 py-4 font-extrabold text-[#1D1916]">{row.desc}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.method}</td><td className="px-4 py-4 font-extrabold text-[#A54118]">{row.credits}</td><td className="px-4 py-4"><StatusPill label={row.status} tone={row.tone} /></td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.time}</td><td className="px-4 py-4"><Link href={row.href} className="rounded-xl border px-4 py-2 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>عرض</Link></td></tr>)}</tbody></table></div></section><div className="grid gap-4"><SettingsPanel title="توزيع الاعتمادات حسب نوع العملية"><ReviewDonut total={String(credits)} /></SettingsPanel><SettingsPanel title="ملخص الاعتمادات"><div className="grid grid-cols-2 gap-3">{[["إجمالي العمليات", rows.length], ["إجمالي الاعتمادات", credits], ["أعلى عملية", maxCredits], ["أقل عملية", minCredits]].map(([label, value]) => <div key={label} className="rounded-xl border p-3 text-center" style={{ borderColor: uiColors.border }}><strong className="font-display text-2xl">{value}</strong><p className="text-xs font-bold text-[#5f5953]">{label}</p></div>)}</div></SettingsPanel></div></section><section className="grid gap-4 lg:grid-cols-3"><SettingsPanel title="طرق الدفع المستخدمة"><div className="grid gap-3">{methodShares.map(([label, value]) => <div key={label}><div className="mb-1 flex justify-between text-sm font-bold"><span>{label}</span><span>{value}</span></div><div className="h-2 rounded-full bg-[#EFE8E1]"><span className="block h-2 rounded-full bg-[#A7815E]" style={{ width: value }} /></div></div>)}</div></SettingsPanel><SettingsPanel title="اتجاه استهلاك الاعتمادات"><ReportsLineChart series={approvalSeries(rows.length ? rows : allRows)} /></SettingsPanel><SettingsPanel title="آخر العمليات الكبيرة"><div className="grid gap-3">{rows.slice(0, 3).map((row) => <Link key={row.id} href={row.href} className="flex justify-between rounded-xl border p-3 text-sm font-bold" style={{ borderColor: uiColors.border }}><span>{row.desc}</span><strong>{row.credits}</strong></Link>)}</div></SettingsPanel></section></ReviewShell>;
+  return <ReviewShell config={config} kind="approvals"><ReviewKpis cards={approvalKpiCards(allRows)} />{financial.error ? <section className="rounded-[18px] border bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: "#F0D8B8" }}>تعذر تحميل سجل الاعتمادات المالي من الخادم، وتم عرض بيانات احتياطية مؤقتة.</section> : null}<section className="rounded-[20px] border bg-white p-4 shadow-card" style={{ borderColor: uiColors.border }}><div className="flex flex-wrap items-center gap-3"><form action={dashboardHref("admin", "review-center/approvals")} className="relative min-w-[260px] flex-1"><Search className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6E6258]" /><input name="q" defaultValue={q} className="h-12 w-full rounded-xl border bg-[#fffdf9] pl-20 pr-12 text-sm font-bold outline-none" style={{ borderColor: uiColors.border }} placeholder="ابحث برقم العملية أو الوصف..." /><button type="submit" className="absolute left-2 top-1/2 h-9 -translate-y-1/2 rounded-lg bg-[#101010] px-4 text-xs font-extrabold text-white">بحث</button></form><Link href={dashboardHref("admin", "review-center/approvals")} className="grid h-12 place-items-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>كل العمليات</Link><Link href={dashboardHref("admin", "payments")} className="grid h-12 place-items-center rounded-xl border bg-white px-4 text-sm font-extrabold text-[#1D1916]" style={{ borderColor: uiColors.border }}>المدفوعات</Link><FinancialExportButton filename="mahabah-approval-log.csv" rows={approvalExportRows(rows)} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border bg-white px-5 text-sm font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>تصدير</FinancialExportButton></div></section><section className="grid gap-4 xl:grid-cols-[1.35fr_0.8fr]"><section className="overflow-hidden rounded-[22px] border bg-white shadow-card" style={{ borderColor: uiColors.border }}><div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 900 }}><thead><tr className="bg-[#f4ede5] text-xs font-extrabold text-[#5f5953]">{["رقم العملية", "الوصف", "طريقة الدفع", "الاعتمادات", "الحالة", "التاريخ والوقت", "الإجراءات"].map((header) => <th key={header} className="px-4 py-3 text-right">{header}</th>)}</tr></thead><tbody>{rows.length === 0 ? <tr><td colSpan={7} className="px-4 py-8 text-center text-sm font-extrabold text-[#6E6258]">لا توجد عمليات مطابقة.</td></tr> : rows.map((row) => <tr key={row.id} className="border-b last:border-b-0" style={{ borderColor: uiColors.border }}><td className="px-4 py-4 font-bold">{row.id}</td><td className="px-4 py-4 font-extrabold text-[#1D1916]">{row.desc}</td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.method}</td><td className="px-4 py-4 font-extrabold text-[#A54118]">{row.credits}</td><td className="px-4 py-4"><StatusPill label={row.status} tone={row.tone} /></td><td className="px-4 py-4 font-bold text-[#5f5953]">{row.time}</td><td className="px-4 py-4"><Link href={row.href} className="rounded-xl border px-4 py-2 text-xs font-extrabold text-[#8F6B4C]" style={{ borderColor: uiColors.border }}>عرض</Link></td></tr>)}</tbody></table></div></section><div className="grid gap-4"><SettingsPanel title="توزيع الاعتمادات حسب نوع العملية"><ReviewDonut total={String(credits)} /></SettingsPanel><SettingsPanel title="ملخص الاعتمادات"><div className="grid grid-cols-2 gap-3">{[["إجمالي العمليات", rows.length], ["إجمالي الاعتمادات", credits], ["أعلى عملية", maxCredits], ["أقل عملية", minCredits]].map(([label, value]) => <div key={label} className="rounded-xl border p-3 text-center" style={{ borderColor: uiColors.border }}><strong className="font-display text-2xl">{value}</strong><p className="text-xs font-bold text-[#5f5953]">{label}</p></div>)}</div></SettingsPanel></div></section><section className="grid gap-4 lg:grid-cols-3"><SettingsPanel title="طرق الدفع المستخدمة"><div className="grid gap-3">{methodShares.map(([label, value]) => <div key={label}><div className="mb-1 flex justify-between text-sm font-bold"><span>{label}</span><span>{value}</span></div><div className="h-2 rounded-full bg-[#EFE8E1]"><span className="block h-2 rounded-full bg-[#A7815E]" style={{ width: value }} /></div></div>)}</div></SettingsPanel><SettingsPanel title="اتجاه استهلاك الاعتمادات"><ReportsLineChart series={approvalSeries(rows.length ? rows : allRows)} /></SettingsPanel><SettingsPanel title="آخر العمليات الكبيرة"><div className="grid gap-3">{rows.slice(0, 3).map((row) => <Link key={row.id} href={row.href} className="flex justify-between rounded-xl border p-3 text-sm font-bold" style={{ borderColor: uiColors.border }}><span>{row.desc}</span><strong>{row.credits}</strong></Link>)}</div></SettingsPanel></section></ReviewShell>;
 }
 
 function activePathFromStatus(status?: AdminAssetStatus) {
@@ -9127,7 +9133,7 @@ async function BusinessAssetsPage({ config, variant, actor = null, searchParams 
   const activePath = variant === "owned" ? "company-assets" : variant === "interested" ? "interested-assets" : "browse-assets";
   const title = variant === "owned" ? "أصولي المضافة" : variant === "interested" ? "الأصول المهتم بها" : "استعراض الأصول";
   const subtitle = variant === "owned"
-    ? "إدارة الأصول العقارية المرتبطة بحساب الأعمال ومتابعة حالاتها من Supabase."
+    ? "إدارة الأصول العقارية المرتبطة بحساب الأعمال ومتابعة حالاتها من الخادم."
     : variant === "interested"
       ? "الأصول المحفوظة في قائمة الاهتمام والمتزامنة مع قاعدة البيانات."
       : "استعراض الأصول العقارية الحية وحالات الاعتماد والبيانات المالية.";
@@ -9136,7 +9142,7 @@ async function BusinessAssetsPage({ config, variant, actor = null, searchParams 
   return (
     <div className="grid gap-4">
       <IndividualPageHero title={title} subtitle={subtitle} image="/images/hero-panorama.png" action={{ label: "إضافة أصل عقاري", href: businessRouteHref(config, "add-asset") }} />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل الأصول الحية من Supabase، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل الأصول الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <IndividualKpiCard title="إجمالي الأصول" value={String(allRows.length)} unit="أصل" icon="building" />
         <IndividualKpiCard title="المعتمدة" value={String(allRows.filter((row) => row.status === "approved").length)} unit="أصل" icon="shield" tone="green" />
@@ -9161,7 +9167,7 @@ async function BusinessAssetsPage({ config, variant, actor = null, searchParams 
         </form>
       </section>
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {rows.length === 0 ? <EmptyDashboardState title="لا توجد أصول مطابقة" description="سيظهر هنا أي أصل يتم إنشاؤه أو حفظه في Supabase." /> : pagination.rows.map((row) => <BusinessAssetCard key={row.id} config={config} row={row} management={variant === "owned"} interested={variant === "interested"} />)}
+        {rows.length === 0 ? <EmptyDashboardState title="لا توجد أصول مطابقة" description="سيظهر هنا أي أصل يتم إنشاؤه أو حفظه في الخادم." /> : pagination.rows.map((row) => <BusinessAssetCard key={row.id} config={config} row={row} management={variant === "owned"} interested={variant === "interested"} />)}
       </section>
       <DashboardPaginationControls role={config.role} path={activePath} page={pagination.page} totalPages={pagination.totalPages} params={{ q, status: activeStatus }} />
     </div>
@@ -9207,7 +9213,7 @@ async function BusinessAssetDetailsPage({ config, actor = null, searchParams = {
     scope: businessScope(config),
     entityId: row.id,
     entityRef: row.slug,
-    entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission", "real_estate_asset"],
+    entityTypes: ["asset_document", "asset_review_decision", "asset_deed", "asset_site_plan", "asset_valuation", "asset_submission", "real_estate_asset", "individual_asset_request", "business_asset_request"],
     actor,
   });
 
@@ -9254,7 +9260,7 @@ async function BusinessContributionsPage({ config, variant, actor = null, search
   return (
     <div className="grid gap-4">
       <IndividualPageHero title={title} subtitle="قائمة مساهمات عقارية متصلة بقاعدة البيانات مع حالات الاعتماد والطرح." image="/images/contribution-request-hero-sketch.png" action={{ label: "إضافة مساهمة عقارية", href: businessRouteHref(config, "add-contribution") }} />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل المساهمات الحية من Supabase، وتم عرض بيانات احتياطية.</section> : null}
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل المساهمات الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <IndividualKpiCard title="إجمالي المساهمات" value={String(allRows.length)} unit="مساهمة" icon="chart" />
         <IndividualKpiCard title="المعتمدة" value={String(allRows.filter((row) => row.status === "approved").length)} unit="مساهمة" icon="shield" tone="green" />
@@ -9329,13 +9335,13 @@ async function BusinessContributionDetailsPage({ config, actor = null, searchPar
     scope: businessScope(config),
     entityId: row.id,
     entityRef: row.slug,
-    entityTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement", "contribution_submission"],
+    entityTypes: ["contribution_document", "contribution_review_decision", "contribution_license", "contribution_study", "contribution_financial_statement", "contribution_submission", "individual_contribution_request", "business_contribution_request"],
     actor,
   });
 
   return (
     <div className="grid gap-4">
-      <IndividualPageHero title="تفاصيل المساهمة" subtitle="بيانات المساهمة، الترخيص، الطرح، وحالة اعتماد الإدارة من Supabase." image={row.image} action={{ label: "العودة للمساهمات", href: businessRouteHref(config, "browse-contributions") }} />
+      <IndividualPageHero title="تفاصيل المساهمة" subtitle="بيانات المساهمة، الترخيص، الطرح، وحالة اعتماد الإدارة من الخادم." image={row.image} action={{ label: "العودة للمساهمات", href: businessRouteHref(config, "browse-contributions") }} />
       <section className="grid gap-4 xl:grid-cols-[1fr_0.55fr]">
         <article className="rounded-lg border border-[#ece1d8] bg-white p-5 text-right shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
           <StatusPill label={reviewStatusLabel(row.status)} tone={reviewStatusTone(row.status)} />
@@ -9373,8 +9379,8 @@ async function BusinessRequestsPage({ config, actor = null, searchParams = {} }:
 
   return (
     <div className="grid gap-4">
-      <IndividualPageHero title="طلباتي" subtitle="متابعة طلبات الخدمات العقارية المتصلة بحساب الأعمال من Supabase." image="/images/asset-commercial-complex.png" action={{ label: "طلب خدمة عقارية", href: businessRouteHref(config, "request-service") }} />
-      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل الطلبات الحية من Supabase، وتم عرض بيانات احتياطية.</section> : null}
+      <IndividualPageHero title="طلباتي" subtitle="متابعة طلبات الخدمات العقارية المتصلة بحساب الأعمال من الخادم." image="/images/asset-commercial-complex.png" action={{ label: "طلب خدمة عقارية", href: businessRouteHref(config, "request-service") }} />
+      {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل الطلبات الحية من الخادم، وتم عرض بيانات احتياطية.</section> : null}
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <IndividualKpiCard title="إجمالي الطلبات" value={String(allRows.length)} unit="طلب" icon="file-text" />
         <IndividualKpiCard title="قيد التنفيذ" value={String(allRows.filter((row) => row.status === "assigned").length)} unit="طلب" icon="settings" tone="blue" />
@@ -9453,7 +9459,7 @@ async function BusinessServiceDetailsPage({ config, actor = null, searchParams =
     return (
       <div className="grid gap-4">
         <IndividualPageHero title="تفاصيل الطلب" subtitle="لا يوجد طلب خدمة عقارية متصل بحساب الأعمال في قاعدة البيانات لعرض تفاصيله حالياً." image="/images/asset-commercial-complex.png" action={{ label: "طلب خدمة عقارية", href: businessRouteHref(config, "request-service") }} />
-        {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل الطلب من Supabase: {result.error}</section> : null}
+        {result.error ? <section className="rounded-lg border border-[#F0D8B8] bg-[#fff7ec] p-4 text-sm font-extrabold text-[#8F6B4C]">تعذر تحميل تفاصيل الطلب من الخادم: {result.error}</section> : null}
         <section className="rounded-lg border border-[#ece1d8] bg-white p-8 text-center text-sm font-extrabold text-[#6E6258] shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
           أنشئ طلب خدمة جديد أو راجع قائمة طلبات المنشأة. لا تظهر أزرار رفع المستندات إلا بعد حفظ طلب فعلي في قاعدة البيانات.
           <div className="mt-5 flex flex-wrap justify-center gap-3">
@@ -9807,7 +9813,7 @@ async function DashboardFormPage({ config, title, activePath, rows, actor = null
   const defaultTitle = requestKind === "asset"
     ? selectedAsset
       ? `تعديل ${selectedAsset.titleAr}`
-      : `${config.role === "business" ? organizationName || "أصل منشأة" : requesterName || "أصل فردي"} - ${title}`
+      : ""
     : requestKind === "contribution"
       ? `مساهمة عقارية - ${organizationName || title}`
       : requestKind === "service_request"
@@ -9816,7 +9822,7 @@ async function DashboardFormPage({ config, title, activePath, rows, actor = null
   const defaultDescription = requestKind === "asset"
     ? selectedAsset
       ? selectedAsset.excerptAr || "طلب تعديل بيانات أصل عقاري قائم وربطه بمراجعة الإدارة."
-      : "طلب إضافة أصل عقاري تم إرساله من لوحة التحكم لمراجعته واعتماده."
+      : ""
     : requestKind === "contribution"
       ? "طلب إضافة مساهمة عقارية من حساب الأعمال لمراجعة الترخيص والطرح."
       : requestKind === "service_request"
@@ -9824,17 +9830,15 @@ async function DashboardFormPage({ config, title, activePath, rows, actor = null
         : "تحديث بيانات لوحة التحكم.";
   const requestTypeLabel = requestKind === "service_request" ? "نوع الخدمة" : requestKind === "contribution" ? "نوع المساهمة" : "نوع الأصل";
   const requestTypeName = requestKind === "service_request" ? "serviceType" : "assetType";
-  const requestTypeValue = requestKind === "service_request" ? "دراسة جدوى عقارية" : requestKind === "contribution" ? "مساهمة تطوير" : selectedAsset?.assetTypeAr ?? "أرض تجارية";
-  const defaultAmount = requestKind === "contribution" ? 25000000 : requestKind === "service_request" ? 1500 : 2500000;
-  const defaultAreaSqm = requestKind === "contribution" ? 5000 : requestKind === "service_request" ? 250 : selectedAsset?.areaSqm ?? 500;
-  const defaultAssetAmount = selectedAsset?.estimatedValueSar ?? defaultAmount;
+  const requestTypeValue = requestKind === "service_request" ? "دراسة جدوى عقارية" : requestKind === "contribution" ? "مساهمة تطوير" : selectedAsset?.assetTypeAr ?? "";
   const amountLabel = requestKind === "contribution" ? "رأس مال المساهمة" : requestKind === "service_request" ? "ميزانية الخدمة" : "القيمة التقديرية";
   const formFields: Array<{ label: string; name: string; type?: "text" | "number" | "email"; defaultValue: string; required?: boolean }> = [
-    { label: "اسم الطلب", name: "title", defaultValue: defaultTitle, required: true },
+    { label: requestKind === "asset" ? "اسم الأصل" : "اسم الطلب", name: "title", defaultValue: defaultTitle, required: true },
     { label: "المدينة", name: "city", defaultValue: defaultCityValue, required: true },
     { label: requestTypeLabel, name: requestTypeName, defaultValue: requestTypeValue, required: true },
-    { label: amountLabel, name: "amount", type: "number", defaultValue: String(defaultAssetAmount), required: true },
-    { label: "المساحة بالمتر المربع", name: "areaSqm", type: "number", defaultValue: String(defaultAreaSqm), required: requestKind !== "service_request" },
+    { label: amountLabel, name: "amount", type: "number", defaultValue: String(selectedAsset?.estimatedValueSar || ""), required: requestKind === "contribution" },
+    { label: "المساحة بالمتر المربع", name: "areaSqm", type: "number", defaultValue: String(selectedAsset?.areaSqm || ""), required: requestKind !== "service_request" },
+    ...(requestKind === "asset" && !selectedAsset?.deedNumber ? [{ label: "رقم الصك", name: "deedNumber", defaultValue: "", required: true }] : []),
     { label: "رقم التواصل", name: "mobile", defaultValue: contactPhone, required: true },
     { label: "البريد الإلكتروني", name: "email", type: "email", defaultValue: contactEmail, required: true },
   ];

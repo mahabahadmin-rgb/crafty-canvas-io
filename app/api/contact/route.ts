@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createSupportTicket } from "@/lib/supabase/mahabah";
 import { routeErrorBody } from "@/lib/api/route-errors";
 
-const schema = z.object({ fullName: z.string().min(2), mobile: z.string().min(8), email: z.string().email(), description: z.string().min(10) }).passthrough();
+const schema = z.object({ fullName: z.string().min(2), mobile: z.string().min(8), email: z.string().email(), description: z.string().min(10), inquiryType: z.string().max(60).optional() });
 
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...ticket, error: "تعذر إنشاء تذكرة التواصل" }, { status: 502 });
     }
     if (!ticket.persisted) {
-      return NextResponse.json({ ...ticket, error: "اتصال Supabase غير مكتمل، لا يمكن حفظ رسالة التواصل حالياً" }, { status: 503 });
+      return NextResponse.json({ ...ticket, error: "الاتصال بالخادم غير مكتمل، لا يمكن حفظ رسالة التواصل حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...ticket, message: "تم إرسال الرسالة بنجاح" });
   } catch (error) {

@@ -76,8 +76,8 @@ function SelectFilter({ label, name, value, options }: { label: string; name: st
       <span className="sr-only">{label}</span>
       <ChevronDown className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
       <select name={name} defaultValue={value} className="h-12 w-full appearance-none rounded-md border border-line bg-white px-4 pl-10 text-xs font-extrabold text-navy outline-none focus:border-[#A7815E]">
-        <option>{label}</option>
-        <option>الكل</option>
+        <option value="">{label}</option>
+        <option value="">الكل</option>
         {options.map((option) => <option key={option}>{option}</option>)}
       </select>
     </label>
@@ -183,7 +183,7 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
               })}
             </div>
           </form>
-          {assetsResult.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل الأصول الحية من Supabase، وتم عرض بيانات احتياطية.</p> : null}
+          {assetsResult.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل الأصول الحية من الخادم، وتم عرض بيانات احتياطية.</p> : null}
 
           <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {stats.map((stat) => {

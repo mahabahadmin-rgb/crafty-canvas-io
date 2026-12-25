@@ -430,7 +430,7 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
         <div className="business-contribution-layout mt-5 grid gap-5">
           <aside className="grid content-start gap-4">
             <Panel title="حالة الطلب" icon={ClipboardList}>
-              {["رقم الطلب DOC-000001", `الحالة ${businessStatusLabel(profile.verificationStatus)}`, "مدة دقائق", `اكتمال الملف ${verificationPercent}%`].map((item) => <p key={item} className="border-b mb-border-subtle py-2 text-sm font-bold last:border-b-0">{item}</p>)}
+              {[`الحالة ${businessStatusLabel(profile.verificationStatus)}`, `اكتمال الملف ${verificationPercent}%`].map((item) => <p key={item} className="border-b mb-border-subtle py-2 text-sm font-bold last:border-b-0">{item}</p>)}
             </Panel>
             <Panel title="نسبة الاكتمال" icon={ClipboardList}><Ring value={verificationPercent} label="اكتمل" /></Panel>
             <Panel title="ملخص المنشأة" icon={Landmark}>
@@ -463,6 +463,7 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
                 {["شهادة الزكاة والضريبة", "شهادة العنوان الوطني", "السجل التجاري", "تفويض رسمي", "هوية المفوض", "شهادة الآيبان البنكي"].map((item) => <UploadBox key={item} label={item} entityId={formReference} />)}
               </div>
             </Panel>
+            <form id="business-verification-request-form" className="grid gap-5">
             <section className="grid gap-5 lg:grid-cols-2">
               <Panel title="4. التحقق والامتثال" icon={ShieldCheck}>
                 {["السجل التجاري", "العنوان الوطني", "البريد الإلكتروني", "رقم الجوال", "الحساب البنكي"].map((item, index) => (
@@ -478,7 +479,7 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
                 <div className="mt-5 grid grid-cols-3 gap-3">
                   {["MADA", "VISA", "Apple Pay"].map((item, index) => (
                     <label key={item} className="grid h-11 cursor-pointer place-items-center rounded-md border mb-border-soft text-sm font-extrabold has-[:checked]:border-[#A7815E] has-[:checked]:bg-[#fff3ec]">
-                      <input form="business-verification-request-form" name="paymentMethod" value={item} type="radio" defaultChecked={index === 0} className="sr-only" />
+                      <input name="paymentMethod" value={item} type="radio" defaultChecked={index === 0} className="sr-only" />
                       {item}
                     </label>
                   ))}
@@ -486,7 +487,7 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
               </Panel>
             </section>
             <Panel title="6. الإقرار والإرسال" icon={Send}>
-              <form id="business-verification-request-form" className="grid gap-5 lg:grid-cols-2">
+              <div className="grid gap-5 lg:grid-cols-2">
                 <input type="hidden" name="formReference" defaultValue={formReference} />
                 <input type="hidden" name="feeAmount" defaultValue="500" />
                 <textarea name="reviewNotes" className="min-h-28 rounded-md border mb-border-soft p-4 text-sm outline-none" placeholder="اكتب ملاحظاتك هنا..." />
@@ -495,7 +496,7 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
                     ["acceptedAccuracy", "أقر بصحة البيانات المدخلة وأتحمل مسؤوليتها."],
                     ["acceptedTerms", "أوافق على شروط استخدام منصة مهابة."],
                     ["acceptedDocuments", "أتحمل مسؤولية المستندات المرفوعة وصحتها."],
-                  ].map(([name, item]) => <label key={name} className="flex items-center gap-2 text-sm font-bold"><input name={name} type="checkbox" required defaultChecked /> {item}</label>)}
+                  ].map(([name, item]) => <label key={name} className="flex items-center gap-2 text-sm font-bold"><input name={name} type="checkbox" required /> {item}</label>)}
                   <div className="grid grid-cols-2 gap-4">
                     <SubmitVerificationRequestButton
                       scope="business"
@@ -504,6 +505,8 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
                       note="مسودة طلب شارة توثيق منشأة"
                       payload={{
                         commercialRegistration: profile.commercialRegistration,
+                        identityType: "سجل تجاري / هوية مفوض",
+                        identityNumber: profile.delegateId,
                         city: profile.city,
                         delegateName: profile.delegateName,
                         formReference,
@@ -521,11 +524,12 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
                       note="طلب شارة توثيق منشأة"
                       payload={{
                         commercialRegistration: profile.commercialRegistration,
+                        identityType: "سجل تجاري / هوية مفوض",
+                        identityNumber: profile.delegateId,
                         city: profile.city,
                         delegateName: profile.delegateName,
                         formReference,
                         feeAmount: 500,
-                        paymentMethod: "mada",
                         requestedFrom: "business-verification-page",
                       }}
                       className="h-12 rounded-md mb-bg-accent text-sm font-extrabold text-white"
@@ -534,8 +538,9 @@ export async function BusinessVerificationRequestPage({ config, actor = null }: 
                     </SubmitVerificationRequestButton>
                   </div>
                 </div>
-              </form>
+              </div>
             </Panel>
+            </form>
           </div>
         </div>
         <TrustStrip />

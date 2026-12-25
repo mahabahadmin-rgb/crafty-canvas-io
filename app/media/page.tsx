@@ -6,6 +6,9 @@ import type { Article } from "@/lib/types";
 import { getPublicKnowledgeResources, getPublicNewsArticles } from "@/lib/supabase/mahabah";
 import { SectionHeading } from "@/components/ui/section-heading";
 
+// Reads the database, so edits show up without a redeploy.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "المركز الإعلامي",
   alternates: { canonical: "/media" },
@@ -15,7 +18,7 @@ export const metadata: Metadata = {
 const mediaSections = [
   { title: "الأخبار", copy: "تحديثات المنصة والمساهمات والشراكات.", icon: Newspaper, href: "/news" },
   { title: "المدونة", copy: "مقالات معرفية حول التطوير والحوكمة.", icon: BookOpenText, href: "/blog" },
-  { title: "التقارير", copy: "تحليلات السوق والإفصاحات الدورية.", icon: FileText, href: "/blog/market-analysis" },
+  { title: "التقارير", copy: "تحليلات السوق والإفصاحات الدورية.", icon: FileText, href: "/blog" },
   { title: "المرئيات", copy: "لقاءات ومحتوى تعريفي قادم.", icon: PlayCircle, href: "/media" },
 ];
 

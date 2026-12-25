@@ -312,6 +312,14 @@ begin
       'alter table public.%I drop constraint if exists %I',
       fk.tbl, fk.tbl || '_' || fk.col || '_auth_users_fkey'
     );
+    -- On a fresh database the demo audit rows are inserted before their users
+    -- exist. Clear such dangling references so the constraint can be added.
+    if fk.on_delete = 'set null' then
+      execute format(
+        'update public.%I set %I = null where %I is not null and %I not in (select id from auth.users)',
+        fk.tbl, fk.col, fk.col, fk.col
+      );
+    end if;
     execute format(
       'alter table public.%I add constraint %I foreign key (%I) references auth.users(id) on delete %s',
       fk.tbl, fk.tbl || '_' || fk.col || '_auth_users_fkey', fk.col, fk.on_delete

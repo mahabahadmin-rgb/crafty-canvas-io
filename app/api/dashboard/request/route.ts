@@ -84,7 +84,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...action, error: "تعذر إنشاء سجل الطلب في قاعدة البيانات" }, { status: 502 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن حفظ الطلب حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن حفظ الطلب حالياً" }, { status: 503 });
     }
     const actionLabel = action.status === "draft" ? "حفظ المسودة" : "إرسال الطلب";
     return NextResponse.json({

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
 import type {
@@ -51,11 +51,36 @@ class DashboardActionError extends Error {
   }
 }
 
+const missingFieldLabels: Record<string, string> = {
+  title: "العنوان",
+  description: "الوصف",
+  city: "المدينة",
+  areaSqm: "المساحة",
+  assetType: "النوع",
+  deedNumber: "رقم الصك",
+  amount: "المبلغ",
+  licenseNumber: "رقم الرخصة",
+  offeringUrl: "رابط الطرح",
+  serviceType: "نوع الخدمة",
+  mobile: "رقم الجوال",
+  email: "البريد الإلكتروني",
+  identityType: "نوع الهوية",
+  identityNumber: "رقم الهوية (أضفه من الملف الشخصي)",
+  displayName: "الاسم",
+  acceptedTerms: "الموافقة على الشروط",
+  commercialRegistration: "السجل التجاري",
+};
+
 function dashboardApiErrorMessage(data: unknown, fallback = "request_failed") {
   if (!data || typeof data !== "object") return fallback;
   const record = data as { error?: unknown; detail?: unknown; code?: unknown; details?: unknown; hint?: unknown; message?: unknown };
-  const parts = [record.error, record.detail, record.code, record.details, record.hint, record.message]
+  const missing = (data as { missing?: unknown }).missing;
+  const missingText = Array.isArray(missing) ? `الحقول الناقصة: ${missing.map((field) => missingFieldLabels[String(field)] ?? String(field)).join("، ")}` : undefined;
+  const all = [record.error, missingText, record.detail, record.code, record.details, record.hint, record.message]
     .filter((value): value is string => typeof value === "string" && value.trim().length > 0);
+  // Internal codes such as "slug_taken" mean nothing to the person reading the message.
+  const readable = all.filter((value) => !/^[a-z0-9_]+$/i.test(value));
+  const parts = readable.length ? readable : all;
   return parts.length ? Array.from(new Set(parts)).join(" - ") : fallback;
 }
 
@@ -101,7 +126,7 @@ function collectNamedFormPayload(button: HTMLButtonElement | null): Record<strin
     }
 
     if (element instanceof HTMLInputElement && element.type === "number") {
-      const value = parseLocalizedNumber(element.value);
+      const value = element.value.trim() ? parseLocalizedNumber(element.value) : Number.NaN;
       payload[element.name] = Number.isFinite(value) ? value : undefined;
       return;
     }
@@ -217,6 +242,26 @@ function adminSettingsSlugFromPayload(slug: string | undefined, title: string | 
   return `subscription-plan-${normalized || "new"}`;
 }
 
+/** The failure reason as visible text: a tooltip alone is never seen, least of all on a phone. */
+function ActionError({ message }: { message: string }) {
+  if (!message) return null;
+  return (
+    <span role="alert" className="fixed inset-x-4 bottom-4 z-[100] mx-auto block max-w-md rounded-xl border border-[#F0C4B0] bg-[#fff0eb] p-4 text-center text-sm font-extrabold leading-6 text-[#A54118] shadow-lg">
+      {message}
+    </span>
+  );
+}
+
+/** Returns a finished button to its normal label so it can be used again. */
+function useActionReset(state: ActionState | UploadState, reset: () => void, afterSuccess = true) {
+  useEffect(() => {
+    const done = state === "saved" || state === "uploaded";
+    if (state !== "error" && !(done && afterSuccess)) return;
+    const timer = window.setTimeout(reset, state === "error" ? 8000 : 2500);
+    return () => window.clearTimeout(timer);
+  }, [state, reset, afterSuccess]);
+}
+
 export function InterestActionButton({
   entityType,
   entityId,
@@ -280,19 +325,22 @@ export function InterestActionButton({
   const iconOnly = Boolean(iconNode && !activeLabel && !inactiveLabel);
 
   return (
-    <button
-      type="button"
-      className={className}
-      style={style}
-      onClick={handleClick}
-      disabled={state === "saving"}
-      aria-busy={state === "saving"}
-      aria-pressed={interested}
-      aria-label={ariaLabel}
-      title={state === "error" ? errorMessage || "تعذر حفظ الاهتمام" : state === "saved" ? "تم تحديث الاهتمام" : undefined}
-    >
-      {state === "saving" ? iconOnly ? iconNode : "جار الحفظ..." : <>{iconNode}{label}</>}
-    </button>
+    <>
+      <button
+        type="button"
+        className={className}
+        style={style}
+        onClick={handleClick}
+        disabled={state === "saving"}
+        aria-busy={state === "saving"}
+        aria-pressed={interested}
+        aria-label={ariaLabel}
+        title={state === "error" ? errorMessage || "تعذر حفظ الاهتمام" : state === "saved" ? "تم تحديث الاهتمام" : undefined}
+      >
+        {state === "saving" ? iconOnly ? iconNode : "جار الحفظ..." : <>{iconNode}{label}</>}
+      </button>
+      <ActionError message={state === "error" ? errorMessage || "تعذر حفظ الاهتمام" : ""} />
+    </>
   );
 }
 
@@ -320,6 +368,7 @@ export function ReviewDecisionButton({
   const router = useRouter();
   const [state, setState] = useState<ActionState>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  useActionReset(state, useCallback(() => setState("idle"), []));
 
   async function handleClick() {
     setState("saving");
@@ -344,17 +393,20 @@ export function ReviewDecisionButton({
   }
 
   return (
-    <button
-      type="button"
-      className={className}
-      style={style}
-      onClick={handleClick}
-      disabled={state === "saving"}
-      aria-busy={state === "saving"}
-      title={state === "error" ? errorMessage || "تعذر الحفظ" : undefined}
-    >
-      {state === "saving" ? "جار الحفظ..." : state === "saved" ? "تم الحفظ" : state === "error" ? "تعذر الحفظ" : children}
-    </button>
+    <>
+      <button
+        type="button"
+        className={className}
+        style={style}
+        onClick={handleClick}
+        disabled={state === "saving"}
+        aria-busy={state === "saving"}
+        title={state === "error" ? errorMessage || "تعذر الحفظ" : undefined}
+      >
+        {state === "saving" ? "جار الحفظ..." : state === "saved" ? "تم الحفظ" : state === "error" ? "تعذر الحفظ" : children}
+      </button>
+      <ActionError message={state === "error" ? errorMessage || "تعذر الحفظ" : ""} />
+    </>
   );
 }
 
@@ -378,6 +430,7 @@ export function AdminAccountStatusButton({
   const router = useRouter();
   const [state, setState] = useState<ActionState>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  useActionReset(state, useCallback(() => setState("idle"), []));
 
   async function handleClick() {
     setState("saving");
@@ -400,17 +453,20 @@ export function AdminAccountStatusButton({
   }
 
   return (
-    <button
-      type="button"
-      className={className}
-      style={style}
-      onClick={handleClick}
-      disabled={state === "saving"}
-      aria-busy={state === "saving"}
-      title={state === "error" ? errorMessage || "تعذر التحديث" : undefined}
-    >
-      {state === "saving" ? "جار التحديث..." : state === "saved" ? "تم التحديث" : state === "error" ? "تعذر التحديث" : children}
-    </button>
+    <>
+      <button
+        type="button"
+        className={className}
+        style={style}
+        onClick={handleClick}
+        disabled={state === "saving"}
+        aria-busy={state === "saving"}
+        title={state === "error" ? errorMessage || "تعذر التحديث" : undefined}
+      >
+        {state === "saving" ? "جار التحديث..." : state === "saved" ? "تم التحديث" : state === "error" ? "تعذر التحديث" : children}
+      </button>
+      <ActionError message={state === "error" ? errorMessage || "تعذر التحديث" : ""} />
+    </>
   );
 }
 
@@ -434,6 +490,7 @@ export function SaveAccountSettingsButton({
   const router = useRouter();
   const [state, setState] = useState<ActionState>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  useActionReset(state, useCallback(() => setState("idle"), []));
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   async function handleClick() {
@@ -461,18 +518,21 @@ export function SaveAccountSettingsButton({
   }
 
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className={className}
-      style={style}
-      onClick={handleClick}
-      disabled={state === "saving"}
-      aria-busy={state === "saving"}
-      title={state === "error" ? errorMessage || "تعذر الحفظ" : undefined}
-    >
-      {state === "saving" ? "جار الحفظ..." : state === "saved" ? "تم الحفظ" : state === "error" ? "تعذر الحفظ" : children}
-    </button>
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={className}
+        style={style}
+        onClick={handleClick}
+        disabled={state === "saving"}
+        aria-busy={state === "saving"}
+        title={state === "error" ? errorMessage || "تعذر الحفظ" : undefined}
+      >
+        {state === "saving" ? "جار الحفظ..." : state === "saved" ? "تم الحفظ" : state === "error" ? "تعذر الحفظ" : children}
+      </button>
+      <ActionError message={state === "error" ? errorMessage || "تعذر الحفظ" : ""} />
+    </>
   );
 }
 
@@ -485,6 +545,7 @@ export function AdminManagementActionButton({
   payload,
   collectFormValues = true,
   confirmMessage,
+  redirectTo,
   className,
   style,
   children,
@@ -497,6 +558,7 @@ export function AdminManagementActionButton({
   payload?: Record<string, AdminManagementPayloadValue>;
   collectFormValues?: boolean;
   confirmMessage?: string;
+  redirectTo?: string;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
@@ -504,7 +566,17 @@ export function AdminManagementActionButton({
   const router = useRouter();
   const [state, setState] = useState<ActionState>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  useActionReset(state, useCallback(() => setState("idle"), []));
   const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // Pressing Enter in a field must not reload the page and throw away what was typed.
+  useEffect(() => {
+    const form = buttonRef.current?.closest("form");
+    if (!form || form.querySelector('button[type="submit"], input[type="submit"]')) return;
+    const block = (event: Event) => event.preventDefault();
+    form.addEventListener("submit", block);
+    return () => form.removeEventListener("submit", block);
+  }, []);
 
   async function handleClick() {
     if (confirmMessage && !window.confirm(confirmMessage)) return;
@@ -530,6 +602,7 @@ export function AdminManagementActionButton({
         payload: nextPayload,
       });
       setState("saved");
+      if (redirectTo) router.push(redirectTo);
       router.refresh();
     } catch (error) {
       if (handleAuthError(error, router)) return;
@@ -539,18 +612,21 @@ export function AdminManagementActionButton({
   }
 
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className={className}
-      style={style}
-      onClick={handleClick}
-      disabled={state === "saving"}
-      aria-busy={state === "saving"}
-      title={state === "error" ? errorMessage || "تعذر الحفظ" : undefined}
-    >
-      {state === "saving" ? "جار الحفظ..." : state === "saved" ? "تم الحفظ" : state === "error" ? "تعذر الحفظ" : children}
-    </button>
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={className}
+        style={style}
+        onClick={handleClick}
+        disabled={state === "saving"}
+        aria-busy={state === "saving"}
+        title={state === "error" ? errorMessage || "تعذر الحفظ" : undefined}
+      >
+        {state === "saving" ? "جار الحفظ..." : state === "saved" ? "تم الحفظ" : state === "error" ? "تعذر الحفظ" : children}
+      </button>
+      <ActionError message={state === "error" ? errorMessage || "تعذر الحفظ" : ""} />
+    </>
   );
 }
 
@@ -576,11 +652,12 @@ export function SubmitVerificationRequestButton({
   const router = useRouter();
   const [state, setState] = useState<ActionState>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  useActionReset(state, useCallback(() => setState("idle"), []), false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   async function handleClick() {
     const container = dashboardPayloadContainer(buttonRef.current);
-    if (!reportDashboardContainerValidity(container)) return;
+    if (mode !== "draft" && !reportDashboardContainerValidity(container)) return;
 
     setState("saving");
     setErrorMessage("");
@@ -611,18 +688,21 @@ export function SubmitVerificationRequestButton({
   const errorLabel = isDraft ? "تعذر حفظ المسودة" : "تعذر الإرسال";
 
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className={className}
-      style={style}
-      onClick={handleClick}
-      disabled={state === "saving" || state === "saved"}
-      aria-busy={state === "saving"}
-      title={state === "error" ? errorMessage || errorLabel : state === "saved" ? savedLabel : undefined}
-    >
-      {state === "saving" ? savingLabel : state === "saved" ? savedLabel : state === "error" ? errorLabel : children}
-    </button>
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={className}
+        style={style}
+        onClick={handleClick}
+        disabled={state === "saving" || state === "saved"}
+        aria-busy={state === "saving"}
+        title={state === "error" ? errorMessage || errorLabel : state === "saved" ? savedLabel : undefined}
+      >
+        {state === "saving" ? savingLabel : state === "saved" ? savedLabel : state === "error" ? errorLabel : children}
+      </button>
+      <ActionError message={state === "error" ? errorMessage || errorLabel : ""} />
+    </>
   );
 }
 
@@ -658,6 +738,7 @@ export function SubmitDashboardRequestButton({
   const router = useRouter();
   const [state, setState] = useState<ActionState>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  useActionReset(state, useCallback(() => setState("idle"), []), false);
   const isDraft = mode === "draft";
 
   async function handleClick() {
@@ -692,17 +773,20 @@ export function SubmitDashboardRequestButton({
   const errorLabel = isDraft ? "تعذر حفظ المسودة" : "تعذر الإرسال";
 
   return (
-    <button
-      type="button"
-      className={className}
-      style={style}
-      onClick={handleClick}
-      disabled={state === "saving" || state === "saved"}
-      aria-busy={state === "saving"}
-      title={state === "error" ? errorMessage || errorLabel : state === "saved" ? savedLabel : undefined}
-    >
-      {state === "saving" ? savingLabel : state === "saved" ? savedLabel : state === "error" ? errorLabel : children}
-    </button>
+    <>
+      <button
+        type="button"
+        className={className}
+        style={style}
+        onClick={handleClick}
+        disabled={state === "saving" || state === "saved"}
+        aria-busy={state === "saving"}
+        title={state === "error" ? errorMessage || errorLabel : state === "saved" ? savedLabel : undefined}
+      >
+        {state === "saving" ? savingLabel : state === "saved" ? savedLabel : state === "error" ? errorLabel : children}
+      </button>
+      <ActionError message={state === "error" ? errorMessage || errorLabel : ""} />
+    </>
   );
 }
 
@@ -724,6 +808,7 @@ export function DashboardRequestFormSubmitButton({
   const router = useRouter();
   const [state, setState] = useState<ActionState>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  useActionReset(state, useCallback(() => setState("idle"), []), false);
   const isDraft = mode === "draft";
 
   async function handleClick(event: MouseEvent<HTMLButtonElement>) {
@@ -734,7 +819,7 @@ export function DashboardRequestFormSubmitButton({
       return;
     }
 
-    if (!form.reportValidity()) return;
+    if (!isDraft && !form.reportValidity()) return;
 
     const formData = new FormData(form);
     const amount = formNumber(formData, "amount");
@@ -772,6 +857,11 @@ export function DashboardRequestFormSubmitButton({
       "deedType",
       "deedIssuer",
       "developmentNotes",
+      "assetEstimatedValue",
+      "previouslyDeveloped",
+      "expectedUse",
+      "previousStudy",
+      "hasNotes",
       "durationMonths",
       "unitsCount",
       "managerName",
@@ -823,17 +913,20 @@ export function DashboardRequestFormSubmitButton({
   const errorLabel = isDraft ? "تعذر حفظ المسودة" : "تعذر الإرسال";
 
   return (
-    <button
-      type="button"
-      className={className}
-      style={style}
-      onClick={handleClick}
-      disabled={state === "saving" || state === "saved"}
-      aria-busy={state === "saving"}
-      title={state === "error" ? errorMessage || errorLabel : state === "saved" ? savedLabel : undefined}
-    >
-      {state === "saving" ? savingLabel : state === "saved" ? savedLabel : state === "error" ? errorLabel : children}
-    </button>
+    <>
+      <button
+        type="button"
+        className={className}
+        style={style}
+        onClick={handleClick}
+        disabled={state === "saving" || state === "saved"}
+        aria-busy={state === "saving"}
+        title={state === "error" ? errorMessage || errorLabel : state === "saved" ? savedLabel : undefined}
+      >
+        {state === "saving" ? savingLabel : state === "saved" ? savedLabel : state === "error" ? errorLabel : children}
+      </button>
+      <ActionError message={state === "error" ? errorMessage || errorLabel : ""} />
+    </>
   );
 }
 
@@ -860,6 +953,7 @@ export function DashboardDocumentUploadButton({
   const [state, setState] = useState<UploadState>("idle");
   const [fileName, setFileName] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  useActionReset(state, useCallback(() => setState("idle"), []));
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const inputElement = event.currentTarget;
@@ -912,14 +1006,17 @@ export function DashboardDocumentUploadButton({
         : children;
 
   return (
-    <label
-      className={className}
-      style={style}
-      title={state === "uploaded" && fileName ? fileName : state === "error" ? errorMessage || "تعذر رفع المستند" : undefined}
-      aria-busy={state === "uploading"}
-    >
-      <input type="file" accept={accept} className="sr-only" onChange={handleFileChange} disabled={state === "uploading"} />
-      {stateLabel}
-    </label>
+    <>
+      <label
+        className={className}
+        style={style}
+        title={state === "uploaded" && fileName ? fileName : state === "error" ? errorMessage || "تعذر رفع المستند" : undefined}
+        aria-busy={state === "uploading"}
+      >
+        <input type="file" accept={accept} className="sr-only" onChange={handleFileChange} disabled={state === "uploading"} />
+        {stateLabel}
+      </label>
+      <ActionError message={state === "error" ? errorMessage || "تعذر رفع المستند" : ""} />
+    </>
   );
 }

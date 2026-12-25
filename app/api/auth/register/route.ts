@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const registration = await registerMahabahAccount(result.data);
     const { session, ...body } = registration;
     if (!body.persisted) {
-      return NextResponse.json({ ...body, error: "اتصال Supabase غير مكتمل، لا يمكن إنشاء الحساب حالياً" }, { status: 503 });
+      return NextResponse.json({ ...body, error: "الاتصال بالخادم غير مكتمل، لا يمكن إنشاء الحساب حالياً" }, { status: 503 });
     }
     if ("verificationRequired" in body && body.verificationRequired) {
       const { pendingEmail, ...publicBody } = body as typeof body & { pendingEmail?: string };

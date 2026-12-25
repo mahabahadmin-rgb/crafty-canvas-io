@@ -346,7 +346,7 @@ assert(/if \(data\.mode === "draft"\) return null;/.test(dashboardVerificationSo
 for (const requiredField of ["identityType", "identityNumber", "displayName", "acceptedTerms", "formReference", "commercialRegistration"]) {
   assert(dashboardVerificationSource.includes(`"${requiredField}"`), `Dashboard verification API must reject submitted requests missing ${requiredField}.`);
 }
-assert(!/toggleDashboardInterest\(input: \{[\s\S]*userId\?: string/.test(mahabahSource), "Interest persistence must not accept caller-supplied userId.");
+assert(!/toggleDashboardInterest\(input: \{[^}]*userId\?: string/.test(mahabahSource), "Interest persistence must not accept caller-supplied userId.");
 assert(/export async function toggleDashboardInterest[\s\S]*const userId = liveActorId\(input\.actor\?\.userId, DEMO_INDIVIDUAL_USER_ID\)/.test(mahabahSource), "Interest persistence must derive the interested user from the authenticated actor.");
 assert(!/toggleDashboardInterest\(\{[\s\S]{0,120}userId: actor\.userId/.test(contentSaveSource + dashboardActionsSource + dashboardPageSource + dashboardUiSource + dashboardRequestSource + dashboardMessagesSource + dashboardSupportSource + dashboardAdminManagementSource + read("app/api/dashboard/interest/route.ts")), "Interest API callers must not pass userId explicitly.");
 assert(dashboardActionsSource.includes("collectFormValues = true"), "Account settings action button must support explicit form collection control.");
@@ -355,7 +355,7 @@ assert(/collectFormValues\s*\?\s*collectNamedFormPayload/.test(dashboardActionsS
 assert(dashboardUiSource.includes("collectFormValues={false}"), "Payload-only account settings buttons must opt out of collecting unrelated page forms.");
 assert(/payload=\{\{ source: "profile-hero-save" \}\}(?![\s\S]{0,220}collectFormValues=\{false\})/.test(dashboardUiSource), "Profile hero save button must collect the edited account form values instead of sending stale loaded data.");
 assert(/kind="security"[\s\S]{0,180}passwordRotationRequested/.test(dashboardUiSource), "Password change action must remain a real security form submission.");
-assert(/kind="security"[\s\S]{0,220}twoFactorEnabled[\s\S]{0,120}collectFormValues=\{false\}/.test(dashboardUiSource), "Two-factor security quick action must not collect password fields from the page.");
+assert(!dashboardUiSource.includes("twoFactorEnabled"), "The security page must not offer a two-factor toggle while two-factor sign-in is not implemented.");
 assert(mahabahSource.includes("redactAccountSettingsPayload(rawPayload)"), "Account settings persistence must redact password fields before metadata/audit writes.");
 assert(mahabahSource.includes("accountSettingsAllowedFields"), "Account settings persistence must define server-side allowlists for saved settings fields.");
 assert(mahabahSource.includes("allowedAccountSettingsPayload(input.kind, redactAccountSettingsPayload(rawPayload))"), "Account settings persistence must apply kind-specific allowlists after password redaction.");
@@ -365,8 +365,8 @@ for (const field of ["profile: new Set", "security: new Set", "preferences: new 
 assert(mahabahSource.includes("accountSettingsEmailInvalid(input.kind, payload)"), "Account settings persistence must reject malformed profile emails before profile/Auth updates.");
 assert(mahabahSource.includes("verifyDashboardCurrentPassword(email, passwordChange.currentPassword)"), "Password changes must verify the current password before admin update.");
 assert(mahabahSource.includes("supabase.auth.admin.updateUserById(owner.actorUserId"), "Password changes must use Supabase admin auth update on the authenticated actor.");
-assert(/commercial_registration: input\.kind === "profile" \? payloadText\(payload, "commercialRegistration", payloadText\(payload, "identityNumber"/.test(mahabahSource), "Business profile settings must accept the shared profile form identityNumber field as commercial registration.");
-assert(/if \(input\.kind === "profile"\) \{[\s\S]*supabase\.auth\.admin\.updateUserById\(profileRow\.id,[\s\S]*email: record\.email \?\? undefined,[\s\S]*display_name: record\.full_name/.test(mahabahSource), "Individual profile settings must sync profile email/name back to Supabase Auth.");
+assert(/commercial_registration: submitted\("commercialRegistration", submitted\("identityNumber",/.test(mahabahSource), "Business profile settings must accept the shared profile form identityNumber field as commercial registration.");
+assert(/if \(input\.kind === "profile"\) \{[\s\S]*supabase\.auth\.admin\.updateUserById\(profileRow\.id,[\s\S]*email: record\.email && record\.email !== profileRow\.email \? record\.email : undefined,[\s\S]*display_name: record\.full_name/.test(mahabahSource), "Individual profile settings must sync profile email/name back to Supabase Auth.");
 assert(mahabahSource.includes("authProfileSynced"), "Account settings audit metadata must record whether Supabase Auth profile sync ran.");
 for (const errorCode of ["password_fields_incomplete", "password_mismatch", "password_too_short", "password_unchanged", "password_current_invalid", "password_email_missing", "profile_email_invalid"]) {
   assert(dashboardAccountSettingsSource.includes(errorCode), `Account settings API must return a specific error for ${errorCode}.`);
@@ -515,7 +515,7 @@ assert(mahabahSource.includes("function dashboardCommunicationOwner"), "Dashboar
 assert(/if \(scope === "business"\)\s*{[\s\S]*userId: null,[\s\S]*organizationId,/m.test(mahabahSource), "Business communication ownership must use organization ownership rather than requester_user_id.");
 assert(/query = owner\.organizationId \? query\.eq\("organization_id", owner\.organizationId\) : query\.eq\("requester_user_id", owner\.userId\)/.test(mahabahSource), "Support tickets must be filtered by organization for business and requester for individuals.");
 assert(mahabahSource.includes("attachDashboardPreSubmissionDocuments"), "Dashboard request documents must be relinked after request creation.");
-assert(/\.update\(\{\s*entity_id: input\.entityId,\s*entity_type: `\$\{input\.scope\}_\$\{input\.kind\}_request`,\s*\}\)/m.test(mahabahSource), "Pre-submission dashboard documents must be relinked to the created entity.");
+assert(/\.update\(\{\s*entity_id: input\.entityId,\s*entity_type: `\$\{input\.scope\}_\$\{input\.kind\}_request`,/.test(mahabahSource), "Pre-submission dashboard documents must be relinked to the created entity.");
 assert(dashboardActionsSource.includes('"formReference"'), "Dashboard request forms must include formReference in submitted payloads for document relinking.");
 assert(/if \(mode === "submitted" && \(input\.kind === "service_request" \|\| input\.kind === "contribution"\)\)[\s\S]*createDashboardRequestFinancialRecords/.test(mahabahSource), "Submitted payable dashboard requests must create financial records.");
 assert(/if \(mode === "submitted"\) \{[\s\S]*insertDashboardAdminNotifications/.test(mahabahSource), "Dashboard request drafts must not notify admins before submission.");

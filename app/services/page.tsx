@@ -46,8 +46,8 @@ function ServiceSelect({ label, name, value, options }: { label: string; name: s
     <label className="relative">
       <ChevronDown className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
       <select name={name} defaultValue={value} className="h-12 w-full appearance-none rounded-md border border-line bg-white px-4 pl-10 text-xs font-extrabold">
-        <option>{label}</option>
-        <option>الكل</option>
+        <option value="">{label}</option>
+        <option value="">الكل</option>
         {options.map((option) => <option key={option}>{option}</option>)}
       </select>
     </label>
@@ -77,7 +77,7 @@ export default async function ServicesPage({ searchParams }: { searchParams?: Pr
             <ServiceSelect label="نوع الخدمة - جميع الأنواع" name="type" value={type} options={serviceTypes} />
             <button type="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#A7815E] text-sm font-extrabold text-white">بحث <Search className="h-4 w-4" /></button>
           </form>
-          {servicesResult.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل الخدمات الحية من Supabase، وتم عرض بيانات احتياطية.</p> : null}
+          {servicesResult.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل الخدمات الحية من الخادم، وتم عرض بيانات احتياطية.</p> : null}
         </div>
       </section>
 

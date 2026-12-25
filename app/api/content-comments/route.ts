@@ -42,7 +42,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...comment, error: "تعذر إنشاء سجل التعليق" }, { status: 502 });
     }
     if (!comment.persisted) {
-      return NextResponse.json({ ...comment, error: "اتصال Supabase غير مكتمل، لا يمكن حفظ التعليق حالياً" }, { status: 503 });
+      return NextResponse.json({ ...comment, error: "الاتصال بالخادم غير مكتمل، لا يمكن حفظ التعليق حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...comment, message: "تم استلام تعليقك وسيظهر بعد المراجعة" });
   } catch (error) {

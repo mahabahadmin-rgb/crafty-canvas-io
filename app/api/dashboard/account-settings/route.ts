@@ -50,10 +50,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...action, error: "صيغة البريد الإلكتروني غير صحيحة" }, { status: 400 });
     }
     if (!action.persisted && action.message === "supabase_public_not_configured") {
-      return NextResponse.json({ ...action, error: "مفتاح Supabase العام غير مضبوط، لا يمكن التحقق من كلمة المرور الحالية" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "مفتاح الخادم العام غير مضبوط، لا يمكن التحقق من كلمة المرور الحالية" }, { status: 503 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن حفظ إعدادات الحساب حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن حفظ إعدادات الحساب حالياً" }, { status: 503 });
     }
     return NextResponse.json(action);
   } catch (error) {

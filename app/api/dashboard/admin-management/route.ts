@@ -71,6 +71,11 @@ const badRequestMessages: Record<string, string> = {
   admin_security_action_invalid: "إجراء أمان مدير النظام غير صحيح",
   admin_profile_email_missing: "لا يوجد بريد إلكتروني لهذا المدير لإرسال رابط إعادة التعيين",
   settings_key_invalid: "مفتاح الإعداد غير صحيح",
+  name_required: "الاسم أو العنوان مطلوب",
+  slug_taken: "يوجد عنصر محفوظ بنفس الاسم أو الرابط. عدّل العنصر الموجود أو اختر اسماً مختلفاً",
+  nothing_to_save: "لا توجد تغييرات لحفظها",
+  admin_email_taken: "يوجد حساب مسجل بهذا البريد الإلكتروني",
+  admin_self_disable: "لا يمكنك تعطيل حسابك الحالي",
 };
 
 const notSavedMessages: Record<string, string> = {
@@ -111,7 +116,7 @@ export async function POST(request: Request) {
       if (notSaved) return NextResponse.json({ ...action, error: notSaved }, { status: 502 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن حفظ إجراء الإدارة حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن حفظ إجراء الإدارة حالياً" }, { status: 503 });
     }
     return NextResponse.json(action);
   } catch (error) {

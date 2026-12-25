@@ -82,7 +82,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...submission, error: "تعذر إنشاء سجل الأصل العقاري" }, { status: 502 });
     }
     if (!submission.persisted) {
-      return NextResponse.json({ ...submission, error: "اتصال Supabase غير مكتمل، لا يمكن حفظ الأصل العقاري حالياً" }, { status: 503 });
+      return NextResponse.json({ ...submission, error: "الاتصال بالخادم غير مكتمل، لا يمكن حفظ الأصل العقاري حالياً" }, { status: 503 });
     }
     if (submission.id && files.length > 0) {
       const uploads = await Promise.all(files.map((file) => uploadPublicSubmissionDocument({
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
         file,
       })));
       if (uploads.some((upload) => !upload.persisted)) {
-        return NextResponse.json({ ...submission, error: "تم حفظ الأصل، لكن تعذر ربط بعض المرفقات في Supabase" }, { status: 502 });
+        return NextResponse.json({ ...submission, error: "تم حفظ الأصل، لكن تعذر ربط بعض المرفقات في الخادم" }, { status: 502 });
       }
     }
     return NextResponse.json({ ...submission, message: "تم استلام الأصل العقاري بنجاح" }, { status: 201 });

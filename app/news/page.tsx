@@ -97,7 +97,7 @@ export default async function NewsPage({ searchParams }: { searchParams?: Promis
               return <Link key={item.label} href={listingHref({ category: item.value })} className={`inline-flex h-14 items-center justify-center gap-2 rounded-md border px-4 text-xs font-extrabold ${active ? "border-[#A7815E] bg-[#F6EDE4] text-[#8F6B4C]" : "border-line bg-white text-[#1D1916]"}`}><Icon className="h-4 w-4 text-[#A7815E]" />{item.label}</Link>;
             })}
           </div>
-          {result.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل الأخبار الحية من Supabase، وتم عرض بيانات احتياطية.</p> : null}
+          {result.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل الأخبار الحية من الخادم، وتم عرض بيانات احتياطية.</p> : null}
 
           <section className="mt-8">
             <NewsCard article={featured} wide />

@@ -1,61 +1,37 @@
 import Image from "next/image";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
+import { getAssets } from "@/lib/supabase/mahabah";
+import type { Asset } from "@/lib/types";
 import { formatArea } from "@/lib/utils";
 import { Reveal, Stagger, StaggerItem } from "@/components/ui/landing-motion";
 
-const landingAssets = [
-  {
-    title: "مستودع صناعي",
-    city: "الرياض",
-    district: "حي السلي - الرياض",
-    area: 12000,
-    label: "صناعي",
-    image: "/images/hero-raw-land.png",
-    href: "/assets/dammam-raw-land",
-  },
-  {
-    title: "مبنى تجاري",
-    city: "الدمام",
-    district: "حي الشاطئ - الدمام",
-    area: 6200,
-    label: "تجاري",
-    image: "/images/asset-tower.png",
-    href: "/assets/jeddah-existing-commercial-complex",
-  },
-  {
-    title: "مبنى سكني",
-    city: "جدة",
-    district: "حي الروضة - شمال جدة",
-    area: 4680,
-    label: "سكني",
-    image: "/images/asset-commercial-complex.png",
-    href: "/assets/king-fahd-commercial-land",
-  },
-];
-
-function LandingAssetCard({ asset }: { asset: (typeof landingAssets)[number] }) {
+function LandingAssetCard({ asset }: { asset: Asset }) {
   return (
-    <Link href={asset.href} className="group block overflow-hidden rounded-lg border border-line bg-white shadow-[0_10px_22px_rgb(29_25_22/0.04)] transition duration-300 hover:-translate-y-1 hover:border-[#A7815E]/55 hover:shadow-[0_20px_42px_rgb(29_25_22/0.1)]">
+    <Link href={`/assets/${asset.slug}`} className="group block overflow-hidden rounded-lg border border-line bg-white shadow-[0_10px_22px_rgb(29_25_22/0.04)] transition duration-300 hover:-translate-y-1 hover:border-[#A7815E]/55 hover:shadow-[0_20px_42px_rgb(29_25_22/0.1)]">
       <div className="relative h-36 bg-[#f3eee8]">
         <Image src={asset.image} alt="" fill className="object-cover grayscale-[12%] sepia-[10%] transition duration-700 ease-out group-hover:scale-105" sizes="25vw" />
         <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
-        <span className="absolute right-3 top-3 rounded-br-md rounded-tl-md bg-[#A7815E] px-3 py-1 text-xs font-extrabold text-white">{asset.label}</span>
+        <span className="absolute right-3 top-3 rounded-br-md rounded-tl-md bg-[#A7815E] px-3 py-1 text-xs font-extrabold text-white">{asset.usageTypeAr}</span>
       </div>
       <div className="-mt-6 p-4 pt-0 text-center">
         <div className="flex items-center justify-center gap-1 text-xs font-bold text-muted">
           <MapPin className="h-3.5 w-3.5 text-[#A7815E]" />
-          {asset.city}
+          {asset.cityAr}
         </div>
-        <h3 className="mt-2 font-display text-xl font-extrabold text-navy">{asset.title}</h3>
-        <p className="mt-1 text-xs font-bold leading-6 text-muted">{asset.district}</p>
-        <p className="mt-2 text-xs font-bold text-muted">المساحة <span className="text-navy">{formatArea(asset.area)}</span></p>
+        <h3 className="mt-2 font-display text-xl font-extrabold text-navy">{asset.titleAr}</h3>
+        <p className="mt-1 text-xs font-bold leading-6 text-muted">{asset.districtAr ? `${asset.districtAr} - ${asset.cityAr}` : asset.cityAr}</p>
+        <p className="mt-2 text-xs font-bold text-muted">المساحة <span className="text-navy">{formatArea(asset.areaSqm)}</span></p>
       </div>
     </Link>
   );
 }
 
-export function AssetsCarousel() {
+export async function AssetsCarousel() {
+  // Only approved assets are public; show the three newest.
+  const assets = (await getAssets()).data.slice(0, 3);
+  if (assets.length === 0) return null;
+
   return (
     <section className="pb-3 pt-2" id="assets">
       <div className="landing-container relative">
@@ -70,7 +46,7 @@ export function AssetsCarousel() {
           <div />
         </Reveal>
         <Stagger className="landing-three-grid no-scrollbar flex gap-5 overflow-x-auto px-1 pb-3">
-          {landingAssets.map((asset) => <StaggerItem key={asset.title} className="mobile-card"><LandingAssetCard asset={asset} /></StaggerItem>)}
+          {assets.map((asset) => <StaggerItem key={asset.id} className="mobile-card"><LandingAssetCard asset={asset} /></StaggerItem>)}
         </Stagger>
       </div>
     </section>

@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...action, error: "لم يتم العثور على الإشعار" }, { status: 404 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن تحديث الإشعارات حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن تحديث الإشعارات حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...action, message: "تم تحديث حالة الإشعارات" });
   } catch (error) {

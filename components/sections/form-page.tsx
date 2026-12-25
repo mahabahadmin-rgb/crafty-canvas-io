@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState, useRef } from "react";
 import {
   BadgeCheck,
   Building2,
@@ -200,7 +200,7 @@ function SubmitAssetForm({
           <p className="mt-3 text-xs font-bold leading-6 text-muted">بيانات الأصل العقاري اختيارية، وسيتواصل معك فريق مهابة لاستكمالها عند الحاجة.</p>
           <div className="mt-4 flex flex-wrap gap-4 rounded-md border border-line bg-white p-4 text-sm font-bold text-muted">
             <span className="text-[#1D1916]">الواجهة</span>
-            {["شمالية", "جنوبية", "شرقية", "غربية"].map((side, index) => <label key={side} className="flex items-center gap-2"><input type="radio" name="frontage" defaultChecked={index === 0} className="accent-[#A7815E]" />{side}</label>)}
+            {["شمالية", "جنوبية", "شرقية", "غربية"].map((side, index) => <label key={side} className="flex items-center gap-2"><input type="radio" name="frontage" value={side} defaultChecked={index === 0} className="accent-[#A7815E]" />{side}</label>)}
           </div>
         </section>
 
@@ -239,7 +239,7 @@ function SubmitAssetForm({
         {error ? <p className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p> : null}
 
         <div className="grid gap-3 md:grid-cols-3">
-          <button disabled={loading} type="submit" name="intent" value="draft" className="h-12 rounded-md border border-[#A7815E]/45 bg-white text-sm font-extrabold text-[#8F6B4C] disabled:opacity-60">حفظ كمسودة</button>
+          <button disabled={loading} type="button" onClick={(event) => event.currentTarget.form && saveFormDraft(event.currentTarget.form)} className="h-12 rounded-md border border-[#A7815E]/45 bg-white text-sm font-extrabold text-[#8F6B4C] disabled:opacity-60">حفظ كمسودة</button>
           <button type="button" onClick={(event) => onPreview(event.currentTarget.form)} className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#A7815E]/45 bg-white text-sm font-extrabold text-[#8F6B4C]"><Eye className="h-4 w-4" /> معاينة الطلب</button>
           <button disabled={loading} type="submit" name="intent" value="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#A7815E] text-sm font-extrabold text-white disabled:opacity-60">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
@@ -305,7 +305,8 @@ function StudyForm({
         <div className="rounded-lg border border-line bg-white/78 p-5">
           <h2 className="mb-4 text-right font-display text-2xl font-extrabold text-[#1D1916]">بيانات الطلب</h2>
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="عنوان الطلب" name="fullName" placeholder="اكتب عنوان الطلب" />
+            <Field label="الاسم الكامل" name="fullName" placeholder="أدخل الاسم الكامل" />
+            <Field label="عنوان الطلب" name="requestTitle" placeholder="اكتب عنوان الطلب" />
             <SelectField label="المدينة" name="city" options={cities} />
             <Field label="رقم الجوال" name="mobile" placeholder="05xxxxxxxx" />
             <Field label="البريد الإلكتروني" name="email" type="email" placeholder="example@domain.com" />
@@ -327,7 +328,7 @@ function StudyForm({
 
           {error ? <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p> : null}
           <div className="mt-5 grid gap-3 md:grid-cols-3">
-            <button disabled={loading} type="submit" name="intent" value="draft" className="h-12 rounded-md border border-[#A7815E]/45 bg-white text-sm font-extrabold text-[#8F6B4C] disabled:opacity-60">حفظ كمسودة</button>
+            <button disabled={loading} type="button" onClick={(event) => event.currentTarget.form && saveFormDraft(event.currentTarget.form)} className="h-12 rounded-md border border-[#A7815E]/45 bg-white text-sm font-extrabold text-[#8F6B4C] disabled:opacity-60">حفظ كمسودة</button>
             <button type="button" onClick={(event) => onPreview(event.currentTarget.form)} className="h-12 rounded-md border border-[#A7815E]/45 bg-white text-sm font-extrabold text-[#8F6B4C]">معاينة الطلب</button>
             <button disabled={loading} type="submit" name="intent" value="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#A7815E] text-sm font-extrabold text-white disabled:opacity-60">{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} إرسال الطلب</button>
           </div>
@@ -353,6 +354,40 @@ function StudyForm({
   );
 }
 
+// A visitor has no account to keep a draft in, so it stays in this browser. Files are not kept.
+const draftKey = () => `mahabah-draft:${window.location.pathname}`;
+
+function saveFormDraft(form: HTMLFormElement) {
+  const entries = Array.from(new FormData(form).entries()).filter((entry): entry is [string, string] => typeof entry[1] === "string");
+  let message = "تم حفظ المسودة على هذا الجهاز (دون المرفقات).";
+  try {
+    window.localStorage.setItem(draftKey(), JSON.stringify(entries));
+  } catch {
+    message = "تعذر حفظ المسودة في هذا المتصفح.";
+  }
+  form.dispatchEvent(new CustomEvent("mahabah:draft", { bubbles: true, detail: message }));
+}
+
+function restoreFormDraft(form: HTMLFormElement) {
+  let entries: [string, string][] = [];
+  try {
+    entries = JSON.parse(window.localStorage.getItem(draftKey()) ?? "[]");
+  } catch {
+    return;
+  }
+  for (const [name, value] of entries) {
+    for (const field of Array.from(form.elements)) {
+      if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) continue;
+      if (field.name !== name || field.type === "file") continue;
+      if (field instanceof HTMLInputElement && (field.type === "radio" || field.type === "checkbox")) {
+        if (field.value === value) field.checked = true;
+      } else {
+        field.value = value;
+      }
+    }
+  }
+}
+
 export function FormPage({ mode, currentUser }: { mode: Mode; currentUser?: FormPageContact | null }) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -362,6 +397,17 @@ export function FormPage({ mode, currentUser }: { mode: Mode; currentUser?: Form
   const [services, setServices] = useState<ServiceOption[]>(fallbackServiceOptions);
   const [servicesLoading, setServicesLoading] = useState(mode === "study");
   const isSubmit = mode === "submit";
+  const formRef = useRef<HTMLFormElement>(null);
+  const [draftMessage, setDraftMessage] = useState("");
+
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || servicesLoading) return;
+    restoreFormDraft(form);
+    const onDraft = (event: Event) => setDraftMessage((event as CustomEvent<string>).detail);
+    form.addEventListener("mahabah:draft", onDraft);
+    return () => form.removeEventListener("mahabah:draft", onDraft);
+  }, [servicesLoading]);
 
   useEffect(() => {
     if (mode !== "study") return;
@@ -398,7 +444,8 @@ export function FormPage({ mode, currentUser }: { mode: Mode; currentUser?: Form
     try {
       const response = await fetch(isSubmit ? "/api/submit-asset" : "/api/request-study", {
         method: "POST",
-        body: new FormData(formElement),
+        // The submitter carries intent=draft or intent=submit.
+        body: new FormData(formElement, (event.nativeEvent as SubmitEvent).submitter),
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
@@ -409,6 +456,7 @@ export function FormPage({ mode, currentUser }: { mode: Mode; currentUser?: Form
         setError(apiErrorMessage(payload, "تعذر حفظ الطلب في قاعدة البيانات."));
         return;
       }
+      window.localStorage.removeItem(draftKey());
       setSuccess(true);
     } catch (error) {
       setError(error instanceof Error ? error.message : "تعذر إرسال الطلب حالياً.");
@@ -461,7 +509,8 @@ export function FormPage({ mode, currentUser }: { mode: Mode; currentUser?: Form
 
       <section className="section-compact">
         <div className="container-page">
-          <form onSubmit={onSubmit}>
+          <form ref={formRef} onSubmit={onSubmit}>
+            {draftMessage ? <p role="status" className="mb-4 rounded-lg border border-[#A7815E]/35 bg-[#F6EDE4] px-5 py-3 text-right text-sm font-bold text-[#8F6B4C]">{draftMessage}</p> : null}
             {previewOpen ? (
               <div className="mb-4 rounded-lg border border-[#A7815E]/35 bg-[#F6EDE4] px-5 py-4 text-right text-sm font-bold leading-7 text-[#8F6B4C]">
                 المعاينة جاهزة. راجع البيانات الظاهرة في النموذج والملخص الجانبي قبل الإرسال أو حفظ المسودة.

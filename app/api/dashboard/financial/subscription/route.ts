@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...action, error: "تعذر إنشاء سجل الاشتراك" }, { status: 502 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن تحديث الاشتراك حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن تحديث الاشتراك حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...action, message: "تم تحديث الاشتراك" });
   } catch (error) {

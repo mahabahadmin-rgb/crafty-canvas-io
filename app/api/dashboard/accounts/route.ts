@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...action, error: "لم يتم العثور على الحساب" }, { status: 404 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن تحديث حالة الحساب حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن تحديث حالة الحساب حالياً" }, { status: 503 });
     }
     return NextResponse.json({
       ...action,

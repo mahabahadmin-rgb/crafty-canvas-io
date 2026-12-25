@@ -65,6 +65,9 @@ type ContributionRow = {
   image_url: string;
   timeline: Json;
   excerpt_ar: string;
+  offering_url?: string | null;
+  license_number?: string | null;
+  metadata?: Json;
 };
 
 type ServiceCatalogRow = {
@@ -87,9 +90,12 @@ type PublicContentItemRow = {
   category_ar: string | null;
   excerpt_ar: string | null;
   body_ar: string | null;
+  author_ar: string | null;
   metadata: Json;
   created_at: string;
   updated_at: string;
+  /** Latest uploaded cover image, resolved from the documents table. */
+  uploaded_image?: string;
 };
 
 type PersistResult = {
@@ -430,6 +436,9 @@ export type DashboardAdminContentItem = {
   author: string;
   updatedAt: string;
   views: string;
+  excerpt?: string;
+  body?: string;
+  seo?: string;
 };
 
 export type DashboardAdminContentComment = {
@@ -654,6 +663,9 @@ type AdminContentItemRow = {
   category_ar: string | null;
   author_ar: string | null;
   view_count: number | null;
+  excerpt_ar?: string | null;
+  body_ar?: string | null;
+  metadata?: Json;
   created_at: string;
   updated_at: string;
 };
@@ -1241,6 +1253,9 @@ function mapAdminContentItem(row: AdminContentItemRow): DashboardAdminContentIte
     author: row.author_ar ?? "فريق المحتوى",
     updatedAt: compactDateLabel(row.updated_at ?? row.created_at),
     views: new Intl.NumberFormat("ar-SA").format(row.view_count ?? 0),
+    excerpt: row.excerpt_ar ?? "",
+    body: row.body_ar ?? "",
+    seo: contentJsonString(contentJsonRecord(row.metadata ?? null).seo) ?? "",
   };
 }
 
@@ -1430,6 +1445,26 @@ function mapAsset(row: AssetRow): Asset {
   };
 }
 
+// Only the offering facts meant for visitors; the rest of the submission stays private.
+function publicOfferingDetails(row: ContributionRow) {
+  const metadata = (row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata) ? row.metadata : {}) as Record<string, unknown>;
+  const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
+  const positive = (value: unknown) => (toNumber(value as string) > 0 ? toNumber(value as string) : undefined);
+  const url = text(row.offering_url);
+
+  return {
+    // A link the visitor clicks must be a web address, never a script or data URL.
+    publicOfferingUrl: url && /^https?:\/\//i.test(url) ? url : undefined,
+    offeringEntity: text(metadata.licensedEntityName),
+    offeringPlatform: text(metadata.authorizedPlatform),
+    publicLicenseNumber: text(row.license_number),
+    district: text(metadata.district),
+    usageType: text(metadata.usageType),
+    areaSqm: positive(metadata.areaSqm),
+    unitsCount: positive(metadata.unitsCount),
+  };
+}
+
 function mapContribution(row: ContributionRow): Contribution {
   return {
     id: row.id,
@@ -1446,6 +1481,7 @@ function mapContribution(row: ContributionRow): Contribution {
     image: row.image_url,
     timeline: timelineFromJson(row.timeline),
     excerptAr: row.excerpt_ar,
+    ...publicOfferingDetails(row),
   };
 }
 
@@ -1506,7 +1542,7 @@ function contentDate(row: PublicContentItemRow) {
 
 function contentImage(row: PublicContentItemRow, fallback: string) {
   const metadata = contentJsonRecord(row.metadata);
-  return contentJsonString(metadata.image) ?? contentJsonString(metadata.imageUrl) ?? contentJsonString(metadata.coverImage) ?? fallback;
+  return row.uploaded_image ?? contentJsonString(metadata.image) ?? contentJsonString(metadata.imageUrl) ?? contentJsonString(metadata.coverImage) ?? fallback;
 }
 
 function contentIsNews(row: PublicContentItemRow) {
@@ -1525,7 +1561,9 @@ function mapPublicContentArticle(row: PublicContentItemRow, variant: "news" | "b
     titleAr: row.title_ar,
     categoryAr: row.category_ar ?? (variant === "news" ? "أخبار مهابة" : "المقالات"),
     date: contentDate(row),
-    excerptAr: row.excerpt_ar ?? row.body_ar ?? fallback.excerptAr,
+    excerptAr: row.excerpt_ar || row.body_ar || "",
+    bodyAr: row.body_ar ?? undefined,
+    authorAr: row.author_ar ?? undefined,
     image: contentImage(row, fallback.image),
     featured: index === 0,
   };
@@ -1566,7 +1604,7 @@ export async function getContributions() {
 
   const { data, error } = await supabase
     .from("real_estate_contributions")
-    .select("id, slug, title_ar, city_ar, stage_ar, capital_sar, investors_count, duration_months, funded_percent, expected_return_percent, remaining_days, image_url, timeline, excerpt_ar")
+    .select("id, slug, title_ar, city_ar, stage_ar, capital_sar, investors_count, duration_months, funded_percent, expected_return_percent, remaining_days, image_url, timeline, excerpt_ar, offering_url, license_number, metadata")
     .eq("status", "approved")
     .order("created_at", { ascending: false });
 
@@ -1580,7 +1618,7 @@ export async function getContributionBySlug(slug: string) {
 
   const { data, error } = await supabase
     .from("real_estate_contributions")
-    .select("id, slug, title_ar, city_ar, stage_ar, capital_sar, investors_count, duration_months, funded_percent, expected_return_percent, remaining_days, image_url, timeline, excerpt_ar")
+    .select("id, slug, title_ar, city_ar, stage_ar, capital_sar, investors_count, duration_months, funded_percent, expected_return_percent, remaining_days, image_url, timeline, excerpt_ar, offering_url, license_number, metadata")
     .eq("slug", slug)
     .eq("status", "approved")
     .maybeSingle();
@@ -1624,13 +1662,84 @@ async function listPublishedContentItems() {
 
   const { data, error } = await supabase
     .from("content_items")
-    .select("id, slug, title_ar, category_ar, excerpt_ar, body_ar, metadata, created_at, updated_at")
+    .select("id, slug, title_ar, category_ar, excerpt_ar, body_ar, author_ar, metadata, created_at, updated_at")
     .eq("kind", "article")
     .eq("status", "published")
     .order("updated_at", { ascending: false });
 
   if (error || !data) return { data: [] as PublicContentItemRow[], source: "supabase" as const, error: error?.message };
-  return { data: data as unknown as PublicContentItemRow[], source: "supabase" as const };
+  const rows = data as unknown as PublicContentItemRow[];
+  const images = await latestContentImages(supabase, rows.map((row) => row.id));
+  return { data: rows.map((row) => ({ ...row, uploaded_image: images.get(row.id) })), source: "supabase" as const };
+}
+
+/** Public URL of the newest uploaded image for each content item. */
+async function latestContentImages(supabase: SupabaseClient, contentIds: string[]) {
+  const images = new Map<string, string>();
+  if (!contentIds.length) return images;
+  const { data, error } = await supabase
+    .from("documents")
+    .select("id, entity_id")
+    .eq("entity_type", "content_image")
+    .like("mime_type", "image/%")
+    .in("entity_id", contentIds)
+    .order("created_at", { ascending: false });
+  if (error) {
+    console.error(`[mahabah] content images lookup failed: ${error.message}`);
+    return images;
+  }
+  for (const row of (data ?? []) as Array<{ id: string; entity_id: string }>) {
+    if (!images.has(row.entity_id)) images.set(row.entity_id, `/api/media/${row.id}`);
+  }
+  return images;
+}
+
+/** The file behind a cover image. Drafts are only readable by administrators. */
+export async function getContentImageFile(documentId: string, options: { includeUnpublished: boolean }) {
+  const supabase = getSupabaseAdmin();
+  if (!supabase || !isUuid(documentId)) return null;
+
+  const { data: document } = await supabase
+    .from("documents")
+    .select("bucket, storage_path, mime_type, entity_id")
+    .eq("id", documentId)
+    .eq("entity_type", "content_image")
+    .like("mime_type", "image/%")
+    .maybeSingle();
+  if (!document) return null;
+
+  let published = false;
+  if (document.entity_id) {
+    const { data: content } = await supabase
+      .from("content_items")
+      .select("id")
+      .eq("id", document.entity_id as string)
+      .eq("status", "published")
+      .maybeSingle();
+    published = Boolean(content);
+  }
+  if (!published && !options.includeUnpublished) return null;
+
+  const { data: file, error } = await supabase.storage.from(document.bucket as string).download(document.storage_path as string);
+  if (error || !file) return null;
+  return { file, mimeType: document.mime_type as string, published };
+}
+
+/** Questions the administrator added and published. */
+export async function getPublishedFaqs(): Promise<Array<{ question: string; answer: string }>> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("content_items")
+    .select("title_ar, body_ar")
+    .eq("kind", "faq")
+    .eq("status", "published")
+    .order("created_at", { ascending: true });
+  if (error) {
+    console.error(`[mahabah] faq lookup failed: ${error.message}`);
+    return [];
+  }
+  return (data ?? []).filter((row) => row.body_ar).map((row) => ({ question: row.title_ar as string, answer: row.body_ar as string }));
 }
 
 export async function getPublicNewsArticles() {
@@ -1778,6 +1887,16 @@ const accountSettingsAllowedFields: Record<DashboardAccountSettingsKind, Set<str
     "country",
     "address",
     "profileCompletion",
+    "landline",
+    "district",
+    "street",
+    "buildingNumber",
+    "additionalNumber",
+    "nationalAddress",
+    "delegateName",
+    "delegateId",
+    "delegatePhone",
+    "delegateEmail",
   ]),
   security: new Set([
     "passwordRotationRequested",
@@ -1789,6 +1908,9 @@ const accountSettingsAllowedFields: Record<DashboardAccountSettingsKind, Set<str
     "securityScore",
     "trustedDevices",
     "loginAlerts",
+    "passwordChangeAlerts",
+    "newDeviceAlerts",
+    "sensitiveActionAlerts",
   ]),
   preferences: new Set([
     "preferredCities",
@@ -1798,9 +1920,23 @@ const accountSettingsAllowedFields: Record<DashboardAccountSettingsKind, Set<str
     "contributionNotifications",
     "messageNotifications",
     "opportunityNotifications",
+    "serviceNotifications",
     "preferencesSection",
   ]),
 };
+
+/** What the signed-in account last saved, so forms can show it again. */
+export async function getSavedAccountSettings(scope: DashboardAccountSettingsScope, kind: DashboardAccountSettingsKind, actor?: DashboardActorContext | null): Promise<Record<string, Json>> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return {};
+  const owner = dashboardScopedOwner(scope, actor);
+  const { data } = await supabase
+    .from(scope === "business" ? "organizations" : "profiles")
+    .select("metadata")
+    .eq("id", scope === "business" ? owner.organizationId : owner.actorUserId)
+    .maybeSingle();
+  return jsonRecord(jsonRecord(jsonRecord((data as { metadata?: unknown } | null)?.metadata).accountSettings)[kind]) as Record<string, Json>;
+}
 
 function redactAccountSettingsPayload(payload: Record<string, Json>): Record<string, Json> {
   return Object.fromEntries(Object.entries(payload).filter(([key]) => !accountPasswordFields.has(key)));
@@ -1950,6 +2086,10 @@ function payloadNumber(payload: Record<string, Json>, key: string, fallback: num
     return parsed > 0 ? parsed : fallback;
   }
   return fallback;
+}
+
+function payloadHas(payload: Record<string, Json>, key: string) {
+  return typeof payload[key] === "string" || typeof payload[key] === "number";
 }
 
 function payloadNumeric(payload: Record<string, Json>, key: string, fallback: number) {
@@ -2715,6 +2855,7 @@ async function attachDashboardPreSubmissionDocuments(
     formReference?: string;
     ownerUserId: string | null;
     organizationId: string | null;
+    finalize: boolean;
   },
 ) {
   const formReference = input.formReference?.trim();
@@ -2725,6 +2866,8 @@ async function attachDashboardPreSubmissionDocuments(
     .update({
       entity_id: input.entityId,
       entity_type: `${input.scope}_${input.kind}_request`,
+      // A submitted record keeps its files. A draft leaves them claimable by the final submit.
+      ...(input.finalize ? { entity_ref: null } : {}),
     })
     .eq("entity_ref", formReference);
 
@@ -2931,6 +3074,7 @@ async function attachDashboardVerificationDocuments(
     formReference?: string;
     ownerUserId: string | null;
     organizationId: string | null;
+    finalize: boolean;
   },
 ) {
   const formReference = input.formReference?.trim();
@@ -2941,6 +3085,8 @@ async function attachDashboardVerificationDocuments(
     .update({
       entity_id: input.requestId,
       entity_type: `${input.scope}_verification_request`,
+      // A submitted record keeps its files. A draft leaves them claimable by the final submit.
+      ...(input.finalize ? { entity_ref: null } : {}),
     })
     .eq("entity_ref", formReference);
 
@@ -2969,6 +3115,7 @@ async function attachDashboardAdminReferenceDocuments(
     .update({
       entity_id: input.entityId,
       entity_type: input.entityType,
+      entity_ref: null,
     })
     .eq("entity_ref", formReference)
     .eq("owner_user_id", input.ownerUserId);
@@ -3026,7 +3173,7 @@ export async function createDashboardEntityRequest(input: {
         asset_type_ar: assetType,
         usage_type_ar: payloadText(payload, "usageType", "استثماري"),
         area_sqm: positiveNumber(input.areaSqm, payloadNumber(payload, "areaSqm", 500)),
-        estimated_value_sar: positiveNumber(input.amount, payloadNumber(payload, "estimatedValue", 2500000)),
+        estimated_value_sar: positiveNumber(input.amount, payloadNumber(payload, "estimatedValue", 0)) || null,
         status: reviewStatus,
         image_url: "/images/asset-commercial-complex.png",
         excerpt_ar: description,
@@ -3056,8 +3203,8 @@ export async function createDashboardEntityRequest(input: {
         capital_sar: positiveNumber(input.amount, payloadNumber(payload, "capitalSar", 25000000)),
         duration_months: Math.round(payloadNumber(payload, "durationMonths", 24)),
         funded_percent: 0,
-        expected_return_percent: payloadNumber(payload, "expectedReturnPercent", 11),
-        remaining_days: Math.round(payloadNumber(payload, "remainingDays", 45)),
+        expected_return_percent: payloadNumber(payload, "expectedReturnPercent", 0) || null,
+        remaining_days: Math.round(payloadNumber(payload, "remainingDays", 0)) || null,
         license_number: payloadText(payload, "licenseNumber", ""),
         offering_url: payloadText(payload, "offeringUrl", ""),
         status: reviewStatus,
@@ -3129,6 +3276,7 @@ export async function createDashboardEntityRequest(input: {
     formReference,
     ownerUserId: owner.ownerUserId,
     organizationId,
+    finalize: input.mode !== "draft",
   });
 
   if (mode === "submitted" && (input.kind === "service_request" || input.kind === "contribution")) {
@@ -3253,6 +3401,7 @@ export async function createDashboardVerificationRequest(input: {
     formReference,
     ownerUserId: requesterUserId,
     organizationId,
+    finalize: input.mode !== "draft",
   });
 
   const verificationFee = isBusiness ? VERIFICATION_FEE_SAR.business : VERIFICATION_FEE_SAR.individual;
@@ -3347,6 +3496,11 @@ export async function saveDashboardAccountSettings(input: {
   const isBusiness = input.scope === "business";
   const owner = dashboardScopedOwner(input.scope, input.actor);
   const metadataKey = input.kind;
+  // A field the form sent is saved as typed (empty clears it); a field it did not send is left alone.
+  const submitted = (key: string, previous: string | null): string | null => {
+    const value = payload[key];
+    return input.kind === "profile" && typeof value === "string" ? value.trim() || null : previous;
+  };
   let accountName = isBusiness ? "شركة الازدهار العقارية" : "أحمد عبدالله";
   let userId: string | null = isBusiness ? null : owner.actorUserId;
   let organizationId: string | null = isBusiness ? owner.organizationId : null;
@@ -3396,19 +3550,20 @@ export async function saveDashboardAccountSettings(input: {
     organizationId = organizationRow.id;
 
     const record = {
-      name_ar: input.kind === "profile" ? payloadText(payload, "name", organizationRow.name_ar) : organizationRow.name_ar,
-      commercial_registration: input.kind === "profile" ? payloadText(payload, "commercialRegistration", payloadText(payload, "identityNumber", organizationRow.commercial_registration ?? "1010123456")) : organizationRow.commercial_registration,
-      activity_type_ar: input.kind === "profile" ? payloadText(payload, "activityType", organizationRow.activity_type_ar ?? "إدارة المساهمات العقارية") : organizationRow.activity_type_ar,
-      email: input.kind === "profile" ? payloadText(payload, "email", organizationRow.email ?? "info@alazdehar.sa") : organizationRow.email,
-      phone: input.kind === "profile" ? payloadText(payload, "phone", organizationRow.phone ?? "+966 50 123 4567") : organizationRow.phone,
-      city_ar: input.kind === "profile" ? payloadText(payload, "city", organizationRow.city_ar ?? "الرياض") : organizationRow.city_ar,
-      website: input.kind === "profile" ? payloadText(payload, "website", organizationRow.website ?? "www.alazdehar.sa") : organizationRow.website,
-      profile_completion: Math.min(100, Math.max(organizationRow.profile_completion ?? 0, Math.round(payloadNumber(payload, "profileCompletion", input.kind === "profile" ? 96 : organizationRow.profile_completion ?? 96)))),
+      name_ar: submitted("name", organizationRow.name_ar) ?? organizationRow.name_ar,
+      commercial_registration: submitted("commercialRegistration", submitted("identityNumber", organizationRow.commercial_registration)),
+      activity_type_ar: submitted("activityType", organizationRow.activity_type_ar),
+      email: submitted("email", organizationRow.email),
+      phone: submitted("phone", organizationRow.phone),
+      city_ar: submitted("city", organizationRow.city_ar),
+      website: submitted("website", organizationRow.website),
+      profile_completion: Math.min(100, Math.max(organizationRow.profile_completion ?? 0, Math.round(payloadNumber(payload, "profileCompletion", 0)))),
       metadata: {
         ...metadata,
         accountSettings: {
           ...accountSettings,
           [metadataKey]: {
+            ...jsonRecord(accountSettings[metadataKey]),
             ...payload,
             savedAt,
             source: "dashboard_account_settings",
@@ -3447,16 +3602,18 @@ export async function saveDashboardAccountSettings(input: {
     organizationId = null;
 
     const record = {
-      full_name: input.kind === "profile" ? payloadText(payload, "fullName", profileRow.full_name) : profileRow.full_name,
-      email: input.kind === "profile" ? payloadText(payload, "email", profileRow.email ?? "ahmed.abdullah@example.com") : profileRow.email,
-      phone: input.kind === "profile" ? payloadText(payload, "phone", profileRow.phone ?? "+966 50 123 4567") : profileRow.phone,
-      city_ar: input.kind === "profile" ? payloadText(payload, "city", profileRow.city_ar ?? "الرياض") : profileRow.city_ar,
-      profile_completion: Math.min(100, Math.max(profileRow.profile_completion ?? 0, Math.round(payloadNumber(payload, "profileCompletion", input.kind === "profile" ? 85 : profileRow.profile_completion ?? 85)))),
+      full_name: submitted("fullName", profileRow.full_name) ?? profileRow.full_name,
+      // An empty email field keeps the current one: it is also the login address.
+      email: submitted("email", profileRow.email) ?? profileRow.email,
+      phone: submitted("phone", profileRow.phone),
+      city_ar: submitted("city", profileRow.city_ar),
+      profile_completion: Math.min(100, Math.max(profileRow.profile_completion ?? 0, Math.round(payloadNumber(payload, "profileCompletion", 0)))),
       metadata: {
         ...metadata,
         accountSettings: {
           ...accountSettings,
           [metadataKey]: {
+            ...jsonRecord(accountSettings[metadataKey]),
             ...payload,
             savedAt,
             source: "dashboard_account_settings",
@@ -3473,7 +3630,7 @@ export async function saveDashboardAccountSettings(input: {
 
     if (input.kind === "profile") {
       const { error: authProfileError } = await supabase.auth.admin.updateUserById(profileRow.id, {
-        email: record.email ?? undefined,
+        email: record.email && record.email !== profileRow.email ? record.email : undefined,
         user_metadata: {
           display_name: record.full_name,
         },
@@ -3972,7 +4129,7 @@ export async function listDashboardAdminContentItems(): Promise<{ data: Dashboar
 
   const { data, error } = await supabase
     .from("content_items")
-    .select("id, slug, title_ar, kind, status, category_ar, author_ar, view_count, created_at, updated_at")
+    .select("id, slug, title_ar, kind, status, category_ar, author_ar, excerpt_ar, body_ar, metadata, view_count, created_at, updated_at")
     .order("updated_at", { ascending: false });
 
   if (error || !data) return { data: [], source: "supabase", error: error?.message };
@@ -4302,27 +4459,38 @@ export async function saveDashboardAdminManagementAction(input: {
   } | null = null;
 
   if (input.action === "service_catalog_save") {
-    const titleAr = payloadText(payload, "titleAr", title === "تحديث إداري" ? "خدمة عقارية" : title);
-    const slug = payloadText(payload, "slug", input.slug || slugify(titleAr));
+    const titleAr = payloadText(payload, "titleAr", "");
     const statusText = payloadText(payload, "status", "");
-    const active = statusText
-      ? statusText !== "موقوفة مؤقتاً" && statusText !== "غير نشطة"
-      : payloadBoolean(payload, "active", true);
-    const record = {
-      slug,
-      title_ar: titleAr,
-      description_ar: payloadText(payload, "descriptionAr", "خدمة عقارية مدارة من لوحة الإدارة."),
-      duration_ar: payloadText(payload, "durationAr", "حسب الطلب"),
-      level_ar: payloadText(payload, "levelAr", "استشارية"),
-      outputs_ar: payloadText(payload, "outputsAr", "تقرير خدمة"),
-      price_sar: payloadNumber(payload, "priceSar", 0),
-      active,
-    };
+    // Only what the form sent: the price table, for one, sends price and duration alone.
+    const record: Record<string, Json> = {};
+    if (titleAr) record.title_ar = titleAr;
+    for (const [key, column] of [["descriptionAr", "description_ar"], ["durationAr", "duration_ar"], ["levelAr", "level_ar"], ["outputsAr", "outputs_ar"]] as const) {
+      if (payloadHas(payload, key)) record[column] = payloadText(payload, key, "");
+    }
+    if (payloadHas(payload, "priceSar")) record.price_sar = Math.max(0, payloadNumeric(payload, "priceSar", 0));
+    if (statusText) record.active = statusText !== "موقوفة مؤقتاً" && statusText !== "غير نشطة";
 
-    const query = isUuid(input.entityId)
-      ? supabase.from("services_catalog").update(record).eq("id", input.entityId).select("id, title_ar").single()
-      : supabase.from("services_catalog").upsert(record, { onConflict: "slug" }).select("id, title_ar").single();
+    let query;
+    if (isUuid(input.entityId)) {
+      if (!Object.keys(record).length) return { ok: true, persisted: false, action: input.action, message: "nothing_to_save" };
+      query = supabase.from("services_catalog").update(record).eq("id", input.entityId).select("id, title_ar").single();
+    } else {
+      if (!titleAr) return { ok: true, persisted: false, action: input.action, message: "name_required" };
+      query = supabase
+        .from("services_catalog")
+        .insert({
+          description_ar: "",
+          duration_ar: "حسب الطلب",
+          level_ar: "استشارية",
+          outputs_ar: "",
+          ...record,
+          slug: slugify(payloadText(payload, "slug", input.slug || titleAr)),
+        })
+        .select("id, title_ar")
+        .single();
+    }
     const { data, error } = await query;
+    if (error?.code === "23505") return { ok: true, persisted: false, action: input.action, message: "slug_taken" };
     if (error) throw new Error(error.message);
     entityId = data?.id as string | undefined;
     title = (data?.title_ar as string | undefined) ?? titleAr;
@@ -4519,30 +4687,27 @@ export async function saveDashboardAdminManagementAction(input: {
   }
 
   if (input.action === "provider_save") {
-    const name = payloadText(payload, "name", title === "تحديث إداري" ? "مزود خدمة جديد" : title);
-    const slug = payloadText(payload, "slug", input.slug || slugify(name));
+    const name = payloadText(payload, "name", "");
+    if (!name) return { ok: true, persisted: false, action: input.action, message: "name_required" };
     const providerStatus = dashboardAdminProviderStatus(input.status ?? "pending");
     if (!providerStatus) return { ok: true, persisted: false, action: input.action, message: "provider_status_invalid" };
-    const status = providerStatusToReviewStatus(providerStatus);
     const record = {
-      slug,
       name_ar: name,
       category_ar: payloadText(payload, "category", "خدمات عقارية"),
-      city_ar: payloadText(payload, "city", "الرياض"),
+      city_ar: payloadText(payload, "city", "غير محددة"),
       contact: payloadText(payload, "contact", ""),
       license_number: payloadText(payload, "license", ""),
-      status,
-      rating: payloadNumber(payload, "rating", 0),
-      requests_count: Math.round(payloadNumber(payload, "requests", 0)),
-      metadata: {
-        source: "admin_dashboard",
-        updatedFrom: "admin_provider_form",
-      },
+      status: providerStatusToReviewStatus(providerStatus),
     };
     const query = isUuid(input.entityId)
       ? supabase.from("service_providers").update(record).eq("id", input.entityId).select("id, name_ar").single()
-      : supabase.from("service_providers").upsert(record, { onConflict: "slug" }).select("id, name_ar").single();
+      : supabase
+        .from("service_providers")
+        .insert({ ...record, slug: slugify(payloadText(payload, "slug", input.slug || name)), metadata: { source: "admin_dashboard" } })
+        .select("id, name_ar")
+        .single();
     const { data, error } = await query;
+    if (error?.code === "23505") return { ok: true, persisted: false, action: input.action, message: "slug_taken" };
     if (error) throw new Error(error.message);
     entityId = data?.id as string | undefined;
     title = (data?.name_ar as string | undefined) ?? name;
@@ -4582,13 +4747,25 @@ export async function saveDashboardAdminManagementAction(input: {
   }
 
   if (input.action === "content_save") {
-    const titleAr = payloadText(payload, "title", title === "تحديث إداري" ? "محتوى جديد" : title);
+    const titleAr = payloadText(payload, "title", "");
+    if (!titleAr) return { ok: true, persisted: false, action: input.action, message: "name_required" };
     const kind = dashboardAdminContentKind(payloadText(payload, "kind", "page"));
     if (!kind) return { ok: true, persisted: false, action: input.action, message: "content_kind_invalid" };
     const status = dashboardAdminContentStatus(input.status ?? "draft");
     if (!status) return { ok: true, persisted: false, action: input.action, message: "content_status_invalid" };
-    const slug = payloadText(payload, "slug", input.slug || slugify(titleAr));
+    const slug = slugify(payloadText(payload, "slug", input.slug || titleAr));
     const formReference = payloadText(payload, "formReference", "");
+    const editing = isUuid(input.entityId);
+    let previousMetadata: Record<string, Json> = {};
+    if (editing) {
+      const { data: previous, error: previousError } = await supabase.from("content_items").select("metadata").eq("id", input.entityId!).maybeSingle();
+      if (previousError) throw new Error(previousError.message);
+      if (!previous) return { ok: true, persisted: false, action: input.action, message: "content_not_found" };
+      previousMetadata = contentJsonRecord(previous.metadata as Json);
+    }
+    const extra = { ...payload };
+    delete extra.body;
+    delete extra.excerpt;
     const record = {
       slug,
       title_ar: titleAr,
@@ -4596,19 +4773,16 @@ export async function saveDashboardAdminManagementAction(input: {
       status,
       category_ar: payloadText(payload, "category", "صفحات الموقع"),
       author_ar: payloadText(payload, "author", "فريق المحتوى"),
-      excerpt_ar: payloadText(payload, "excerpt", "ملخص المحتوى من لوحة الإدارة."),
-      body_ar: payloadText(payload, "body", "محتوى قابل للتحرير من لوحة الإدارة."),
-      view_count: Math.round(payloadNumber(payload, "views", 0)),
-      metadata: {
-        ...payload,
-        source: "admin_dashboard",
-        seo: payloadText(payload, "seo", ""),
-      },
+      excerpt_ar: payloadText(payload, "excerpt", "") || null,
+      body_ar: payloadText(payload, "body", "") || null,
+      metadata: { ...previousMetadata, ...extra, source: "admin_dashboard" },
     };
-    const query = isUuid(input.entityId)
-      ? supabase.from("content_items").update(record).eq("id", input.entityId).select("id, title_ar").single()
-      : supabase.from("content_items").upsert(record, { onConflict: "slug" }).select("id, title_ar").single();
+
+    const query = editing
+      ? supabase.from("content_items").update(record).eq("id", input.entityId!).select("id, title_ar").single()
+      : supabase.from("content_items").insert(record).select("id, title_ar").single();
     const { data, error } = await query;
+    if (error?.code === "23505") return { ok: true, persisted: false, action: input.action, message: "slug_taken" };
     if (error) throw new Error(error.message);
     entityId = data?.id as string | undefined;
     title = (data?.title_ar as string | undefined) ?? titleAr;
@@ -4649,13 +4823,30 @@ export async function saveDashboardAdminManagementAction(input: {
   }
 
   if (input.action === "admin_user_save") {
-    const fullName = payloadText(payload, "fullName", title === "تحديث إداري" ? "مدير نظام جديد" : title);
-    const email = payloadText(payload, "email", "admin.new@mahabah.sa");
+    const fullName = payloadText(payload, "fullName", "");
+    const email = payloadText(payload, "email", "").toLowerCase();
+    if (!fullName) return { ok: true, persisted: false, action: input.action, message: "name_required" };
     if (!validDashboardEmail(email)) {
       return { ok: true, persisted: false, action: input.action, message: "admin_profile_email_invalid" };
     }
+    const accountStatus = payloadText(payload, "status", "نشط");
+    if (isUuid(input.entityId) && input.entityId === input.actor?.userId && adminRoleStatusValue(accountStatus) === "disabled") {
+      return { ok: true, persisted: false, action: input.action, message: "admin_self_disable" };
+    }
+    type PreviousProfile = { phone: string | null; city_ar: string | null; metadata: Json };
+    let previousProfile = null as PreviousProfile | null;
+    if (isUuid(input.entityId)) {
+      const { data: previous, error: previousError } = await supabase.from("profiles").select("phone, city_ar, metadata").eq("id", input.entityId!).maybeSingle();
+      if (previousError) throw new Error(previousError.message);
+      previousProfile = previous as unknown as PreviousProfile | null;
+    } else if (await findAuthUserIdByEmail(supabase, email)) {
+      // Never silently turn an existing customer account into an administrator.
+      return { ok: true, persisted: false, action: input.action, message: "admin_email_taken" };
+    }
+    const previousMetadata = contentJsonRecord(previousProfile?.metadata ?? null);
     const adminRole = payloadText(payload, "adminRole", "مدير المراجعة والاعتماد");
-    const permissions = adminPermissionKeys(payload);
+    const permissionKeys = adminPermissionKeys(payload);
+    const permissions: Json[] = permissionKeys.length || !Array.isArray(previousMetadata.permissions) ? permissionKeys : previousMetadata.permissions;
     const activationInviteRequested = payloadBoolean(payload, "setting_إرسال_دعوة_تفعيل_بالبريد", true);
     const authProfile = await resolveAdminAuthProfileId(supabase, {
       profileId: input.entityId,
@@ -4672,11 +4863,12 @@ export async function saveDashboardAdminManagementAction(input: {
         role: "admin",
         full_name: fullName,
         email,
-        phone: payloadText(payload, "phone", "+966 50 123 4567"),
-        city_ar: payloadText(payload, "city", "الرياض"),
+        phone: payloadText(payload, "phone", previousProfile?.phone ?? "") || null,
+        city_ar: payloadText(payload, "city", previousProfile?.city_ar ?? "الرياض"),
         verification_status: adminRoleStatusValue(payloadText(payload, "status", "نشط")) === "disabled" ? "archived" : "approved",
         profile_completion: 100,
         metadata: {
+          ...previousMetadata,
           adminRole,
           language: payloadText(payload, "language", "العربية"),
           sessions: Math.round(payloadNumber(payload, "sessions", 1)),
@@ -4781,7 +4973,8 @@ export async function saveDashboardAdminManagementAction(input: {
   if (input.action === "settings_save") {
     const key = input.slug || input.entityId || "admin_settings";
     const previousKey = payloadText(payload, "previousKey", "");
-    const validSettingsKey = /^[a-z0-9][a-z0-9_-]{1,159}$/i;
+    // Keys are built from card and plan names, which may be Arabic or contain spaces.
+    const validSettingsKey = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} _-]{1,159}$/u;
     if (!validSettingsKey.test(key) || (previousKey && !validSettingsKey.test(previousKey))) {
       return { ok: true, persisted: false, action: input.action, message: "settings_key_invalid" };
     }
@@ -5208,7 +5401,15 @@ export async function listDashboardAdminNotifications(): Promise<{ data: Dashboa
     .order("created_at", { ascending: false })
     .limit(100);
   if (error || !data) return { source: "supabase", data: [], error: error?.message };
-  return { source: "supabase", data: data.map((item) => mapNotificationRow(item)) };
+  const { data: admins } = await supabase.from("profiles").select("id").eq("role", "admin");
+  const adminIds = new Set((admins ?? []).map((admin) => admin.id as string));
+  return {
+    source: "supabase",
+    data: data.map((item) => {
+      const note = mapNotificationRow(item);
+      return note.userId && adminIds.has(note.userId) ? { ...note, targetType: "admin" as const, targetLabel: "فريق الإدارة" } : note;
+    }),
+  };
 }
 
 export async function createDashboardAdminNotification(input: {
@@ -6953,6 +7154,7 @@ export async function createAssetSubmission(input: {
   assetName?: string;
   description?: string;
   mapUrl?: string;
+  frontage?: string;
   intent?: string;
   ownerUserId?: string | null;
 }): Promise<PersistResult & { status?: "draft" | "submitted" }> {
@@ -6972,7 +7174,7 @@ export async function createAssetSubmission(input: {
       city_ar: input.city,
       district_ar: input.district || null,
       asset_type_ar: input.assetType,
-      usage_type_ar: input.assetType.includes("تجارية") || input.assetType.includes("تجاري") ? "تجاري" : "سكني",
+      usage_type_ar: ["تجاري", "صناعي", "زراعي"].find((usage) => input.assetType.includes(usage)) ?? "سكني",
       area_sqm: input.area,
       deed_number: input.deedNumber || null,
       deed_date: input.deedDate || null,
@@ -6982,6 +7184,7 @@ export async function createAssetSubmission(input: {
         source: "public",
         contact: { fullName: input.fullName, mobile: input.mobile, email: input.email },
         mapUrl: input.mapUrl || null,
+        frontage: input.frontage || null,
       },
     })
     .select("id")
@@ -7071,6 +7274,7 @@ export async function createContributionSubmission(input: {
 
 export async function createServiceRequest(input: {
   title: string;
+  fullName?: string;
   mobile: string;
   email: string;
   city: string;
@@ -7098,7 +7302,7 @@ export async function createServiceRequest(input: {
       status,
       metadata: {
         source: "public",
-        contact: { mobile: input.mobile, email: input.email },
+        contact: { fullName: input.fullName ?? null, mobile: input.mobile, email: input.email },
       },
     })
     .select("id")
@@ -7136,6 +7340,7 @@ export async function createSupportTicket(input: {
   email: string;
   description: string;
   category?: string;
+  inquiryType?: string;
 }): Promise<PersistResult> {
   const supabase = getSupabaseAdmin();
   const reference = `TK-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 89999)}`;
@@ -7146,11 +7351,12 @@ export async function createSupportTicket(input: {
     .insert({
       ticket_number: reference,
       category: input.category ?? "contact",
-      title_ar: `رسالة تواصل من ${input.fullName}`,
+      title_ar: input.inquiryType ? `${input.inquiryType}: رسالة تواصل من ${input.fullName}` : `رسالة تواصل من ${input.fullName}`,
       description_ar: input.description,
       status: "submitted",
       metadata: {
         contact: { fullName: input.fullName, mobile: input.mobile, email: input.email },
+        inquiryType: input.inquiryType ?? null,
       },
     })
     .select("id")

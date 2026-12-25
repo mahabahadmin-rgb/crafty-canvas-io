@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   try {
     const reset = await resetMahabahPasswordWithCode(result.data);
     if (!reset.persisted) {
-      return NextResponse.json({ ...reset, error: "اتصال Supabase غير مكتمل حالياً" }, { status: 503 });
+      return NextResponse.json({ ...reset, error: "الاتصال بالخادم غير مكتمل حالياً" }, { status: 503 });
     }
     const { session, ...body } = reset as typeof reset & { session?: Parameters<typeof setMahabahAuthCookies>[1] };
     const response = NextResponse.json({ ...body, message: "تم تعيين كلمة المرور الجديدة" });

@@ -12,6 +12,9 @@ import { formatArea, decodeSlug } from "@/lib/utils";
 import { FinalCTA } from "@/components/sections/final-cta";
 import { InterestActionButton } from "@/components/dashboard/dashboard-actions";
 
+// Reads the database, so edits show up without a redeploy.
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = decodeSlug((await params).slug);
   const { data: asset } = await getAssetBySlug(slug);
@@ -70,7 +73,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ sl
   if (!asset) notFound();
   if (!isAuthenticated && asset.statusAr !== GUEST_VISIBLE_ASSET_STATUS) notFound();
 
-  const gallery = asset.gallery ?? [asset.image, "/images/hero-raw-land.png", "/images/hero-panorama.png", "/images/final-cta-map-building.png"];
+  const gallery = asset.gallery ?? [];
   const relatedResult = await getAssets();
   const relatedPool = isAuthenticated ? relatedResult.data : relatedResult.data.filter((item) => item.statusAr === GUEST_VISIBLE_ASSET_STATUS);
   const related = relatedPool.filter((item) => item.slug !== asset.slug).slice(0, 4);
@@ -92,7 +95,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ sl
               <div className="relative h-[360px] overflow-hidden rounded-lg bg-surface">
                 <Image src={asset.image} alt={asset.titleAr} fill priority className="object-cover grayscale-[8%] sepia-[8%]" sizes="52vw" />
               </div>
-              <div className="mt-3 grid grid-cols-4 gap-3">
+              <div className="mt-3 grid grid-cols-4 gap-3 empty:hidden">
                 {gallery.map((image, index) => (
                   <div key={`${image}-${index}`} className="relative h-20 overflow-hidden rounded-md border border-line bg-surface">
                     <Image src={image} alt="" fill className="object-cover grayscale-[8%] sepia-[8%]" sizes="12vw" />
@@ -130,7 +133,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ sl
           <section className="mt-8 grid items-center gap-6 rounded-lg border border-line bg-white/72 p-5 lg:grid-cols-[1.4fr_0.8fr]">
             <div className="text-right">
               <h2 className="font-display text-2xl font-extrabold text-[#1D1916]">نبذة عن الأصل</h2>
-              <p className="mt-3 text-sm font-bold leading-9 text-muted">{asset.excerptAr} يتميز الموقع بقربه من المناطق الحيوية، مما يمنح الأصل مرونة في فرص التطوير السكني أو الاستثماري وفق دراسة منظمة تراعي المتطلبات النظامية.</p>
+              <p className="mt-3 text-sm font-bold leading-9 text-muted">{asset.excerptAr}</p>
             </div>
             <div className="relative h-40 overflow-hidden rounded-md bg-surface">
               <Image src="/images/hero-full-cover.png" alt="" fill className="object-cover grayscale-[8%] sepia-[8%]" sizes="35vw" />
@@ -141,7 +144,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ sl
             <h2 className="mb-5 text-center font-display text-2xl font-extrabold text-[#1D1916]">معلومات الأصل</h2>
             <div className={`grid gap-3 ${isAuthenticated ? "md:grid-cols-6" : "md:grid-cols-5"}`}>
               {isAuthenticated ? <Metric label="حالة الأصل" value={asset.statusAr} icon={BadgeCheck} /> : null}
-              <Metric label="الواجهة" value="شمالية" icon={Maximize2} />
+              <Metric label="عدد الواجهات" value={asset.frontageCount ? String(asset.frontageCount) : "غير محدد"} icon={Maximize2} />
               <Metric label="المساحة" value={formatArea(asset.areaSqm)} icon={Building2} />
               <Metric label="الحي" value={asset.districtAr ?? "غير محدد"} icon={MapPin} />
               <Metric label="المدينة" value={asset.cityAr} icon={MapPin} />
@@ -156,7 +159,6 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ sl
                 <div className="flex justify-between border-b border-line pb-2"><dt>المدينة</dt><dd className="text-[#1D1916]">{asset.cityAr}</dd></div>
                 <div className="flex justify-between border-b border-line pb-2"><dt>الحي</dt><dd className="text-[#1D1916]">{asset.districtAr}</dd></div>
               </dl>
-              <Link href="/contact" className="mt-4 inline-flex text-sm font-extrabold text-[#8F6B4C]">العرض مفتوح على الخريطة</Link>
             </div>
             <div className="relative h-52 overflow-hidden rounded-md bg-[#D9D1C7]">
               <Image src="/images/knowledge-library.png" alt="" fill className="object-cover opacity-65 grayscale-[8%] sepia-[8%]" sizes="55vw" />

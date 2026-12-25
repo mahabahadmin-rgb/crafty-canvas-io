@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   try {
     const verification = await verifyMahabahEmailCode(email, result.data.code);
     if (!verification.persisted) {
-      return NextResponse.json({ ...verification, error: "اتصال Supabase غير مكتمل، لا يمكن تأكيد الرمز حالياً" }, { status: 503 });
+      return NextResponse.json({ ...verification, error: "الاتصال بالخادم غير مكتمل، لا يمكن تأكيد الرمز حالياً" }, { status: 503 });
     }
     const { session, ...body } = verification as typeof verification & { session?: Parameters<typeof setMahabahAuthCookies>[1] };
     const response = NextResponse.json({ ...body, message: "تم تأكيد البريد الإلكتروني" });

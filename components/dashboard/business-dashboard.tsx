@@ -317,31 +317,6 @@ const steps = [
   { label: "جاهز للإرسال", icon: Send, state: "next" },
 ];
 
-const summaryRows = [
-  ["رقم الطلب", "CON-000001"],
-  ["تاريخ الإنشاء", "01 / 08 / 1447"],
-  ["آخر حفظ", "قبل دقيقة واحدة"],
-  ["حالة الطلب", "قيد الإعداد"],
-];
-
-const contributionRows = [
-  ["نوع المساهمة", "مساهمة تطوير"],
-  ["قيمة المشروع", "25,000,000 ريال"],
-  ["مدة التنفيذ", "24 شهر"],
-  ["مدير المساهمة", "أ. أحمد محمد السبيعي"],
-];
-
-const checklist = [
-  ["بيانات الأصل العقاري", true],
-  ["بيانات المساهمة", true],
-  ["رابط المساهمة وجهة الطرح", true],
-  ["الترخيص النظامي", true],
-  ["الدراسات والمستندات", true],
-  ["رخصة المساهمة العقارية", true],
-  ["رسوم السداد", false],
-  ["جاهز للإرسال", false],
-];
-
 function BusinessHeader({ ownerName }: { ownerName: string }) {
   return (
     <header className="sticky top-0 z-40 border-b mb-border-header bg-white/96 backdrop-blur-xl">
@@ -381,16 +356,16 @@ function InfoBox({ title, children, icon: Icon = FileText, id }: { title: string
   );
 }
 
-function Field({ label, value, name, required = false, wide = false }: { label: string; value: string; name?: string; required?: boolean; wide?: boolean }) {
+function Field({ label, value = "", placeholder, name, required = false, wide = false }: { label: string; value?: string; placeholder?: string; name?: string; required?: boolean; wide?: boolean }) {
   return (
     <label className={cn("grid gap-1.5 text-[12px] font-bold mb-text-muted", wide ? "md:col-span-2" : "")}>
       <span>{label} {required ? <span className="mb-text-accent">*</span> : null}</span>
-      <input name={name} defaultValue={value} required={required} className="h-10 rounded-md border mb-border-soft bg-white px-3 text-[13px] font-bold mb-text-navy outline-none focus:mb-border-accent" />
+      <input name={name} defaultValue={value} placeholder={placeholder} required={required} className="h-10 rounded-md border mb-border-soft bg-white px-3 text-[13px] font-bold mb-text-navy outline-none focus:mb-border-accent" />
     </label>
   );
 }
 
-function UploadBox({ title, file, entityId }: { title: string; file: string; entityId?: string }) {
+function UploadBox({ title, entityId }: { title: string; entityId?: string }) {
   return (
     <div className="flex min-h-[74px] items-center justify-between gap-3 rounded-md border mb-border-soft bg-white px-3">
       <DashboardDocumentUploadButton
@@ -404,7 +379,7 @@ function UploadBox({ title, file, entityId }: { title: string; file: string; ent
       </DashboardDocumentUploadButton>
       <div className="min-w-0 text-right">
         <p className="truncate text-[12px] font-bold mb-text-navy">{title}</p>
-        <p className="mt-1 truncate text-[11px] font-bold mb-text-light">{file}</p>
+        <p className="mt-1 truncate text-[11px] font-bold mb-text-light">PDF أو صورة حتى 10MB</p>
       </div>
       <FileText className="h-5 w-5 mb-text-accent" />
     </div>
@@ -442,8 +417,6 @@ export async function BusinessContributionRequestPage({ config, actor = null }: 
         <input type="hidden" name="commercialRegistration" defaultValue={profile.commercialRegistration} />
         <input type="hidden" name="assetType" defaultValue="أرض تجارية" />
         <input type="hidden" name="feeAmount" defaultValue="5000" />
-        <input type="hidden" name="expectedReturnPercent" defaultValue="11" />
-        <input type="hidden" name="remainingDays" defaultValue="45" />
         <section className="relative overflow-hidden rounded-lg border mb-border-line bg-white">
           <Image src="/images/contribution-request-hero-sketch.png" alt="" fill priority className="object-cover object-left-center opacity-[0.86]" sizes="100vw" />
           <div className="absolute inset-0 mb-contribution-hero-fade" />
@@ -477,101 +450,68 @@ export async function BusinessContributionRequestPage({ config, actor = null }: 
 
         <div className="business-contribution-layout mt-5 grid gap-5">
           <aside className="grid content-start gap-4">
-            <SidebarPanel title="ملخص الطلب" icon={ClipboardList}>
-              <div className="grid gap-3 text-[12px] font-bold">
-                {summaryRows.map(([label, value]) => (
-                  <div key={label} className="flex items-center justify-between gap-3 border-b mb-border-subtle pb-2 last:border-b-0">
-                    <span className="mb-text-muted">{label}</span>
-                    <strong className={cn("mb-text-navy", value === "قيد الإعداد" ? "rounded mb-bg-tag px-2 py-1 mb-text-accent" : "")}>{value}</strong>
-                  </div>
-                ))}
-              </div>
-            </SidebarPanel>
-            <SidebarPanel title="نسبة اكتمال الطلب" icon={TrendingUp}>
-              <div className="mx-auto grid h-32 w-32 place-items-center rounded-full p-3" style={{ background: "conic-gradient(#A7815E 0 78%, #efe3da 78% 100%)" }}>
-                <div className="grid h-full w-full place-items-center rounded-full bg-white text-center">
-                  <strong className="text-2xl font-extrabold">78%</strong>
-                  <span className="text-xs font-bold mb-text-muted">مكتمل</span>
-                </div>
-              </div>
-              <Link href={dashboardHref("business", `contribution-details?contribution=${encodeURIComponent("مساهمة النخيل التجارية")}`)} className="mt-4 block w-full rounded-md border mb-border-action py-2 text-center text-[12px] font-extrabold mb-text-navy">عرض التفاصيل</Link>
-            </SidebarPanel>
-            <SidebarPanel title="ملخص المساهمة" icon={Landmark}>
-              <div className="grid gap-3 text-[12px] font-bold">
-                {contributionRows.map(([label, value]) => (
-                  <div key={label} className="flex items-center justify-between gap-3 border-b mb-border-subtle pb-2 last:border-b-0">
-                    <span className="mb-text-muted">{label}</span>
-                    <strong className="mb-text-navy">{value}</strong>
-                  </div>
-                ))}
-                <a href="https://istithmar.sa/offering/CON-000001" target="_blank" rel="noreferrer" className="mt-1 text-right mb-text-accent underline">عرض الرابط</a>
-              </div>
-            </SidebarPanel>
-            <SidebarPanel title="قائمة التحقق" icon={TrendingUp}>
-              <div className="grid gap-2 text-[12px] font-bold">
-                {checklist.map(([label, complete]) => (
-                  <div key={label as string} className="flex items-center justify-between gap-3">
-                    <span className="mb-text-navy">{label}</span>
-                    <span className={cn("grid h-5 w-5 place-items-center rounded-full border", complete ? "mb-border-green mb-bg-green-soft mb-text-green" : "mb-border-warn mb-text-warn")}>{complete ? <Check className="h-3 w-3" /> : null}</span>
-                  </div>
-                ))}
-              </div>
+            <SidebarPanel title="خطوات الطلب" icon={ClipboardList}>
+              <ol className="grid list-inside list-decimal gap-2 text-[12px] font-bold mb-text-navy">
+                <li>عبئ بيانات الأصل والمساهمة.</li>
+                <li>أرفق المستندات ورخصة المساهمة.</li>
+                <li>احفظ كمسودة أو أرسل الطلب للمراجعة.</li>
+              </ol>
             </SidebarPanel>
           </aside>
 
           <div className="grid gap-5">
             <InfoBox id="business-contribution-details" title="1. بيانات الأصل العقاري" icon={Building2}>
               <div className="grid gap-4 md:grid-cols-3">
-                <Field name="selectedAsset" label="اختر الأصل العقاري" value="أرض تجارية - حي النخيل" required />
-                <Field name="deedNumber" label="رقم الصك" value="310115001234" required />
-                <Field name="deedDate" label="تاريخ الصك" value="01/05/1443 هـ" required />
-                <Field name="city" label="المدينة" value="الرياض" required />
-                <Field name="district" label="الحي" value="حي النخيل" required />
-                <Field name="areaSqm" label="المساحة (م²)" value="5,000" required />
-                <Field name="usageType" label="نوع الاستخدام" value="تجاري" required />
-                <Field name="assetDescription" label="وصف الأصل" value="أرض تجارية على شارع رئيسي" wide />
+                <Field name="selectedAsset" label="اختر الأصل العقاري" placeholder="مثال: أرض تجارية - حي النخيل" required />
+                <Field name="deedNumber" label="رقم الصك" placeholder="مثال: 310115001234" required />
+                <Field name="deedDate" label="تاريخ الصك" placeholder="مثال: 01/05/1443 هـ" required />
+                <Field name="city" label="المدينة" placeholder="مثال: الرياض" required />
+                <Field name="district" label="الحي" placeholder="مثال: حي النخيل" required />
+                <Field name="areaSqm" label="المساحة (م²)" placeholder="مثال: 5,000" required />
+                <Field name="usageType" label="نوع الاستخدام" placeholder="مثال: تجاري" required />
+                <Field name="assetDescription" label="وصف الأصل" placeholder="مثال: أرض تجارية على شارع رئيسي" wide />
               </div>
               <div className="mt-5 grid gap-4 md:grid-cols-2">
-                <UploadBox title="صك الملكية" file="صك_الملكية.pdf" entityId={formReference} />
-                <UploadBox title="مخطط الأرض" file="مخطط_الأرض.pdf" entityId={formReference} />
+                <UploadBox title="صك الملكية" entityId={formReference} />
+                <UploadBox title="مخطط الأرض" entityId={formReference} />
               </div>
             </InfoBox>
 
             <InfoBox title="2. بيانات المساهمة العقارية" icon={Building2}>
               <div className="grid gap-4 md:grid-cols-3">
-                <Field name="title" label="اسم المساهمة" value="مساهمة النخيل التجارية" required />
-                <Field name="stage" label="نوع المساهمة" value="مساهمة تطوير" required />
-                <Field name="amount" label="قيمة المشروع التقديرية (ريال)" value="25,000,000" required />
-                <Field name="durationMonths" label="مدة التنفيذ" value="24 شهر" required />
-                <Field name="unitsCount" label="عدد الوحدات المتوقع" value="10 وحدات" required />
+                <Field name="title" label="اسم المساهمة" placeholder="مثال: مساهمة النخيل التجارية" required />
+                <Field name="stage" label="نوع المساهمة" placeholder="مثال: مساهمة تطوير" required />
+                <Field name="amount" label="قيمة المشروع التقديرية (ريال)" placeholder="مثال: 25,000,000" required />
+                <Field name="durationMonths" label="مدة التنفيذ" placeholder="مثال: 24 شهر" required />
+                <Field name="unitsCount" label="عدد الوحدات المتوقع" placeholder="مثال: 10 وحدات" required />
                 <Field name="managerName" label="مدير المساهمة" value={managerName} required />
-                <Field name="description" label="وصف المساهمة" value="تطوير مبنى تجاري متعدد الاستخدامات يتضمن وحدات تجزئة ومكاتب إدارية." wide required />
+                <Field name="description" label="وصف المساهمة" placeholder="مثال: تطوير مبنى تجاري متعدد الاستخدامات يتضمن وحدات تجزئة ومكاتب إدارية." wide required />
               </div>
               <div className="mt-5 rounded-lg border mb-border-inset mb-bg-paper p-4">
                 <h3 className="mb-3 text-[15px] font-extrabold mb-text-navy">رابط المساهمة (من الجهة المرخصة بطرح المساهمة)</h3>
                 <div className="grid gap-4 md:grid-cols-3">
-                  <Field name="offeringUrl" label="رابط طرح المساهمة" value="https://istithmar.sa/offering/CON-000001" required />
-                  <Field name="licensedEntityName" label="اسم الجهة المرخصة" value="منصة استثمار للخدمات المالية" required />
-                  <Field name="authorizedPlatform" label="الجهة المرخصة بطرح المساهمة" value="منصة استثمار مرخصة" required />
+                  <Field name="offeringUrl" label="رابط طرح المساهمة" placeholder="مثال: https://istithmar.sa/offering/CON-000001" required />
+                  <Field name="licensedEntityName" label="اسم الجهة المرخصة" placeholder="مثال: منصة استثمار للخدمات المالية" required />
+                  <Field name="authorizedPlatform" label="الجهة المرخصة بطرح المساهمة" placeholder="مثال: منصة استثمار مرخصة" required />
                 </div>
-                <p className="mt-3 inline-flex items-center gap-2 text-[12px] font-bold mb-text-green"><CheckCircle2 className="h-4 w-4" />تم التحقق من الرابط بنجاح</p>
+                <p className="mt-3 text-[12px] font-bold mb-text-light">يتحقق فريق مهابة من الرابط أثناء مراجعة الطلب.</p>
               </div>
             </InfoBox>
 
             <InfoBox title="3. المتطلبات النظامية" icon={FileText}>
               <div className="grid gap-4 md:grid-cols-3">
-                {["التقييم الأول", "التقييم الثاني", "التقييم الثالث", "الدراسة الهندسية", "المراجعة القانونية", "المستندات الداعمة"].map((title, index) => (
-                  <UploadBox key={title} title={title} file={`${title.replaceAll(" ", "_")}.pdf - ${(index + 1.8).toFixed(1)} MB`} entityId={formReference} />
+                {["التقييم الأول", "التقييم الثاني", "التقييم الثالث", "الدراسة الهندسية", "المراجعة القانونية", "المستندات الداعمة"].map((title) => (
+                  <UploadBox key={title} title={title} entityId={formReference} />
                 ))}
               </div>
             </InfoBox>
 
             <InfoBox title="4. الترخيص والامتثال" icon={Landmark}>
               <div className="grid gap-4 md:grid-cols-4">
-                <Field name="licenseNumber" label="رخصة المساهمة العقارية" value="LIC-2024-000567" required />
-                <Field name="licenseExpiry" label="تاريخ الانتهاء" value="15/10/1445 هـ" required />
-                <Field name="licenseStatus" label="حالة الإصدار" value="معتمد" required />
-                <UploadBox title="ملف الرخصة" file="رخصة_المساهمة_العقارية.pdf" entityId={formReference} />
+                <Field name="licenseNumber" label="رخصة المساهمة العقارية" placeholder="مثال: LIC-2024-000567" required />
+                <Field name="licenseExpiry" label="تاريخ الانتهاء" placeholder="مثال: 15/10/1445 هـ" required />
+                <Field name="licenseStatus" label="حالة الإصدار" placeholder="مثال: معتمد" required />
+                <UploadBox title="ملف الرخصة" entityId={formReference} />
               </div>
             </InfoBox>
 
@@ -609,13 +549,11 @@ export async function BusinessContributionRequestPage({ config, actor = null }: 
               <div className="grid gap-4 lg:grid-cols-[1fr_1fr_0.75fr]">
                 <textarea name="reviewNotes" className="min-h-24 rounded-md border mb-border-soft p-3 text-sm outline-none" placeholder="اكتب أي ملاحظات إضافية" />
                 <div className="rounded-md border mb-border-soft p-3 text-[12px] font-bold leading-7 mb-text-navy">
-                  <label className="flex gap-2"><input name="acceptedAccuracy" type="checkbox" required defaultChecked /> أقر بصحة البيانات والمستندات.</label>
-                  <label className="flex gap-2"><input name="acceptedTerms" type="checkbox" required defaultChecked /> أوافق على الشروط والأحكام.</label>
-                  <label className="flex gap-2"><input name="privacyAccepted" type="checkbox" required defaultChecked /> أوافق على سياسة الخصوصية.</label>
+                  <label className="flex gap-2"><input name="acceptedAccuracy" type="checkbox" required /> أقر بصحة البيانات والمستندات.</label>
+                  <label className="flex gap-2"><input name="acceptedTerms" type="checkbox" required /> أوافق على الشروط والأحكام.</label>
+                  <label className="flex gap-2"><input name="privacyAccepted" type="checkbox" required /> أوافق على سياسة الخصوصية.</label>
                 </div>
                 <div className="rounded-md border mb-border-soft p-3 text-center">
-                  <p className="text-xs font-bold mb-text-muted">رقم الطلب</p>
-                  <strong className="mt-1 block text-sm">CON-000001</strong>
                   <DashboardRequestFormSubmitButton
                     kind="contribution"
                     scope="business"

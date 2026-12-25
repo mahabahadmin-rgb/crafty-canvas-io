@@ -8,6 +8,9 @@ import { MediaCenter } from "@/components/sections/media-center";
 import { KnowledgeLibrary } from "@/components/sections/knowledge-library";
 import { FinalCTA } from "@/components/sections/final-cta";
 
+// Reads the database, so edits show up without a redeploy.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function HomePage() {

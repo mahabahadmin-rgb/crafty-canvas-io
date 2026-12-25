@@ -4,6 +4,9 @@ import { getPublicKnowledgeResources, getPublicNewsArticles } from "@/lib/supaba
 import { ContentDetailPage } from "@/components/sections/content-detail-page";
 import { decodeSlug } from "@/lib/utils";
 
+// Reads the database, so edits show up without a redeploy.
+export const dynamic = "force-dynamic";
+
 async function getMediaContent() {
   const [news, resources] = await Promise.all([
     getPublicNewsArticles(),
@@ -14,11 +17,6 @@ async function getMediaContent() {
     resources,
     content: [...news.data, ...resources.data],
   };
-}
-
-export async function generateStaticParams() {
-  const { content } = await getMediaContent();
-  return content.map((item) => ({ slug: item.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...body, error: "تعذر إنشاء جلسة دخول. أعد المحاولة." }, { status: 401 });
     }
     if (!body.persisted || !body.authenticated || !session) {
-      return NextResponse.json({ ...body, error: "اتصال Supabase غير مكتمل، لا يمكن تسجيل الدخول حالياً" }, { status: 503 });
+      return NextResponse.json({ ...body, error: "الاتصال بالخادم غير مكتمل، لا يمكن تسجيل الدخول حالياً" }, { status: 503 });
     }
     const response = NextResponse.json({ ...body, message: "تم تسجيل الدخول بنجاح" });
     setMahabahAuthCookies(response, session);

@@ -37,6 +37,14 @@ export type Contribution = {
   image: string;
   timeline: { labelAr: string; completed: boolean; current?: boolean }[];
   excerptAr: string;
+  publicOfferingUrl?: string;
+  offeringEntity?: string;
+  offeringPlatform?: string;
+  publicLicenseNumber?: string;
+  district?: string;
+  usageType?: string;
+  areaSqm?: number;
+  unitsCount?: number;
 };
 
 export type Article = {
@@ -48,6 +56,8 @@ export type Article = {
   excerptAr: string;
   image: string;
   featured?: boolean;
+  bodyAr?: string;
+  authorAr?: string;
 };
 
 export type KnowledgeResource = Article & { tabAr: string };

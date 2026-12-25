@@ -60,7 +60,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...action, error: "تعذر إنشاء سجل الرسالة" }, { status: 502 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن إرسال الرسالة حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن إرسال الرسالة حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...action, message: "تم إرسال الرسالة" });
   } catch (error) {
@@ -89,7 +89,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ ...action, error: "لم يتم العثور على المحادثة" }, { status: 404 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن حذف المحادثة حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن حذف المحادثة حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...action, message: "تم حذف المحادثة" });
   } catch (error) {

@@ -4,10 +4,8 @@ import { getPublicKnowledgeResources } from "@/lib/supabase/mahabah";
 import { ContentDetailPage } from "@/components/sections/content-detail-page";
 import { decodeSlug } from "@/lib/utils";
 
-export async function generateStaticParams() {
-  const result = await getPublicKnowledgeResources();
-  return result.data.map((article) => ({ slug: article.slug }));
-}
+// Reads the database, so edits show up without a redeploy.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = decodeSlug((await params).slug);

@@ -6,6 +6,7 @@ import { routeErrorBody } from "@/lib/api/route-errors";
 
 const schema = z.object({
   fullName: z.string().min(2),
+  requestTitle: z.string().optional(),
   mobile: z.string().min(8),
   email: z.string().email(),
   city: z.string().min(2),
@@ -34,7 +35,8 @@ export async function POST(request: Request) {
 
   try {
     const serviceRequest = await createServiceRequest({
-      title: result.data.fullName,
+      title: result.data.requestTitle?.trim() || `${result.data.serviceType} - ${result.data.fullName}`,
+      fullName: result.data.fullName,
       mobile: result.data.mobile,
       email: result.data.email,
       city: result.data.city,
@@ -48,7 +50,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...serviceRequest, error: "تعذر إنشاء سجل طلب الدراسة" }, { status: 502 });
     }
     if (!serviceRequest.persisted) {
-      return NextResponse.json({ ...serviceRequest, error: "اتصال Supabase غير مكتمل، لا يمكن حفظ طلب الدراسة حالياً" }, { status: 503 });
+      return NextResponse.json({ ...serviceRequest, error: "الاتصال بالخادم غير مكتمل، لا يمكن حفظ طلب الدراسة حالياً" }, { status: 503 });
     }
     if (serviceRequest.id && files.length > 0) {
       const uploads = await Promise.all(files.map((file) => uploadPublicSubmissionDocument({
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
         file,
       })));
       if (uploads.some((upload) => !upload.persisted)) {
-        return NextResponse.json({ ...serviceRequest, error: "تم حفظ الطلب، لكن تعذر ربط بعض المرفقات في Supabase" }, { status: 502 });
+        return NextResponse.json({ ...serviceRequest, error: "تم حفظ الطلب، لكن تعذر ربط بعض المرفقات في الخادم" }, { status: 502 });
       }
     }
     return NextResponse.json({

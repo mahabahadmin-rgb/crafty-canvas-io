@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...action, error: "تعذر إنشاء سجل عملية الدفع" }, { status: 502 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن تنفيذ الدفع حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن تنفيذ الدفع حالياً" }, { status: 503 });
     }
     if (action.message === "invoice_already_paid") {
       return NextResponse.json({ ...action, message: "الفاتورة مسددة مسبقاً" });

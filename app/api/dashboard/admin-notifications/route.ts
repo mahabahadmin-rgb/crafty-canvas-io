@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...action, error: "تعذر إنشاء سجلات الإشعار في قاعدة البيانات" }, { status: 502 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن إرسال الإشعار حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن إرسال الإشعار حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...action, message: "تم إرسال الإشعار" });
   } catch (error) {
@@ -70,7 +70,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ ...action, error: "لم يتم العثور على الإشعار" }, { status: 404 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن تحديث الإشعار حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن تحديث الإشعار حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...action, message: "تم تحديث الإشعار" });
   } catch (error) {

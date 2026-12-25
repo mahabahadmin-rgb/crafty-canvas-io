@@ -16,8 +16,9 @@ type PageProps = {
 function safeNextPath(value: string | string[] | undefined) {
   const candidate = Array.isArray(value) ? value[0] : value;
   if (!candidate) return undefined;
-  if (!candidate.startsWith("/dashboard/")) return undefined;
-  if (candidate.startsWith("//") || candidate.includes("://")) return undefined;
+  // Same-site paths only: a dashboard page or the public page the visitor came from.
+  if (!candidate.startsWith("/") || candidate.startsWith("/auth")) return undefined;
+  if (candidate.startsWith("//") || candidate.includes("\\") || candidate.includes("://")) return undefined;
   return candidate;
 }
 

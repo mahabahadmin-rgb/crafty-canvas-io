@@ -7,10 +7,8 @@ import { getServices } from "@/lib/supabase/mahabah";
 import { FinalCTA } from "@/components/sections/final-cta";
 import { decodeSlug } from "@/lib/utils";
 
-export async function generateStaticParams() {
-  const servicesResult = await getServices();
-  return servicesResult.data.map((service) => ({ slug: service.slug }));
-}
+// Reads the database, so edits show up without a redeploy.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = decodeSlug((await params).slug);

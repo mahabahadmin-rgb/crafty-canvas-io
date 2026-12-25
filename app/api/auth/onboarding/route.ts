@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   try {
     const onboarding = await completeMahabahOnboarding(context, result.data);
     if (!onboarding.persisted) {
-      return NextResponse.json({ ...onboarding, error: "اتصال Supabase غير مكتمل، لا يمكن حفظ إعداد الحساب حالياً" }, { status: 503 });
+      return NextResponse.json({ ...onboarding, error: "الاتصال بالخادم غير مكتمل، لا يمكن حفظ إعداد الحساب حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...onboarding, message: "تم إكمال إعداد الحساب" });
   } catch (error) {

@@ -6,6 +6,7 @@ import type { Contribution } from "@/lib/types";
 import { getContributions } from "@/lib/supabase/mahabah";
 import { FinalCTA } from "@/components/sections/final-cta";
 import { InterestActionButton } from "@/components/dashboard/dashboard-actions";
+import { formatSar } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "المساهمات العقارية",
@@ -48,14 +49,14 @@ function listingHref(pathname: string, params: Record<string, string | number | 
   return search ? `${pathname}?${search}` : pathname;
 }
 
-function contributionType(contribution: Contribution, index: number) {
-  const text = normalized(`${contribution.titleAr} ${contribution.excerptAr} ${contribution.stageAr}`);
+function contributionType(contribution: Contribution) {
+  const text = normalized(`${contribution.usageType ?? ""} ${contribution.titleAr} ${contribution.excerptAr} ${contribution.stageAr}`);
   if (text.includes("سكن")) return "سكنية";
   if (text.includes("صناع")) return "صناعية";
   if (text.includes("فندق") || text.includes("ضياف")) return "ضيافة";
   if (text.includes("أرض")) return "تطوير أرض";
   if (text.includes("مختلط") || text.includes("متعدد")) return "مختلطة";
-  return index % 3 === 0 ? "تجارية" : index % 3 === 1 ? "سكنية" : "مختلطة";
+  return "تجارية";
 }
 
 function contributionStatus(contribution: Contribution) {
@@ -78,8 +79,8 @@ function SelectBox({ label, name, value, options }: { label: string; name: strin
     <label className="relative min-w-0">
       <ChevronDown className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
       <select name={name} defaultValue={value} className="h-12 w-full appearance-none rounded-md border border-line bg-white px-4 pl-10 text-xs font-extrabold text-[#1D1916] outline-none focus:border-[#A7815E]">
-        <option>{label}</option>
-        <option>الكل</option>
+        <option value="">{label}</option>
+        <option value="">الكل</option>
         {options.map((option) => <option key={option}>{option}</option>)}
       </select>
     </label>
@@ -98,8 +99,8 @@ function ContributionListingCard({ contribution, type, status, index }: { contri
       <div className="p-4 text-center">
         <h3 className="font-display text-lg font-extrabold text-[#1D1916]">{contribution.titleAr}</h3>
         <p className="mt-1 flex items-center justify-center gap-1 text-xs font-bold text-muted"><MapPin className="h-3.5 w-3.5 text-[#A7815E]" />{contribution.cityAr}</p>
-        <p className="mt-3 text-xs font-bold text-muted">الحد الأدنى للاستثمار</p>
-        <p className="mt-1 font-display text-xl font-black text-[#A7815E]">{index % 2 ? "100,000" : "50,000"}</p>
+        <p className="mt-3 text-xs font-bold text-muted">رأس المال</p>
+        <p className="mt-1 font-display text-xl font-black text-[#A7815E]">{formatSar(contribution.capitalSar)}</p>
         <div className="mt-4 flex items-center gap-2">
           <InterestActionButton
             entityType="contribution"
@@ -132,7 +133,7 @@ export default async function ContributionsPage({ searchParams }: { searchParams
   const rows = contributionsResult.data.map((contribution, index) => ({
     contribution,
     index,
-    type: contributionType(contribution, index),
+    type: contributionType(contribution),
     status: contributionStatus(contribution),
   }));
   const filteredRows = rows.filter((row) => matchesContribution(row, { type, city, status }));
@@ -170,7 +171,7 @@ export default async function ContributionsPage({ searchParams }: { searchParams
               })}
             </div>
           </form>
-          {contributionsResult.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل المساهمات الحية من Supabase، وتم عرض بيانات احتياطية.</p> : null}
+          {contributionsResult.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل المساهمات الحية من الخادم، وتم عرض بيانات احتياطية.</p> : null}
 
           <div className="mt-8 grid items-center gap-3 md:grid-cols-[160px_1fr_160px]">
             <Link href="/contributions" className="inline-flex h-10 w-max items-center rounded-md border border-line bg-white px-4 text-xs font-extrabold text-navy">عرض جميع المساهمات</Link>

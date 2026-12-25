@@ -62,7 +62,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...action, error: "تم رفع الملف لكن تعذر إنشاء سجل المستند" }, { status: 502 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن رفع المستند حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن رفع المستند حالياً" }, { status: 503 });
     }
     return NextResponse.json({
       ...action,

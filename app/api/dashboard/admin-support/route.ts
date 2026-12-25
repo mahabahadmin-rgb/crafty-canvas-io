@@ -45,7 +45,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ ...action, error: "لم يتم العثور على التذكرة" }, { status: 404 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن تحديث التذكرة حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن تحديث التذكرة حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...action, message: "تم تحديث التذكرة" });
   } catch (error) {

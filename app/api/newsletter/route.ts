@@ -16,7 +16,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...subscription, error: "تعذر إنشاء سجل الاشتراك" }, { status: 502 });
     }
     if (!subscription.persisted) {
-      return NextResponse.json({ ...subscription, error: "اتصال Supabase غير مكتمل، لا يمكن حفظ الاشتراك حالياً" }, { status: 503 });
+      return NextResponse.json({ ...subscription, error: "الاتصال بالخادم غير مكتمل، لا يمكن حفظ الاشتراك حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...subscription, message: "تم الاشتراك في النشرة" });
   } catch (error) {

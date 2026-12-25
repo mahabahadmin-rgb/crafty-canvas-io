@@ -64,7 +64,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...action, error: "تعذر إنشاء سجل التذكرة" }, { status: 502 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن إرسال التذكرة حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن إرسال التذكرة حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...action, message: "تم إرسال التذكرة" }, { status: 201 });
   } catch (error) {
@@ -96,7 +96,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ ...action, error: "لم يتم العثور على التذكرة" }, { status: 404 });
     }
     if (!action.persisted) {
-      return NextResponse.json({ ...action, error: "اتصال Supabase غير مكتمل، لا يمكن تحديث التذكرة حالياً" }, { status: 503 });
+      return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن تحديث التذكرة حالياً" }, { status: 503 });
     }
     return NextResponse.json({ ...action, message: "تم تحديث التذكرة" });
   } catch (error) {

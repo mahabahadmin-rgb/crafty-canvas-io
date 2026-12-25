@@ -269,7 +269,6 @@ export function DashboardMessageThread({
   return (
     <>
       <div className="grid content-start gap-4 p-6">
-        <div className="text-center text-xs font-bold text-[#6E6258]">2025/06/03</div>
         {!messages.length ? <p className="rounded-md border border-[#eee4dc] bg-white p-4 text-center text-sm font-extrabold text-[#6E6258]">لا توجد رسائل بعد. ابدأ المحادثة من الأسفل.</p> : null}
         {messages.map((message, index) => (
           <ChatBubbleClient key={`${message.time}-${index}`} {...message} />
