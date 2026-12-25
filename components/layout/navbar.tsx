@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Building2, LogIn, Menu, Plus, X } from "lucide-react";
+import { Building2, LayoutDashboard, LogIn, Menu, Plus, X } from "lucide-react";
 import { navigation } from "@/lib/data/navigation";
 import { ButtonLink } from "@/components/ui/button-link";
 import { cn } from "@/lib/utils";
@@ -79,6 +79,21 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
+  const [dashboard, setDashboard] = useState<string | null>(null);
+  const account = dashboard ? { href: dashboard, label: "لوحة التحكم", Icon: LayoutDashboard } : { href: "/auth/login", label: "تسجيل الدخول", Icon: LogIn };
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { dashboard?: string | null } | null) => {
+        if (active) setDashboard(data?.dashboard ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -144,9 +159,9 @@ export function Navbar() {
               <Plus className="ml-2 h-3.5 w-3.5" />
               إضافة أصل عقاري
             </ButtonLink>
-            <ButtonLink href="/auth/login" variant="secondary" className="min-h-11 rounded-md border border-line bg-white px-4 text-xs shadow-none">
-              <LogIn className="ml-2 h-3.5 w-3.5" />
-              تسجيل الدخول
+            <ButtonLink href={account.href} variant="secondary" className="min-h-11 rounded-md border border-line bg-white px-4 text-xs shadow-none">
+              <account.Icon className="ml-2 h-3.5 w-3.5" />
+              {account.label}
             </ButtonLink>
           </div>
 
@@ -199,9 +214,9 @@ export function Navbar() {
                 <Plus className="ml-2 h-4 w-4" />
                 إضافة أصل عقاري
               </ButtonLink>
-              <ButtonLink href="/auth/login" variant="secondary" className="rounded-lg border-transparent bg-white">
-                <LogIn className="ml-2 h-4 w-4" />
-                تسجيل الدخول
+              <ButtonLink href={account.href} variant="secondary" className="rounded-lg border-transparent bg-white">
+                <account.Icon className="ml-2 h-4 w-4" />
+                {account.label}
               </ButtonLink>
             </div>
           </aside>
