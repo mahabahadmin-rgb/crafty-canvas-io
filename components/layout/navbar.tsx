@@ -58,7 +58,7 @@ export function Navbar() {
   return (
     <header className={`masthead ${home ? "over-hero" : ""} ${scrolled ? "is-scrolled" : ""}`}>
       <div className="container-page mast-row">
-        <BrandLogo priority height={78} className="mast-logo" />
+        <BrandLogo priority height={78} className="mast-logo" beta />
         <nav className="mast-nav" aria-label="التنقل الرئيسي">
           {links}
         </nav>
