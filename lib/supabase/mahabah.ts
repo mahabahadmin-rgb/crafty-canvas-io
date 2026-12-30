@@ -1,9 +1,11 @@
+import { isOfferingUrl } from "@/lib/api/offering-url";
 import { cache } from "react";
+import { BriefcaseBusiness } from "lucide-react";
 import type { Article, Asset, AssetStatus, Contribution, ContributionStage, KnowledgeResource } from "@/lib/types";
 import { assets as staticAssets } from "@/lib/data/assets";
 import { articles as staticArticles, knowledgeResources as staticKnowledgeResources } from "@/lib/data/articles";
 import { contributions as staticContributions } from "@/lib/data/contributions";
-import { realEstateServices as staticServices } from "@/lib/data/services";
+import { featuredServices, realEstateServices as staticServices } from "@/lib/data/services";
 import type { ServiceItem } from "@/lib/data/services";
 import { getSupabaseAdmin, getSupabaseStatus } from "@/lib/supabase/server";
 import { subscriptionPlanPrice } from "@/lib/subscription-plans";
@@ -43,7 +45,7 @@ type AssetRow = {
   street_width_m: number | string | null;
   frontage_count: number | null;
   status: string;
-  deed_number: string | null;
+  deed_number?: string | null;
   listing_date: string;
   image_url: string;
   gallery: Json;
@@ -709,6 +711,7 @@ type ResolvedEntity = {
   id: string;
   slug?: string | null;
   titleAr: string;
+  licenseNumber?: string | null;
   ownerUserId?: string | null;
   organizationId?: string | null;
   metadata?: Record<string, Json>;
@@ -1371,7 +1374,7 @@ async function resolveContribution(input: { entityId?: string; slug?: string; ti
 
   let query = supabase
     .from("real_estate_contributions")
-    .select("id, slug, title_ar, organization_id, metadata")
+    .select("id, slug, title_ar, organization_id, license_number, metadata")
     .limit(1);
 
   if (isUuid(input.entityId)) {
@@ -1391,6 +1394,7 @@ async function resolveContribution(input: { entityId?: string; slug?: string; ti
     id: data.id as string,
     slug: data.slug as string | null,
     titleAr: data.title_ar as string,
+    licenseNumber: data.license_number as string | null,
     organizationId: data.organization_id as string | null,
     metadata: jsonRecord(data.metadata),
   };
@@ -1452,7 +1456,7 @@ function mapAsset(row: AssetRow): Asset {
     streetWidthM: row.street_width_m ? toNumber(row.street_width_m) : undefined,
     frontageCount: row.frontage_count ?? undefined,
     statusAr: assetStatus(row.status),
-    deedNumber: row.deed_number ?? undefined,
+    isExample: /^60000000-0000-4000-8000-00000000000[123]$/.test(row.id),
     listingDate: row.listing_date,
     image: row.image_url,
     gallery: arrayFromJson(row.gallery),
@@ -1462,6 +1466,14 @@ function mapAsset(row: AssetRow): Asset {
 
 // Only the offering facts meant for visitors; the rest of the submission stays private.
 function publicOfferingDetails(row: ContributionRow) {
+  // Demo records in seed.sql have fictional licence numbers and third-party links.
+  if (
+    /^70000000-0000-4000-8000-00000000000[12]$/.test(row.id) ||
+    row.slug === "nakheel-real-estate-contribution" ||
+    row.slug === "alwaha-real-estate-contribution"
+  ) {
+    return { isExample: true };
+  }
   const metadata = (row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata) ? row.metadata : {}) as Record<string, unknown>;
   const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
   const positive = (value: unknown) => (toNumber(value as string) > 0 ? toNumber(value as string) : undefined);
@@ -1469,7 +1481,7 @@ function publicOfferingDetails(row: ContributionRow) {
 
   return {
     // A link the visitor clicks must be a web address, never a script or data URL.
-    publicOfferingUrl: url && /^https?:\/\//i.test(url) ? url : undefined,
+    publicOfferingUrl: row.license_number?.trim() && url && isOfferingUrl(url) ? url : undefined,
     offeringEntity: text(metadata.licensedEntityName),
     offeringPlatform: text(metadata.authorizedPlatform),
     publicLicenseNumber: text(row.license_number),
@@ -1501,17 +1513,17 @@ function mapContribution(row: ContributionRow): Contribution {
 }
 
 function mapServiceCatalog(row: ServiceCatalogRow): ServiceItem {
-  const fallback = staticServices.find((service) => service.slug === row.slug) ?? staticServices[0];
+  const fallback = staticServices.find((service) => service.slug === row.slug);
 
   return {
     id: row.id,
     slug: row.slug,
     titleAr: row.title_ar,
     descriptionAr: row.description_ar,
-    durationAr: row.duration_ar ?? fallback?.durationAr ?? "حسب الطلب",
-    levelAr: row.level_ar ?? fallback?.levelAr ?? "استشارية",
-    outputsAr: row.outputs_ar ?? fallback?.outputsAr ?? "تقرير خدمة",
-    icon: fallback?.icon ?? staticServices[0].icon,
+    durationAr: row.duration_ar?.trim() || fallback?.durationAr || "حسب نطاق الطلب",
+    levelAr: row.level_ar?.trim() || fallback?.levelAr || "خدمة عقارية",
+    outputsAr: row.outputs_ar?.trim() || fallback?.outputsAr || "تُحدّد حسب نطاق الطلب",
+    icon: fallback?.icon ?? BriefcaseBusiness,
   };
 }
 
@@ -1584,13 +1596,17 @@ function mapPublicContentArticle(row: PublicContentItemRow, variant: "news" | "b
   };
 }
 
+function exampleAsset({ deedNumber: _private, ...asset }: Asset): Asset {
+  return { ...asset, isExample: true };
+}
+
 export async function getAssets() {
   const supabase = getSupabaseAdmin();
-  if (!supabase) return { data: staticAssets, source: "static" as const };
+  if (!supabase) return { data: staticAssets.map(exampleAsset), source: "static" as const };
 
   const { data, error } = await supabase
     .from("real_estate_assets")
-    .select("id, slug, title_ar, city_ar, district_ar, asset_type_ar, usage_type_ar, area_sqm, estimated_value_sar, price_per_sqm, street_width_m, frontage_count, status, deed_number, listing_date, image_url, gallery, excerpt_ar")
+    .select("id, slug, title_ar, city_ar, district_ar, asset_type_ar, usage_type_ar, area_sqm, estimated_value_sar, price_per_sqm, street_width_m, frontage_count, status, listing_date, image_url, gallery, excerpt_ar")
     .eq("status", "approved")
     .order("listing_date", { ascending: false });
 
@@ -1600,11 +1616,14 @@ export async function getAssets() {
 
 export async function getAssetBySlug(slug: string) {
   const supabase = getSupabaseAdmin();
-  if (!supabase) return { data: staticAssets.find((asset) => asset.slug === slug) ?? null, source: "static" as const };
+  if (!supabase) {
+    const example = staticAssets.find((asset) => asset.slug === slug);
+    return { data: example ? exampleAsset(example) : null, source: "static" as const };
+  }
 
   const { data, error } = await supabase
     .from("real_estate_assets")
-    .select("id, slug, title_ar, city_ar, district_ar, asset_type_ar, usage_type_ar, area_sqm, estimated_value_sar, price_per_sqm, street_width_m, frontage_count, status, deed_number, listing_date, image_url, gallery, excerpt_ar")
+    .select("id, slug, title_ar, city_ar, district_ar, asset_type_ar, usage_type_ar, area_sqm, estimated_value_sar, price_per_sqm, street_width_m, frontage_count, status, listing_date, image_url, gallery, excerpt_ar")
     .eq("slug", slug)
     .eq("status", "approved")
     .maybeSingle();
@@ -1613,9 +1632,14 @@ export async function getAssetBySlug(slug: string) {
   return { data: data ? mapAsset(data as AssetRow) : null, source: "supabase" as const };
 }
 
+// Keep the list, direct URLs and API consistent for older approvals without a licence.
+function isPublicContribution(item: Contribution) {
+  return Boolean(item.isExample || item.publicLicenseNumber);
+}
+
 export async function getContributions() {
   const supabase = getSupabaseAdmin();
-  if (!supabase) return { data: staticContributions, source: "static" as const };
+  if (!supabase) return { data: staticContributions.map((row) => ({ ...row, isExample: true })), source: "static" as const };
 
   const { data, error } = await supabase
     .from("real_estate_contributions")
@@ -1624,12 +1648,16 @@ export async function getContributions() {
     .order("created_at", { ascending: false });
 
   if (error || !data) return { data: [] as Contribution[], source: "supabase" as const, error: error?.message };
-  return { data: (data as ContributionRow[]).map(mapContribution), source: "supabase" as const };
+  const visible = (data as ContributionRow[]).map(mapContribution).filter(isPublicContribution);
+  return { data: visible, source: "supabase" as const };
 }
 
 export async function getContributionBySlug(slug: string) {
   const supabase = getSupabaseAdmin();
-  if (!supabase) return { data: staticContributions.find((contribution) => contribution.slug === slug) ?? null, source: "static" as const };
+  if (!supabase) {
+    const example = staticContributions.find((contribution) => contribution.slug === slug);
+    return { data: example ? { ...example, isExample: true } : null, source: "static" as const };
+  }
 
   const { data, error } = await supabase
     .from("real_estate_contributions")
@@ -1639,7 +1667,8 @@ export async function getContributionBySlug(slug: string) {
     .maybeSingle();
 
   if (error) return { data: null as Contribution | null, source: "supabase" as const, error: error.message };
-  return { data: data ? mapContribution(data as ContributionRow) : null, source: "supabase" as const };
+  const item = data ? mapContribution(data as ContributionRow) : null;
+  return { data: item && isPublicContribution(item) ? item : null, source: "supabase" as const };
 }
 
 export async function getServices() {
@@ -1652,7 +1681,10 @@ export async function getServices() {
     .eq("active", true)
     .order("title_ar", { ascending: true });
 
-  if (error || !data) return { data: [] as ServiceItem[], source: "supabase" as const, error: error?.message };
+  if (error || !data) {
+    // Keep the four public service descriptions readable during a catalog outage.
+    return { data: featuredServices, source: "static" as const, error: error?.message || "catalog_unavailable" };
+  }
   return { data: (data as ServiceCatalogRow[]).map(mapServiceCatalog), source: "supabase" as const };
 }
 
@@ -1731,11 +1763,17 @@ export async function getContentImageFile(documentId: string, options: { include
     for (const [table, status] of sources) {
       const { data: owner } = await supabase
         .from(table)
-        .select("id")
+        .select(table === "content_items" ? "id" : table === "real_estate_assets" ? "image_url, gallery" : "image_url")
         .eq("id", document.entity_id as string)
         .eq("status", status)
         .maybeSingle();
-      if (owner) published = true;
+      if (!owner) continue;
+      // Removing a picture from a gallery must also revoke its public URL.
+      const mediaUrl = `/api/media/${documentId}`;
+      published = table === "content_items" ||
+        ("image_url" in owner && owner.image_url === mediaUrl) ||
+        ("gallery" in owner && Array.isArray(owner.gallery) && owner.gallery.includes(mediaUrl));
+      if (published) break;
     }
   }
   if (!published && !options.includeUnpublished) return null;
@@ -2713,6 +2751,9 @@ export async function uploadPublicSubmissionDocument(input: {
   entityId?: string;
   label?: string;
   file: File;
+  ownerUserId?: string | null;
+  organizationId?: string | null;
+  uploadedBy?: string | null;
 }): Promise<PersistResult & { bucket: string; storagePath: string; fileName: string; message?: string }> {
   const bucket = "mahabah-documents";
   const fileName = safeStorageFileName(input.file.name);
@@ -2745,8 +2786,8 @@ export async function uploadPublicSubmissionDocument(input: {
   const { data, error } = await supabase
     .from("documents")
     .insert({
-      owner_user_id: null,
-      organization_id: null,
+      owner_user_id: input.ownerUserId ?? null,
+      organization_id: input.organizationId ?? null,
       entity_type: entityType,
       entity_id: entityId,
       entity_ref: null,
@@ -2755,7 +2796,7 @@ export async function uploadPublicSubmissionDocument(input: {
       file_name: input.label ? `${input.label} - ${input.file.name}` : input.file.name,
       mime_type: input.file.type || null,
       size_bytes: input.file.size,
-      uploaded_by: null,
+      uploaded_by: input.uploadedBy ?? null,
     })
     .select("id")
     .single();
@@ -2770,8 +2811,8 @@ export async function uploadPublicSubmissionDocument(input: {
   }
 
   await insertRequiredAuditLog(supabase, {
-    actor_user_id: null,
-    organization_id: null,
+    actor_user_id: input.uploadedBy ?? null,
+    organization_id: input.organizationId ?? null,
     action: "public_submission_document_uploaded",
     entity_type: "document",
     entity_id: documentId,
@@ -3192,6 +3233,7 @@ export async function createDashboardEntityRequest(input: {
         city_ar: city,
         district_ar: payloadText(payload, "district", "غير محدد"),
         asset_type_ar: assetType,
+        deed_number: payloadText(payload, "deedNumber", "") || null,
         usage_type_ar: payloadText(payload, "usageType", "استثماري"),
         area_sqm: positiveNumber(input.areaSqm, payloadNumber(payload, "areaSqm", 500)),
         estimated_value_sar: positiveNumber(input.amount, payloadNumber(payload, "estimatedValue", 0)) || null,
@@ -3712,6 +3754,9 @@ export async function reviewDashboardEntity(input: {
 
   const entity = await resolveReviewEntity(input.entityType, input);
   if (!entity) return { ok: true, persisted: false, status: input.decision, message: "entity_not_found" };
+  if (input.entityType === "contribution" && input.decision === "approved" && !entity.licenseNumber?.trim()) {
+    return { ok: true, persisted: false, status: input.decision, message: "contribution_license_required" };
+  }
   const adminUserId = liveActorId(input.actor?.userId, DEMO_ADMIN_USER_ID);
   const reviewedAt = new Date().toISOString();
   const reviewEntry = {
@@ -3914,6 +3959,7 @@ export async function listDashboardAdminAssets(): Promise<{ data: DashboardAdmin
       const estimatedValueSar = toNumber(row.estimated_value_sar, asset.areaSqm * (asset.pricePerSqm ?? 8500));
       return {
         ...asset,
+        deedNumber: row.deed_number ?? undefined,
         status,
         rawStatus: row.status,
         owner: row.organization_id ? ownerLookup.organizations.get(row.organization_id) ?? "منشأة عقارية" : row.owner_user_id ? ownerLookup.users.get(row.owner_user_id) ?? "مستخدم فردي" : publicSubmissionOwnerLabel(row.metadata),
@@ -4037,6 +4083,7 @@ export async function listDashboardAssetsForScope(scope: DashboardDataScope, var
     .filter((row) => row.rawStatus === "approved" || ownsRow(row))
     .map((row) => ownsRow(row) ? row : {
       ...row,
+      deedNumber: undefined,
       owner: row.organizationId ? row.owner : "مالك فردي",
       ownerUserId: null,
     });
@@ -7178,6 +7225,7 @@ export async function createAssetSubmission(input: {
   frontage?: string;
   intent?: string;
   ownerUserId?: string | null;
+  organizationId?: string | null;
 }): Promise<PersistResult & { status?: "draft" | "submitted" }> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return { ok: true, persisted: false, message: "supabase_not_configured" };
@@ -7189,7 +7237,7 @@ export async function createAssetSubmission(input: {
     .from("real_estate_assets")
     .insert({
       owner_user_id: input.ownerUserId ?? null,
-      organization_id: null,
+      organization_id: input.organizationId ?? null,
       title_ar: title,
       slug,
       city_ar: input.city,
@@ -7226,8 +7274,8 @@ export async function createAssetSubmission(input: {
     });
   } else {
     await insertRequiredAuditLog(supabase, {
-      actor_user_id: null,
-      organization_id: null,
+      actor_user_id: input.ownerUserId ?? null,
+      organization_id: input.organizationId ?? null,
       action: "public_asset_drafted",
       entity_type: "real_estate_asset",
       entity_id: assetId ?? null,
@@ -7248,6 +7296,7 @@ export async function createContributionSubmission(input: {
   durationMonths: number;
   description: string;
   offeringUrl?: string;
+  organizationId?: string | null;
 }): Promise<PersistResult> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return { ok: true, persisted: false, message: "supabase_not_configured" };
@@ -7255,7 +7304,7 @@ export async function createContributionSubmission(input: {
   const { data, error } = await supabase
     .from("real_estate_contributions")
     .insert({
-      organization_id: null,
+      organization_id: input.organizationId ?? null,
       title_ar: input.title,
       slug: `${slugify(input.title)}-${Date.now()}`,
       city_ar: input.city,
@@ -7304,6 +7353,8 @@ export async function createServiceRequest(input: {
   serviceType: string;
   description: string;
   intent?: string;
+  ownerUserId?: string | null;
+  organizationId?: string | null;
 }): Promise<PersistResult & { status?: "draft" | "submitted" }> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return { ok: true, persisted: false, message: "supabase_not_configured" };
@@ -7312,8 +7363,8 @@ export async function createServiceRequest(input: {
   const { data, error } = await supabase
     .from("service_requests")
     .insert({
-      requester_user_id: null,
-      organization_id: null,
+      requester_user_id: input.ownerUserId ?? null,
+      organization_id: input.organizationId ?? null,
       service_type_ar: input.serviceType,
       title_ar: input.title,
       description_ar: input.description,
@@ -7344,8 +7395,8 @@ export async function createServiceRequest(input: {
     });
   } else {
     await insertRequiredAuditLog(supabase, {
-      actor_user_id: null,
-      organization_id: null,
+      actor_user_id: input.ownerUserId ?? null,
+      organization_id: input.organizationId ?? null,
       action: "public_service_request_drafted",
       entity_type: "service_request",
       entity_id: requestId ?? null,

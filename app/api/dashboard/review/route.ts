@@ -32,6 +32,9 @@ export async function POST(request: Request) {
     if (!action.persisted && action.message === "entity_not_found") {
       return NextResponse.json({ ...action, error: "لم يتم العثور على الطلب المطلوب مراجعته" }, { status: 404 });
     }
+    if (!action.persisted && action.message === "contribution_license_required") {
+      return NextResponse.json({ ...action, error: "أضف رقم الترخيص من صفحة تعديل المساهمة قبل اعتماد نشرها" }, { status: 400 });
+    }
     if (!action.persisted) {
       return NextResponse.json({ ...action, error: "الاتصال بالخادم غير مكتمل، لا يمكن حفظ قرار المراجعة حالياً" }, { status: 503 });
     }

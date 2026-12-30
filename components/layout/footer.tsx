@@ -1,38 +1,94 @@
 import Link from "next/link";
-import { Mail, Phone, Twitter } from "lucide-react";
-import { navigation } from "@/lib/data/navigation";
+import { ArrowUp, ArrowUpLeft, Mail, Phone } from "lucide-react";
 import { BrandLogo } from "@/components/layout/brand-logo";
+
+const groups = [
+  {
+    title: "استكشف مهابة",
+    links: [
+      ["/about", "عن مهابة"],
+      ["/assets", "الأصول العقارية"],
+      ["/contributions", "المساهمات العقارية"],
+      ["/services", "الخدمات العقارية"],
+      ["/media", "المركز الإعلامي"],
+    ],
+  },
+  {
+    title: "روابط سريعة",
+    links: [
+      ["/submit-asset", "إضافة أصل عقاري"],
+      ["/request-study", "طلب خدمة عقارية"],
+      ["/blog", "المدونة"],
+      ["/news", "الأخبار"],
+      ["/faq", "الأسئلة الشائعة"],
+    ],
+  },
+];
 
 export function SiteFooter() {
   return (
-    <footer className="mt-6 bg-[#111820] text-white">
-      <div className="container-page py-8">
-        <div className="grid items-start gap-8 text-center md:text-right lg:grid-cols-[1fr_1fr_1fr]">
-          <div>
-            <h3 className="mb-3 text-sm font-bold text-gold-light">تواصل معنا</h3>
-            <ul className="grid gap-2 text-xs text-white/76">
-              <li className="flex justify-center gap-2 md:justify-start"><Phone className="h-4 w-4 text-gold-light" /> <a href="tel:0510515010">0510515010</a></li>
-              <li className="flex justify-center gap-2 md:justify-start"><Mail className="h-4 w-4 text-gold-light" /> <a href="mailto:info@mahabah.sa">info@mahabah.sa</a></li>
-              <li className="flex justify-center gap-2 md:justify-start"><Twitter className="h-4 w-4 text-gold-light" /> @mahabah_sa</li>
-            </ul>
+    <footer className="site-footer">
+      <div className="container-page">
+        <div className="footer-columns">
+          <div className="footer-brand">
+            <BrandLogo height={108} src="/brand/mahabah-logo-light.png" />
+            <p>منصة سعودية متخصصة في تطوير الأصول العقارية وتحويلها إلى مساهمات عقارية منظمة.</p>
           </div>
-          <div>
-            <h3 className="mb-3 text-sm font-bold text-gold-light">روابط مهمة</h3>
-            <ul className="grid gap-2 text-xs text-white/76">
-              {navigation.slice(0, 5).map((item) => <li key={item.href}><Link className="hover:text-gold-light" href={item.href}>{item.labelAr}</Link></li>)}
-              <li><Link className="hover:text-gold-light" href="/privacy">سياسة الخصوصية</Link></li>
-            </ul>
-          </div>
-          <div className="text-center md:text-right">
-            <BrandLogo height={104} src="/brand/mahabah-logo-light.png" />
-            <p className="mt-4 max-w-md text-xs leading-7 text-white/72 md:mr-0 md:ml-auto">
-              مهابة منصة سعودية متخصصة في تحويل الأصول العقارية إلى مساهمات عقارية منظمة وفق أعلى معايير الحوكمة والشفافية والامتثال.
-              نرافق ملاك الأصول والمستثمرين من الدراسة والهيكلة وحتى الطرح والتشغيل والتخارج.
-            </p>
+          {groups.map(({ title, links }) => (
+            <nav key={title} aria-label={title}>
+              <h2>{title}</h2>
+              <ul>
+                {links.map(([href, label]) => (
+                  <li key={href}>
+                    <Link href={href}>{label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+          <div className="footer-contact">
+            <h2>تواصل معنا</h2>
+            <address>
+              <a href="tel:0510515010">
+                <Phone />
+                <bdi dir="ltr">0510515010</bdi>
+              </a>
+              <a href="mailto:info@mahabah.sa">
+                <Mail />
+                <bdi dir="ltr">info@mahabah.sa</bdi>
+              </a>
+              <a href="https://x.com/mahabah_sa" aria-label="حساب مهابة على منصة إكس">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M2 2h6.5l5.1 7.1L19.8 2H22l-7.4 8.5L22.8 22h-6.5l-5.5-7.7L4.1 22H2l7.8-9L2 2Zm3 1.6 12.1 16.8h2.7L7.6 3.6H5Z" />
+                </svg>
+                <bdi dir="ltr">@mahabah_sa</bdi>
+              </a>
+            </address>
+            <Link className="footer-message" href="/contact">
+              أرسل رسالة <ArrowUpLeft />
+            </Link>
           </div>
         </div>
+        <a
+          className="footer-top"
+          href="#main"
+          aria-label="العودة إلى أعلى الصفحة"
+          title="العودة إلى أعلى الصفحة"
+        >
+          <ArrowUp size={22} />
+        </a>
       </div>
-      <div className="border-t border-white/10 py-3 text-center text-xs leading-6 text-white/72">جميع الحقوق محفوظة © {new Date().getFullYear()} | إدارة المساهمات العقارية</div>
+      <div className="footer-skyline" aria-hidden="true" />
+      <div className="container-page footer-bottom">
+        <p>
+          © {new Date().getFullYear()} مهابة لإدارة المساهمات العقارية <span>نسخة تجريبية</span>
+        </p>
+        <nav aria-label="السياسات">
+          <Link href="/terms">الشروط والأحكام</Link>
+          <Link href="/privacy">سياسة الخصوصية</Link>
+          <Link href="/disclaimer">إخلاء المسؤولية</Link>
+        </nav>
+      </div>
     </footer>
   );
 }

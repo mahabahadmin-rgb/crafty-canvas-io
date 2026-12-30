@@ -30,10 +30,10 @@ const staticPages: Array<{ path: string; priority: number; changeFrequency: "dai
   { path: "/disclaimer", priority: 0.2, changeFrequency: "yearly" },
 ];
 
-async function slugs(load: () => Promise<{ data: Array<{ slug: string }> }>) {
+async function slugs(load: () => Promise<{ data: Array<{ slug: string; isExample?: boolean }> }>) {
   try {
     const result = await load();
-    return result.data.map((item) => item.slug).filter(Boolean);
+    return result.data.filter((item) => !item.isExample).map((item) => item.slug).filter(Boolean);
   } catch {
     return [];
   }

@@ -1,0 +1,76 @@
+.shell {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-columns: 52% 48%;
+  background-color: #faf9f6;
+  color: #231e19;
+}
+.content {
+  max-width: 35rem;
+  padding: 2.25rem;
+  margin-inline: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.content[data-wide="true"] { max-width: 45rem; }
+.content nav, .content nav a, .account li, .account span { display: flex; align-items: center; gap: .6rem; }
+.content nav { justify-content: space-between; font-size: .9rem; font-weight: 700; }
+.content nav a:hover { color: #896041; }
+.body { margin-block: auto; padding-block: min(5vh,3rem); }
+.body h1 { font-size: clamp(1.85rem, 2.8vw, 2.8rem); font-weight: 900; line-height: 1.32; }
+.body a:not(.account) { color: #805638; font-weight: 700; text-decoration: underline; text-underline-offset: .3em; }
+.body :is(input:not([type="checkbox"]), button[type="submit"]) {
+  height: 3.25rem;
+  background: white;
+  border: 1px solid #d7cfc5;
+  font-size: 1rem;
+  border-radius: .7rem;
+  box-shadow: none;
+}
+.body input:not([type="checkbox"]):focus-visible {
+  border-color: #896041;
+  box-shadow: 0 0 0 3px #c9a47f38;
+  outline: none;
+}
+.body input[name="code"] { font-variant-numeric: tabular-nums; }
+.body button[type="submit"] {
+  border-radius: 99px;
+  color: white;
+  background: #896041;
+  font-weight: 700;
+  gap: .75rem;
+  border: 0;
+}
+.body button[type="submit"]:hover { background: #70492d; }
+.body button { cursor: pointer; }
+.body button:disabled { cursor: wait; }
+.body :is(a, button):focus-visible { outline: 2px solid #896041; outline-offset: 3px; }
+.photo {
+  position: sticky;
+  top: 1rem;
+  height: calc(100dvh - 2rem);
+  margin: 1rem 0 1rem 1rem;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.account {
+  display: grid;
+  gap: 1rem;
+  border-radius: 16px;
+  padding: clamp(1rem, 1.75vw, 1.5rem);
+  border: 1px solid #dfd7ce;
+  background: white;
+  transition: border-color .2s, background .2s;
+}
+.account:hover { border-color: #896041; background: #fffaf5; }
+.account h2 { font-size: 1.35rem; font-weight: 800; }
+.account li { font-size: .9rem; line-height: 2; }
+.account svg, .account span { color: #896041; }
+.account span { font-weight: 700; font-size: .95rem; }
+@media (max-width: 959px) {
+  .shell { grid-template-columns: minmax(0,1fr); }
+  .photo { display: none; }
+  .content { padding: 1.5rem; }
+  .body { margin-block: 1.5rem auto; padding-block: 1.25rem; }
+}

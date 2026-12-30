@@ -1,3 +1,4 @@
+import { editorialImage } from "@/lib/listing-images";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -37,7 +38,7 @@ function SmallList({ title, route, items }: { title: string; route: Variant; ite
               <p className="mt-1 text-[10px] font-bold text-muted">{item.date}</p>
             </div>
             <div className="relative h-16 overflow-hidden rounded-md bg-surface">
-              <Image src={item.image} alt="" fill className="object-cover grayscale-[16%] sepia-[8%]" sizes="74px" />
+              <Image src={editorialImage(item.image)} alt="" fill className="object-cover grayscale-[16%] sepia-[8%]" sizes="74px" />
             </div>
           </Link>
         ))}
@@ -118,7 +119,7 @@ export async function ContentDetailPage({ item, variant }: { item: Article; vari
             </header>
 
             <div className="relative min-h-[380px] overflow-hidden rounded-lg border border-line bg-surface shadow-[0_12px_28px_rgb(24_23_21/0.035)]">
-              <Image src={item.image} alt="" fill priority className="object-cover grayscale-[8%] sepia-[8%]" sizes="50vw" />
+              <Image src={editorialImage(item.image)} alt="" fill priority className="object-cover grayscale-[8%] sepia-[8%]" sizes="50vw" />
             </div>
           </div>
         </div>
@@ -141,7 +142,7 @@ export async function ContentDetailPage({ item, variant }: { item: Article; vari
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 {related.map((entry) => (
                   <Link key={entry.id} href={`/${routeRoot}/${entry.slug}`} className="card-shell soft-lift overflow-hidden rounded-lg">
-                    <Image src={entry.image} alt="" width={520} height={300} className="h-32 w-full object-cover grayscale-[16%] sepia-[8%]" sizes="25vw" />
+                    <Image src={editorialImage(entry.image)} alt="" width={520} height={300} className="h-32 w-full object-cover grayscale-[16%] sepia-[8%]" sizes="25vw" />
                     <div className="p-4 text-right">
                       <span className="text-[11px] font-extrabold text-[#A7815E]">{entry.categoryAr}</span>
                       <h3 className="mt-2 line-clamp-2 font-display text-base font-extrabold leading-7 text-navy">{entry.titleAr}</h3>

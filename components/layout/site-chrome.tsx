@@ -12,8 +12,9 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <a href="#main" className="skip-content">تجاوز إلى المحتوى</a>
       <Navbar />
-      <main>{children}</main>
+      <main id="main" className="public-main">{children}</main>
       <SiteFooter />
     </>
   );

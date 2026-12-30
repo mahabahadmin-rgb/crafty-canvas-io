@@ -43,6 +43,13 @@ export async function POST(request: Request) {
 
   try {
     const actor = await getMahabahAuthContext(request);
+    const { entityType, scope } = payload.data;
+    if (entityType === "listing_image" || entityType === "content_image") {
+      if (scope !== "admin") return NextResponse.json({ error: "رفع صور النشر متاح للإدارة فقط" }, { status: 403 });
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        return NextResponse.json({ error: "اختر صورة بصيغة JPG أو PNG أو WebP" }, { status: 400 });
+      }
+    }
     if (payload.data.scope === "admin") {
       const accessError = adminAccessError(actor);
       if (accessError) {

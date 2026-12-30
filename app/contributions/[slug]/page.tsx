@@ -1,175 +1,152 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeCheck, Banknote, Building2, Calendar, ExternalLink, FileSearch, Layers, MapPin, Ruler } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowLeft, ExternalLink, MapPin } from "lucide-react";
 import { getContributionBySlug, getContributions, getServices } from "@/lib/supabase/mahabah";
-import type { Contribution } from "@/lib/types";
 import { FinalCTA } from "@/components/sections/final-cta";
 import { InterestActionButton } from "@/components/dashboard/dashboard-actions";
-import { decodeSlug, formatSar } from "@/lib/utils";
+import { ContributionCard } from "@/components/ui/cards";
+import { decodeSlug, formatArea, formatSar } from "@/lib/utils";
+import { ContributionGuide } from "../guide";
 
-// Reads the database, so edits show up without a redeploy.
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const slug = decodeSlug((await params).slug);
-  const { data: contribution } = await getContributionBySlug(slug);
-  return { title: contribution?.titleAr ?? "مساهمة عقارية", description: contribution?.excerptAr, alternates: { canonical: `/contributions/${slug}` } };
+type Props = { params: Promise<{ slug: string }> };
+
+const publicProject = cache(async (slug: string) => {
+  const result = await getContributionBySlug(slug);
+  const item = result.data;
+  if (result.source !== "supabase" || !item || (!item.isExample && !item.publicLicenseNumber)) notFound();
+  return item;
+});
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const item = await publicProject(decodeSlug((await params).slug));
+  if (item.isExample) {
+    return {
+      title: "مثال تعليمي على قراءة بيانات مساهمة",
+      description: "شرح مبسّط لقراءة رأس المال والمدة في مشروع افتراضي غير مطروح للاكتتاب.",
+      robots: { index: false, follow: false },
+    };
+  }
+  return { title: item.titleAr, description: item.excerptAr, alternates: { canonical: `/contributions/${item.slug}` } };
 }
 
-function InfoCard({ label, value, icon: Icon }: { label: string; value: string; icon: LucideIcon }) {
-  return (
-    <article className="rounded-lg border border-line bg-white/72 p-5 text-center">
-      <Icon className="mx-auto h-9 w-9 text-[#A7815E]" />
-      <h3 className="mt-2 text-xs font-extrabold text-muted">{label}</h3>
-      <p className="mt-2 font-display text-lg font-black text-[#1D1916]">{value}</p>
-    </article>
-  );
-}
-
-function SimilarCard({ item }: { item: Contribution }) {
-  return (
-    <article className="overflow-hidden rounded-lg border border-line bg-white">
-      <div className="relative h-32 overflow-hidden bg-surface">
-        <Image src={item.image} alt="" fill className="object-cover grayscale-[8%] sepia-[8%]" sizes="25vw" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
-      </div>
-      <div className="p-4 text-center">
-        <h3 className="font-display text-base font-extrabold text-[#1D1916]">{item.titleAr}</h3>
-        <p className="mt-2 text-xs font-bold text-muted">رأس المال</p>
-        <p className="font-display text-lg font-black text-[#A7815E]">{formatSar(item.capitalSar)}</p>
-        <Link href={`/contributions/${item.slug}`} className="mt-3 inline-flex h-9 w-full items-center justify-center rounded-md border border-[#A7815E]/45 text-xs font-extrabold text-[#8F6B4C]">عرض التفاصيل</Link>
-      </div>
-    </article>
-  );
-}
-
-function OfferingLink({ href, className }: { href?: string; className: string }) {
-  if (!href) return null;
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer nofollow" className={className}>
-      الانتقال إلى جهة الطرح <ExternalLink className="h-4 w-4" />
-    </a>
-  );
-}
-
-export default async function ContributionDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const slug = decodeSlug((await params).slug);
-  const { data: contribution } = await getContributionBySlug(slug);
-  if (!contribution) notFound();
+export default async function ContributionDetailPage({ params }: Props) {
+  const item = await publicProject(decodeSlug((await params).slug));
   const [relatedResult, servicesResult] = await Promise.all([getContributions(), getServices()]);
-  const related = relatedResult.data.filter((item) => item.slug !== contribution.slug).slice(0, 4);
-  const relatedServices = servicesResult.data.slice(0, 6);
-
-  // A fact is listed only when the offering actually has it.
+  const related = relatedResult.source === "supabase"
+    ? relatedResult.data.filter((other) => other.slug !== item.slug && !other.isExample && other.publicLicenseNumber).slice(0, 3)
+    : [];
+  const services = servicesResult.data.slice(0, 6);
+  const illustrative = item.isExample || !item.image || item.image.startsWith("/images/");
   const facts = [
-    { label: "المدينة", value: contribution.cityAr, icon: MapPin },
-    { label: "الحي", value: contribution.district, icon: MapPin },
-    { label: "مرحلة المساهمة", value: contribution.stageAr, icon: BadgeCheck },
-    { label: "رأس المال", value: contribution.capitalSar > 0 ? formatSar(contribution.capitalSar) : undefined, icon: Banknote },
-    { label: "مدة المساهمة", value: contribution.durationMonths > 0 ? `${contribution.durationMonths} شهراً` : undefined, icon: Calendar },
-    { label: "نوع الاستخدام", value: contribution.usageType, icon: Building2 },
-    { label: "المساحة", value: contribution.areaSqm ? `${contribution.areaSqm.toLocaleString("en-US")} م²` : undefined, icon: Ruler },
-    { label: "عدد الوحدات", value: contribution.unitsCount ? String(contribution.unitsCount) : undefined, icon: Layers },
-    { label: "رقم الترخيص", value: contribution.publicLicenseNumber, icon: FileSearch },
-    { label: "الجهة الطارحة", value: contribution.offeringEntity, icon: Building2 },
-    { label: "منصة الطرح", value: contribution.offeringPlatform, icon: Building2 },
-  ].filter((fact): fact is { label: string; value: string; icon: LucideIcon } => Boolean(fact.value));
+    ["المدينة", item.cityAr],
+    ["الحي", item.district],
+    ["مرحلة المساهمة", item.isExample ? undefined : item.stageAr],
+    ["رأس المال", item.capitalSar > 0 ? formatSar(item.capitalSar) : undefined],
+    ["المدة بالأشهر", item.durationMonths > 0 ? String(item.durationMonths) : undefined],
+    ["نوع الاستخدام", item.usageType],
+    ["المساحة", item.areaSqm ? formatArea(item.areaSqm) : undefined],
+    ["عدد الوحدات", item.unitsCount ? String(item.unitsCount) : undefined],
+    ["رقم الترخيص", item.publicLicenseNumber],
+    ["الجهة الطارحة", item.offeringEntity],
+    ["منصة الطرح", item.offeringPlatform],
+  ].filter(([, value]) => Boolean(value));
 
   return (
     <>
-      <section className="section-compact">
-        <div className="container-page">
-          <nav className="mb-5 text-xs font-bold text-muted">
-            <Link href="/">الرئيسية</Link><span className="mx-2 text-[#A7815E]">›</span><Link href="/contributions">المساهمات العقارية</Link><span className="mx-2 text-[#A7815E]">›</span>تفاصيل المساهمة
-          </nav>
-          <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-            <div className="relative h-[350px] overflow-hidden rounded-lg bg-surface">
-              <Image src={contribution.image} alt="" fill priority className="object-cover grayscale-[5%] sepia-[6%]" sizes="52vw" />
-            </div>
-            <div className="text-right">
-              <h1 className="font-display text-[clamp(2rem,4vw,4rem)] font-black leading-tight text-[#1D1916]">{contribution.titleAr}</h1>
-              <p className="mt-3 flex items-center gap-2 text-sm font-extrabold text-muted"><MapPin className="h-4 w-4 text-[#A7815E]" />{contribution.cityAr}</p>
-              {contribution.offeringEntity ? (
-                <>
-                  <p className="mt-5 text-sm font-bold text-muted">الجهة الطارحة</p>
-                  <p className="mt-1 font-display text-xl font-extrabold text-[#1D1916]">{contribution.offeringEntity}</p>
-                </>
-              ) : null}
-              <div className="mt-5 flex flex-wrap gap-3">
-                <OfferingLink href={contribution.publicOfferingUrl} className="inline-flex h-12 items-center gap-2 rounded-md bg-[#A7815E] px-7 text-sm font-extrabold text-white" />
+      <div className="container-page text-right [overflow-wrap:anywhere]">
+        <nav aria-label="مسار الصفحة" className="my-7 flex items-center gap-3 text-sm font-bold text-muted">
+          <Link href="/" className="hover:underline">الرئيسية</Link>
+          <span aria-hidden>/</span>
+          <Link href="/contributions" className="hover:underline">المساهمات العقارية</Link>
+        </nav>
+
+        <header className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
+          <div>
+            {item.isExample && (
+              <p className="mb-4 font-bold text-[#896041]">مثال تعليمي · غير متاح للاكتتاب</p>
+            )}
+            <h1 className="font-display text-[clamp(2rem,4vw,4rem)] font-bold leading-snug">{item.titleAr}</h1>
+            <p className="mt-3 flex items-center gap-2 text-muted"><MapPin aria-hidden className="size-4" />{item.cityAr}</p>
+            <p className="mt-5 whitespace-pre-line text-lg leading-9 text-muted">
+              {item.isExample
+                ? "هذه بيانات افتراضية لتوضيح طريقة قراءة المشروع. يبيّن رأس المال حجم المساهمة كاملة، ويُحدّد مبلغ المشاركة للفرد في وثائق الطرح. وقد تختلف مدة التنفيذ الفعلية عن التقديرات."
+                : item.excerptAr}
+            </p>
+            {!item.isExample && (
+              <div className="mt-6 flex flex-wrap gap-3">
                 <InterestActionButton
-                  entityType="contribution"
-                  entityId={contribution.id}
-                  slug={contribution.slug}
-                  title={contribution.titleAr}
-                  className="inline-flex h-12 items-center gap-2 rounded-md border border-[#A7815E]/45 bg-white px-7 text-sm font-extrabold text-[#8F6B4C]"
-                  icon="heart"
-                  iconClassName="h-4 w-4"
-                  activeIconClassName="h-4 w-4 fill-current"
-                  activeLabel="إزالة الاهتمام"
-                  inactiveLabel="الاهتمام بالمساهمة"
+                  entityType="contribution" entityId={item.id} slug={item.slug} title={item.titleAr}
+                  className="inline-flex min-h-12 items-center gap-3 rounded-full border border-line bg-white px-6 font-bold text-[#896041] transition-colors hover:border-[#896041]"
+                  icon="heart" iconClassName="size-4" activeIconClassName="size-4 fill-current"
+                  activeLabel="إزالة من المحفوظات" inactiveLabel="حفظ المساهمة"
                 />
               </div>
-            </div>
+            )}
           </div>
+          <figure className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-surface">
+            <Image src={illustrative ? "/images/riyadh.webp" : item.image} alt="" fill priority className="object-cover" sizes="(max-width: 1023px) 95vw, 48vw" />
+            {illustrative && <figcaption className="absolute right-4 bottom-4 rounded-full bg-ink/80 px-4 py-2 text-xs text-white">صورة توضيحية</figcaption>}
+          </figure>
+        </header>
 
-          {contribution.excerptAr ? (
-            <section className="mt-8 rounded-lg border border-line bg-white/72 p-5 text-right">
-              <h2 className="font-display text-2xl font-extrabold text-[#1D1916]">نبذة عن المساهمة</h2>
-              <p className="mt-3 whitespace-pre-line text-sm font-bold leading-9 text-muted">{contribution.excerptAr}</p>
-            </section>
-          ) : null}
+        <section className="mt-12">
+          <h2 className="text-3xl font-bold">{item.isExample ? "بيانات المثال" : "بيانات المساهمة"}</h2>
+          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3 lg:grid-cols-4">
+            {facts.map(([label, value]) => (
+              <div key={label} className="border-t border-line pt-4">
+                <dt className="text-sm text-muted">{label}</dt>
+                <dd className="mt-2 text-lg font-bold"><bdi>{value}</bdi></dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-          <section className="mt-7">
-            <h2 className="mb-5 text-center font-display text-2xl font-extrabold text-[#1D1916]">معلومات المساهمة</h2>
-            <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-4">
-              {facts.map((fact) => <InfoCard key={fact.label} label={fact.label} value={fact.value} icon={fact.icon} />)}
+        <ContributionGuide />
+
+        {!item.isExample && item.publicOfferingUrl && (
+          <section className="mb-14 flex flex-wrap items-center justify-between gap-6 rounded-2xl border border-line bg-white p-6 md:p-9">
+            <div>
+              <h2 className="text-2xl font-bold">وثائق الطرح</h2>
+              <p className="mt-3 max-w-2xl leading-8 text-muted">تأكّد من عنوان موقع الجهة الطارحة قبل الانتقال إليه، وراجع شروط الأهلية ومواعيد الاكتتاب لديها. حفظ المشروع هنا لا يحجز لك حصة.</p>
+            </div>
+            <a href={item.publicOfferingUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-12 max-w-full items-center gap-3 rounded-full bg-ink px-6 font-bold text-white! transition-colors hover:bg-[#896041]">
+              <span dir="ltr">{new URL(item.publicOfferingUrl).hostname}</span>
+              <span className="sr-only">الانتقال إلى جهة الطرح في نافذة جديدة</span>
+              <ExternalLink aria-hidden className="size-4 shrink-0" />
+            </a>
+          </section>
+        )}
+
+        {related.length > 0 && (
+          <section className="mb-14">
+            <h2 className="mb-6 text-3xl font-bold">مساهمات أخرى</h2>
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {related.map((other) => <ContributionCard key={other.id} contribution={other} />)}
             </div>
           </section>
+        )}
 
-          {contribution.publicOfferingUrl ? (
-            <section className="mt-7 rounded-lg border border-line bg-white/72 p-5 text-right">
-              <h2 className="font-display text-2xl font-extrabold text-[#1D1916]">الاستثمار متاح عبر الجهة المرخصة</h2>
-              <p className="mt-3 text-sm font-bold leading-8 text-muted">للاطلاع على شروط الاستثمار والتفاصيل الكاملة يرجى زيارة موقع الجهة الطارحة.</p>
-              <OfferingLink href={contribution.publicOfferingUrl} className="mt-5 inline-flex h-12 items-center gap-2 rounded-md bg-[#A7815E] px-7 text-sm font-extrabold text-white" />
-            </section>
-          ) : null}
-
-          <section className="mt-7">
-            <h2 className="mb-5 text-center font-display text-2xl font-extrabold text-[#1D1916]">خدمات مرتبطة بالمساهمة</h2>
-            <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
-              {relatedServices.map((service) => {
-                const Icon = service.icon;
-                return (
-                  <Link key={service.id} href={`/services/${service.slug}`} className="rounded-lg border border-line bg-white/72 p-4 text-center">
-                    <Icon className="mx-auto h-8 w-8 text-[#A7815E]" />
-                    <h3 className="mt-2 text-xs font-extrabold leading-6 text-[#1D1916]">{service.titleAr}</h3>
-                  </Link>
-                );
-              })}
-            </div>
-            <div className="mt-5 text-center">
-              <Link href="/request-study" className="inline-flex h-11 items-center rounded-md border border-[#A7815E]/45 px-7 text-sm font-extrabold text-[#8F6B4C]">طلب خدمة عقارية +</Link>
-            </div>
-          </section>
-
-          {related.length ? (
-            <section className="mt-8">
-              <div className="mb-5 grid items-center gap-3 md:grid-cols-[160px_1fr_160px]">
-                <Link href="/contributions" className="inline-flex h-10 w-max items-center rounded-md border border-line bg-white px-4 text-xs font-extrabold text-navy">عرض جميع المساهمات</Link>
-                <h2 className="justify-center text-center font-display text-3xl font-extrabold text-[#1D1916] gold-divider">مساهمات مشابهة</h2>
-                <div />
-              </div>
-              <div className="grid gap-4 md:grid-cols-4">
-                {related.map((item) => <SimilarCard key={item.id} item={item} />)}
-              </div>
-            </section>
-          ) : null}
-        </div>
-      </section>
+        <section className="mb-14 grid items-start gap-7 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+          <div>
+            <h2 className="text-3xl font-bold">خدمات عقارية</h2>
+            <Link href="/request-study" className="mt-3 inline-flex min-h-11 items-center gap-3 font-bold text-[#896041] hover:underline">
+              اطلب خدمة <ArrowLeft aria-hidden className="size-4" />
+            </Link>
+          </div>
+          <div className="grid gap-x-8 md:grid-cols-2">
+            {services.map((service) => (
+              <Link key={service.id} href={`/services/${service.slug}`} className="flex items-center justify-between gap-3 border-t border-line py-5 font-bold transition-colors hover:text-[#896041]">
+                {service.titleAr}<ArrowLeft aria-hidden className="size-4 shrink-0 text-[#896041]" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
       <FinalCTA />
     </>
   );

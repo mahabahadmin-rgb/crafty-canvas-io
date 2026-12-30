@@ -1,154 +1,88 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import {
-  BadgeCheck,
-  Boxes,
-  Building2,
-  ClipboardCheck,
-  Eye,
-  FileCheck2,
-  FileSearch,
-  Fingerprint,
-  Gem,
-  HandCoins,
-  Landmark,
-  Repeat2,
-  SearchCheck,
-  ShieldCheck,
-  Target,
-  Users,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { FinalCTA } from "@/components/sections/final-cta";
+import { Reveal } from "@/components/ui/landing-motion";
 
 export const metadata: Metadata = {
-  title: "مهابة",
+  title: "عن مهابة",
   alternates: { canonical: "/about" },
-  description: "منصة مهابة لتحويل الأصول العقارية إلى مساهمات عقارية منظمة.",
+  description: "تعرّف على دور مهابة في دراسة الأصول العقارية ومساعدة الملاك على فهم خيارات التطوير ومتطلبات المساهمات العقارية في السعودية.",
 };
 
-const identity = [
-  { title: "الرؤية", icon: Eye, copy: "أن تكون مهابة المنصة الرائدة في تحويل الأصول العقارية إلى مساهمات عقارية منظمة." },
-  { title: "الرسالة", icon: Target, copy: "تمكين ملاك الأصول العقارية من تعظيم قيمة أصولهم وفق أعلى معايير الحوكمة والشفافية والامتثال." },
-  { title: "القيم", icon: Gem, copy: "الشفافية، الحوكمة، الامتثال، الابتكار، الاستدامة." },
+const steps = [
+  {
+    title: "توصيف العقار",
+    copy: "نبدأ بالموقع والمساحة والاستخدام الحالي ووثائق الملكية. تساعدنا هذه التفاصيل على تحديد ما يحتاج إلى مراجعة قبل دراسة المشروع.",
+  },
+  {
+    title: "دراسة خيارات التطوير",
+    copy: "تختلف احتياجات الأرض الخام عن احتياجات المبنى القائم. نساعدك على تحديد نطاق الدراسة وطلب التقييم أو الاستشارة التي تناسب أصلك.",
+  },
+  {
+    title: "تحديد الخطوة التالية",
+    copy: "تساعدك نتائج الدراسة على اختيار مسار التطوير. إذا كانت المساهمة العقارية أحد الخيارات، تبدأ بعدها إجراءات التأهيل والترخيص مع الجهات المختصة.",
+  },
 ];
-
-const offerings = [
-  { title: "تحويل الأصول العقارية إلى مساهمات منظمة", icon: Building2 },
-  { title: "دراسة وتحليل الأصول العقارية", icon: SearchCheck },
-  { title: "هيكلة المساهمات العقارية", icon: Boxes },
-  { title: "إدارة رحلة الطرح والتشغيل", icon: ClipboardCheck },
-  { title: "التنسيق مع مزودي الخدمات المتخصصين", icon: Users },
-  { title: "المتابعة حتى التخارج وتوزيع العوائد", icon: HandCoins },
-];
-
-const journey = ["إضافة الأصل العقاري", "الدراسة والتحليل", "هيكلة المساهمة", "استكمال المتطلبات النظامية", "الطرح عبر الجهات المرخصة", "التشغيل والتخارج"];
-const governance = [
-  { title: "حماية حقوق الأطراف", icon: ShieldCheck },
-  { title: "الامتثال التنظيمي", icon: FileCheck2 },
-  { title: "الشفافية والإفصاح", icon: ClipboardCheck },
-  { title: "إدارة المخاطر", icon: BadgeCheck },
-  { title: "المراجعة المستمرة", icon: Repeat2 },
-];
-const trust = [
-  { title: "النفاذ الوطني", copy: "التحقق من هوية الأفراد.", icon: Fingerprint },
-  { title: "واثق", copy: "التحقق من هوية الشركات والمنشآت.", icon: Landmark },
-  { title: "الهيئة العامة للعقار", copy: "التحقق من صحة بيانات الملكية العقارية.", icon: FileSearch },
-  { title: "التوقيع الإلكتروني", copy: "توثيق العقود والمعاملات إلكترونياً.", icon: FileCheck2 },
-];
-
-function IconCard({ title, icon: Icon, copy }: { title: string; icon: LucideIcon; copy?: string }) {
-  return (
-    <article className="rounded-lg border border-line bg-white/72 p-5 text-center shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
-      <Icon className="mx-auto h-10 w-10 stroke-[1.5] text-[#A7815E]" />
-      <h3 className="mt-3 font-display text-xl font-extrabold text-[#1D1916]">{title}</h3>
-      {copy ? <p className="mx-auto mt-2 max-w-xs text-sm font-bold leading-8 text-muted">{copy}</p> : null}
-    </article>
-  );
-}
 
 export default function AboutPage() {
   return (
     <>
-      <section className="section-compact">
-        <div className="container-page">
-          <div className="relative overflow-hidden rounded-lg">
-            <Image src="/images/hero-full-cover.png" alt="مبنى عقاري مؤسسي" fill priority className="object-cover" sizes="100vw" />
-            <div className="absolute inset-0 bg-gradient-to-l from-[#F6F4F1]/97 via-[#F6F4F1]/80 to-[#F6F4F1]/25" />
-            <div className="relative z-10 flex min-h-[440px] flex-col justify-center px-5 py-10 text-right md:px-10">
-              <p className="mb-3 text-sm font-extrabold text-[#A7815E]">من مهابة</p>
-              <h1 className="max-w-3xl font-display text-[clamp(2.1rem,4.2vw,4.35rem)] font-black leading-[1.34] text-[#1D1916]">
-                نحول الأصول العقارية إلى
-                <span className="block text-[#A7815E]">مساهمات عقارية منظمة</span>
-                وفق أعلى معايير الحوكمة والشفافية والامتثال.
-              </h1>
-              <p className="mt-5 max-w-2xl text-base font-bold leading-9 text-muted">
-                نساعد ملاك الأصول العقارية على دراسة أصولهم وهيكلتها وتحويلها إلى مساهمات عقارية منظمة عبر منظومة متكاملة من الخدمات والشركاء والحوكمة.
-              </p>
-            </div>
+      <div className="container-page text-right">
+        <header className="grid items-center gap-8 py-9 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:py-14">
+          <div>
+            <p className="mb-4 text-sm font-bold text-[#896041]">عن مهابة</p>
+            <h1 className="font-display text-[clamp(2.3rem,4.35vw,4.4rem)] font-bold leading-[1.4]">
+              نبدأ من عقارك
+              <span className="block text-[#896041]">وندرس إمكاناته</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-lg leading-9 text-muted">
+              تجمع مهابة في مكان واحد بيانات عقارك وطلبات الدراسة والخدمات المتخصصة، لتتمكّن من مقارنة خيارات التطوير ومتابعة طلباتك من حسابك.
+            </p>
+            <Link href="/services" className="mt-7 inline-flex min-h-12 items-center gap-3 rounded-full bg-ink px-6 font-bold text-white! transition-colors hover:bg-[#896041]">
+              استكشف خدماتنا <ArrowLeft className="size-4" aria-hidden />
+            </Link>
           </div>
+          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-surface lg:aspect-[1.12]">
+            <Image src="/images/courtyard.webp" alt="" fill priority className="object-cover" sizes="(max-width: 1023px) 95vw, 50vw" />
+          </div>
+        </header>
 
-          <div className="mt-8 grid gap-4 rounded-lg border border-line bg-white/62 p-4 md:grid-cols-3">
-            {identity.map((item) => <IconCard key={item.title} {...item} />)}
+        <section className="grid items-start gap-7 border-y border-line py-10 md:py-16 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+          <div className="lg:sticky lg:top-32">
+            <h2 className="font-display text-3xl font-bold leading-snug md:text-4xl">كيف نعمل مع المالك؟</h2>
+            <Link href="/request-study" className="mt-4 inline-flex min-h-11 items-center gap-3 font-bold text-[#896041] hover:underline">
+              اطلب دراسة <ArrowLeft className="size-4" aria-hidden />
+            </Link>
           </div>
-        </div>
-      </section>
-
-      <section className="section-compact">
-        <div className="container-page">
-          <h2 className="mb-5 text-center font-display text-3xl font-extrabold text-[#1D1916] gold-divider">ماذا تقدم مهابة؟</h2>
-          <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
-            {offerings.map((item) => <IconCard key={item.title} {...item} />)}
-          </div>
-        </div>
-      </section>
-
-      <section className="section-compact">
-        <div className="container-page">
-          <h2 className="mb-5 text-center font-display text-3xl font-extrabold text-[#1D1916] gold-divider">رحلة تحويل الأصل العقاري إلى مساهمة عقارية</h2>
-          <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
-            {journey.map((title, index) => (
-              <article key={title} className="rounded-lg border border-line bg-white/72 p-5 text-center">
-                <span className="mx-auto grid h-11 w-11 place-items-center rounded-full border border-[#A7815E]/45 text-sm font-black text-[#A7815E]">{String(index + 1).padStart(2, "0")}</span>
-                <h3 className="mt-3 text-sm font-extrabold leading-7 text-[#1D1916]">{title}</h3>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="section-compact">
-        <div className="container-page grid items-center gap-6 rounded-lg border border-line bg-white/64 p-5 lg:grid-cols-[1fr_1.1fr]">
-          <div className="relative min-h-[230px] overflow-hidden rounded-md">
-            <Image src="/images/hero-full-cover.png" alt="" fill className="object-cover grayscale-[8%] sepia-[8%]" sizes="45vw" />
-          </div>
-          <div className="text-right">
-            <h2 className="text-center font-display text-3xl font-extrabold text-[#1D1916]">الحوكمة والامتثال</h2>
-            <p className="mt-3 text-sm font-bold leading-8 text-muted">نلتزم في مهابة بأعلى معايير الحوكمة والشفافية والامتثال بما يحقق الثقة ويحفظ حقوق جميع الأطراف.</p>
-            <div className="mt-5 grid gap-3 md:grid-cols-5">
-              {governance.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.title} className="text-center">
-                    <Icon className="mx-auto h-8 w-8 text-[#A7815E]" />
-                    <p className="mt-2 text-xs font-extrabold leading-5 text-[#1D1916]">{item.title}</p>
+          <ol className="divide-y divide-line">
+            {steps.map(({ title, copy }, index) => (
+              <li key={title} className="py-8 first:pt-0 last:pb-0">
+                <Reveal className="grid grid-cols-[auto_1fr] items-baseline gap-5 md:gap-10">
+                  <span aria-hidden className="text-lg font-bold text-[#896041]">0{index + 1}</span>
+                  <div>
+                    <h3 className="text-2xl font-bold">{title}</h3>
+                    <p className="mt-2 leading-8 text-muted">{copy}</p>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      <section className="section-compact">
-        <div className="container-page">
-          <h2 className="mb-5 text-center font-display text-3xl font-extrabold text-[#1D1916] gold-divider">الثقة الرقمية</h2>
-          <div className="grid gap-3 md:grid-cols-4">
-            {trust.map((item) => <IconCard key={item.title} {...item} />)}
+        <section className="grid gap-6 py-12 md:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+          <h2 className="font-display text-3xl font-bold leading-snug md:text-4xl">متى يبدأ طرح المساهمة؟</h2>
+          <div>
+            <p className="text-lg leading-9 text-muted">
+              تقديم الأصل للدراسة لا يمنح إذنًا بطرحه. يتطلب الإعلان عن المساهمة أو تسويقها أو طرحها أو جمع الأموال لها موافقة هيئة السوق المالية وترخيص الهيئة العامة للعقار. وتتولى طرح الشهادات مؤسسة سوق مالية مرخّص لها في نشاط الترتيب.
+            </p>
+            <Link href="/contributions#verification" className="mt-4 inline-flex min-h-11 items-center gap-3 font-bold text-[#896041] hover:underline">
+              تعرّف على خطوات التحقّق <ArrowLeft className="size-4" aria-hidden />
+            </Link>
           </div>
-        </div>
-      </section>
-
+        </section>
+      </div>
       <FinalCTA />
     </>
   );

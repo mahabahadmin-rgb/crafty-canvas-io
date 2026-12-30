@@ -1,52 +1,97 @@
-import Image from "next/image";
 import Link from "next/link";
-import { Calendar } from "lucide-react";
-import { getPublicKnowledgeResources } from "@/lib/supabase/mahabah";
-import type { Article } from "@/lib/types";
-import { Reveal, Stagger, StaggerItem } from "@/components/ui/landing-motion";
+import { ArrowLeft } from "lucide-react";
+import { getPublicKnowledgeResources, getPublicNewsArticles } from "@/lib/supabase/mahabah";
+import { ArticleCard } from "@/components/ui/cards";
+import { Pagination } from "@/components/ui/pagination";
+import { PageBanner } from "@/components/ui/page-banner";
+import { NewsletterForm } from "@/components/sections/newsletter-form";
+import { FinalCTA } from "@/components/sections/final-cta";
 
-function BlogStripCard({ resource }: { resource: Article }) {
-  return (
-    <Link href={`/blog/${resource.slug}`} className="group block overflow-hidden rounded-md border border-line bg-white/76 shadow-[0_8px_18px_rgb(29_25_22/0.025)] transition duration-300 hover:-translate-y-1 hover:border-[#A7815E]/55 hover:bg-white hover:shadow-[0_18px_34px_rgb(29_25_22/0.08)]">
-      <div className="relative h-24 bg-[#f3eee8]">
-        <Image src={resource.image} alt="" fill className="object-cover grayscale-[20%] sepia-[12%] transition duration-700 ease-out group-hover:scale-105" sizes="210px" />
-        <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white to-transparent" />
-      </div>
-      <div className="-mt-4 p-3 pt-0 text-right">
-        <div className="flex justify-end gap-1.5 text-[11px] font-bold text-muted">
-          <span>{resource.date}</span>
-          <Calendar className="h-3 w-3 text-[#A7815E]" />
-        </div>
-        <h3 className="mt-1 line-clamp-2 min-h-11 font-display text-sm font-extrabold leading-6 text-navy">{resource.titleAr}</h3>
-        <span className="mt-2 inline-flex h-8 items-center rounded-md border border-[#A7815E]/45 px-3 text-[11px] font-extrabold text-[#8F6B4C] transition group-hover:bg-[#A7815E] group-hover:text-white">قراءة المقال</span>
-      </div>
-    </Link>
+export type LibraryParams = Promise<Record<string, string | string[] | undefined>>;
+
+export async function KnowledgeLibrary({
+  kind,
+  searchParams,
+}: {
+  kind: "news" | "blog";
+  searchParams: LibraryParams;
+}) {
+  const isNews = kind === "news";
+  const [params, result] = await Promise.all([
+    searchParams,
+    isNews ? getPublicNewsArticles() : getPublicKnowledgeResources(),
+  ]);
+  const category = typeof params.category === "string" ? params.category.trim() : "";
+  const categories = Array.from(
+    new Set(result.data.map((item) => item.categoryAr).filter(Boolean)),
   );
-}
-
-export async function KnowledgeLibrary() {
-  const result = await getPublicKnowledgeResources();
-  const knowledgeResources = result.data.slice(0, 3);
-  if (knowledgeResources.length === 0) return null;
-
+  const filtered = result.data.filter(
+    (item) =>
+      !category ||
+      [item.categoryAr, item.titleAr, item.excerptAr, "tabAr" in item && item.tabAr]
+        .join(" ")
+        .includes(category),
+  );
+  const total = Math.max(1, Math.ceil(filtered.length / 9));
+  const current = Math.min(total, Math.max(1, Math.floor(Number(params.page)) || 1));
+  const href = (filter: string, page = 1) => {
+    const query = new URLSearchParams();
+    if (filter) query.set("category", filter);
+    if (page > 1) query.set("page", String(page));
+    return `/${kind}${query.size ? "?" + query.toString() : ""}#articles`;
+  };
   return (
-    <section className="py-3" id="knowledge">
-      <Reveal className="landing-container rounded-lg border border-line bg-white/44 p-4 shadow-[0_10px_24px_rgb(29_25_22/0.03)]">
-        <div className="mb-4 grid items-center gap-3 md:grid-cols-[150px_1fr_150px]">
-          <Link href="/blog" className="inline-flex h-9 w-max items-center justify-center rounded-md border border-[#A7815E]/45 bg-white px-4 text-xs font-extrabold text-[#1D1916] transition hover:bg-[#A7815E] hover:text-white">
-            عرض جميع المقالات
+    <>
+      <div className="container-page">
+        <PageBanner
+          title={isNews ? "الأخبار" : "المدونة"}
+          image={isNews ? "skyline" : "studio"}
+          description={
+            isNews
+              ? "آخر مستجدات مهابة والقطاع العقاري في السعودية."
+              : "مقالات عن دراسة الأصول وتطويرها ومراحل المساهمة العقارية."
+          }
+        />
+        <section className="collection" id="articles">
+          <nav className="mb-8 flex flex-wrap gap-3" aria-label="تصنيف المحتوى">
+            {["", ...categories].map((value) => (
+              <Link
+                key={value}
+                className={`action ${value === category ? "solid" : "bordered"}`}
+                aria-current={value === category ? "page" : undefined}
+                href={href(value)}
+              >
+                {value || "الكل"}
+              </Link>
+            ))}
+          </nav>
+          {result.error ? (
+            <p role="alert">
+              تعذّر تحميل المحتوى. <Link href={href(category)}>أعد المحاولة</Link>
+            </p>
+          ) : filtered.length ? (
+            <div className="tile-grid">
+              {filtered.slice((current - 1) * 9, current * 9).map((article) => (
+                <ArticleCard key={article.id} article={article} kind={kind} />
+              ))}
+            </div>
+          ) : (
+            <p>لا توجد مواد منشورة ضمن هذا التصنيف.</p>
+          )}
+          <Pagination current={current} total={total} href={(page) => href(category, page)} />
+          <Link href={isNews ? "/blog" : "/news"} className="text-action mt-8">
+            {isNews ? "تصفّح المدونة" : "تصفّح الأخبار"}
+            <ArrowLeft />
           </Link>
-          <h2 className="gold-divider justify-center text-center font-display text-3xl font-extrabold text-[#1D1916]">المدونة</h2>
-          <div />
-        </div>
-        <Stagger className="landing-three-grid no-scrollbar flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible" delay={0.08} stagger={0.055}>
-          {knowledgeResources.map((resource) => (
-            <StaggerItem key={resource.id} className="mobile-resource">
-              <BlogStripCard resource={resource} />
-            </StaggerItem>
-          ))}
-        </Stagger>
-      </Reveal>
-    </section>
+          {isNews && (
+            <div className="filters">
+              <h2 className="text-xl font-bold">اشترك في النشرة الإخبارية</h2>
+              <NewsletterForm />
+            </div>
+          )}
+        </section>
+      </div>
+      <FinalCTA />
+    </>
   );
 }

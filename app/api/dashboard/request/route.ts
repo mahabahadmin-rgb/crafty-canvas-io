@@ -1,3 +1,4 @@
+import { isOfferingUrl } from "@/lib/api/offering-url";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createDashboardEntityRequest } from "@/lib/supabase/mahabah";
@@ -47,7 +48,7 @@ function requestValidationError(data: z.infer<typeof schema>) {
   if (data.kind === "contribution") {
     if (!data.amount || data.amount <= 0) missing.push("amount");
     if (!payloadText("licenseNumber")) missing.push("licenseNumber");
-    if (!payloadText("offeringUrl")) missing.push("offeringUrl");
+    if (!isOfferingUrl(payloadText("offeringUrl") ?? "")) missing.push("offeringUrl");
   }
 
   if (data.kind === "service_request") {

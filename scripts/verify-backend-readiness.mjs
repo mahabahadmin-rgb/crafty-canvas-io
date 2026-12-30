@@ -265,12 +265,12 @@ for (const source of [mahabahSource, dashboardActionsSource, localizedNumberSour
 for (const [name, source] of [
   ["submit asset", publicSubmitAssetSource],
   ["request study", publicRequestStudySource],
-  ["assets", publicAssetsSource],
 ]) {
   assert(source.includes("localizedNumber"), `Public ${name} API must parse localized numeric input.`);
   assert(/z\.preprocess\(localizedNumber,\s*z\.number\(\)\.positive\(\)\)/.test(source), `Public ${name} API area validation must use localized number preprocessing.`);
   assert(source.includes("request.formData().catch"), `Public ${name} API must handle malformed form data.`);
 }
+assert(publicAssetsSource.includes('export { POST } from "@/app/api/submit-asset/route"'), "Assets must use the same validated upload handler as submit-asset.");
 assert(publicContributionsSource.includes("localizedNumber"), "Public contributions API must parse localized numeric input.");
 assert(
   /capitalSar:\s*z\.preprocess\(localizedNumber,\s*z\.number\(\)\.positive\(\)\)/.test(publicContributionsSource),
@@ -285,23 +285,23 @@ assert(publicContributionsSource.includes("request.formData().catch"), "Public c
 assert(publicContactSource.includes("request.formData().catch"), "Public contact API must handle malformed form data.");
 assert(mahabahSource.includes("export async function uploadPublicSubmissionDocument"), "Public website form uploads must use a dedicated public submission document helper.");
 assert(/storagePath = `public-submissions\/\$\{storageEntityType\}\/\$\{entityId \?\? "unlinked"\}/.test(mahabahSource), "Public submission documents must be stored outside demo dashboard owner folders.");
-assert(/owner_user_id: null,[\s\S]*organization_id: null,[\s\S]*uploaded_by: null/.test(mahabahSource), "Public submission documents must not be assigned to demo user or organization ownership.");
+assert(/export async function uploadPublicSubmissionDocument[\s\S]*owner_user_id: input\.ownerUserId \?\? null,[\s\S]*organization_id: input\.organizationId \?\? null,[\s\S]*uploaded_by: input\.uploadedBy \?\? null/.test(mahabahSource), "Public submission documents must not be assigned to demo user or organization ownership.");
 assert(mahabahSource.includes("removeUploadedDocumentObject"), "Document uploads must define storage cleanup for metadata insert failures.");
 assert(/export async function uploadPublicSubmissionDocument[\s\S]*if \(error\) \{[\s\S]*await removeUploadedDocumentObject\(supabase, bucket, storagePath\);[\s\S]*throw new Error\(error\.message\);[\s\S]*\}/.test(mahabahSource), "Public submission uploads must remove storage objects if the documents insert fails.");
 assert(migrationSql.includes("metadata ->> 'source' = 'public'"), "Public ownerless submission constraints must explicitly allow metadata source public.");
-assert(/export async function createAssetSubmission[\s\S]*owner_user_id: input\.ownerUserId \?\? null,[\s\S]*organization_id: null,[\s\S]*metadata: \{[\s\S]*source: "public"/.test(mahabahSource) && !/createAssetSubmission\([^)]*DEMO_/.test(read("app/api/assets/route.ts") + read("app/api/submit-asset/route.ts")), "Public asset submissions must belong to the signed-in user or nobody, never a demo account.");
-assert(/export async function createContributionSubmission[\s\S]*organization_id: null,[\s\S]*metadata: \{[\s\S]*source: "public"/.test(mahabahSource), "Public contribution submissions must not be assigned to demo business ownership.");
+assert(/export async function createAssetSubmission[\s\S]*owner_user_id: input\.ownerUserId \?\? null,[\s\S]*organization_id: input\.organizationId \?\? null,[\s\S]*metadata: \{[\s\S]*source: "public"/.test(mahabahSource) && !/createAssetSubmission\([^)]*DEMO_/.test(read("app/api/assets/route.ts") + read("app/api/submit-asset/route.ts")), "Public asset submissions must belong to the signed-in user or nobody, never a demo account.");
+assert(/export async function createContributionSubmission[\s\S]*organization_id: input\.organizationId \?\? null,[\s\S]*metadata: \{[\s\S]*source: "public"/.test(mahabahSource), "Public contribution submissions must not be assigned to demo business ownership.");
 assert(/export async function createContributionSubmission[\s\S]*contact: \{[\s\S]*fullName: input\.fullName \?\? null,[\s\S]*mobile: input\.mobile \?\? null,[\s\S]*email: input\.email \?\? null/.test(mahabahSource), "Public contribution submissions must persist optional submitter contact metadata.");
-assert(/export async function createServiceRequest[\s\S]*requester_user_id: null,[\s\S]*organization_id: null,[\s\S]*metadata: \{[\s\S]*source: "public"/.test(mahabahSource), "Public service requests must not be assigned to demo individual ownership.");
+assert(/export async function createServiceRequest[\s\S]*requester_user_id: input\.ownerUserId \?\? null,[\s\S]*organization_id: input\.organizationId \?\? null,[\s\S]*metadata: \{[\s\S]*source: "public"/.test(mahabahSource), "Public service requests must not be assigned to demo individual ownership.");
 assert(/function publicSubmissionOwnerLabel[\s\S]*record\.source !== "public"[\s\S]*metadataRecord\(record\.contact\)[\s\S]*"fullName", "name", "email", "mobile"/.test(mahabahSource), "Admin queues must derive owner labels for public submissions from metadata.contact.");
 assert(/export async function listDashboardAdminAssets[\s\S]*\.select\("[^"]*metadata[^"]*"[\s\S]*publicSubmissionOwnerLabel\(row\.metadata\)/.test(mahabahSource), "Admin asset listings must show public submission contact labels for ownerless public assets.");
 assert(/export async function listDashboardAdminServiceRequests[\s\S]*\.select\("[^"]*metadata[^"]*"[\s\S]*publicSubmissionOwnerLabel\(row\.metadata\)/.test(mahabahSource), "Admin service request listings must show public submission contact labels for ownerless public requests.");
 for (const [name, source] of [
-  ["assets", publicAssetsSource],
   ["submit asset", publicSubmitAssetSource],
   ["contributions", publicContributionsSource],
   ["request study", publicRequestStudySource],
 ]) {
+  assert(source.includes("getMahabahAuthContext(request)") && source.includes("submissionOwner(actor)"), `Public ${name} must assign ownership from the authenticated session.`);
   assert(source.includes("uploadPublicSubmissionDocument") && !source.includes("uploadDashboardDocument"), `Public ${name} submissions must not upload documents through the dashboard document owner helper.`);
 }
 assert(contentSaveSource.includes("saveContentItem"), "Content save API must persist saved articles/news through Supabase.");

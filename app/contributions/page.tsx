@@ -1,235 +1,138 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Building2, ChevronDown, ClipboardCheck, Factory, Home, Hotel, MapPin, Search, ShieldCheck, TrendingUp, Users } from "lucide-react";
-import type { Contribution } from "@/lib/types";
-import { getContributions } from "@/lib/supabase/mahabah";
+import { ArrowDown, ArrowLeft, ChevronDown, Search } from "lucide-react";
 import { FinalCTA } from "@/components/sections/final-cta";
-import { InterestActionButton } from "@/components/dashboard/dashboard-actions";
-import { formatSar } from "@/lib/utils";
+import { ContributionCard } from "@/components/ui/cards";
+import { getContributions } from "@/lib/supabase/mahabah";
+import type { Contribution } from "@/lib/types";
+import { ContributionGuide } from "./guide";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "المساهمات العقارية",
   alternates: { canonical: "/contributions" },
-  description: "استعرض المساهمات العقارية المنظمة والفرص الاستثمارية المطروحة عبر الجهات المرخصة.",
+  description: "تعرّف على المساهمات العقارية في السعودية، وتحقّق من رخصة المشروع وترخيص مؤسسة السوق المالية قبل قراءة وثائق الطرح.",
 };
-
-const contributionTypes = [
-  { label: "سكنية", icon: Home },
-  { label: "تجارية", icon: Building2 },
-  { label: "صناعية", icon: Factory },
-  { label: "ضيافة", icon: Hotel },
-  { label: "مختلطة", icon: Building2 },
-  { label: "متعددة الاستخدام", icon: Users },
-  { label: "تطوير أرض", icon: ClipboardCheck },
-];
 
 type ListingSearchParams = Record<string, string | string[] | undefined>;
 
 function firstParam(params: ListingSearchParams, key: string) {
   const value = params[key];
-  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
+  return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
 }
 
-function normalized(value: string | number | undefined) {
-  return String(value ?? "").toLocaleLowerCase("ar-SA").replace(/\s+/g, " ").trim();
-}
-
-function uniqueValues(values: Array<string | undefined>) {
-  return Array.from(new Set(values.filter((value): value is string => Boolean(value)))).sort((a, b) => a.localeCompare(b, "ar-SA"));
-}
-
-function listingHref(pathname: string, params: Record<string, string | number | undefined>) {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === "" || value === "الكل") continue;
-    query.set(key, String(value));
-  }
-  const search = query.toString();
-  return search ? `${pathname}?${search}` : pathname;
-}
-
-function contributionType(contribution: Contribution) {
-  const text = normalized(`${contribution.usageType ?? ""} ${contribution.titleAr} ${contribution.excerptAr} ${contribution.stageAr}`);
-  if (text.includes("سكن")) return "سكنية";
-  if (text.includes("صناع")) return "صناعية";
-  if (text.includes("فندق") || text.includes("ضياف")) return "ضيافة";
-  if (text.includes("أرض")) return "تطوير أرض";
-  if (text.includes("مختلط") || text.includes("متعدد")) return "مختلطة";
-  return "تجارية";
-}
-
-function contributionStatus(contribution: Contribution) {
-  if (contribution.stageAr === "مفتوحة") return "متاحة للاستثمار";
-  if (contribution.stageAr === "تحت الطرح") return "قيد الطرح";
-  if (contribution.stageAr === "مغلقة" || contribution.stageAr === "تخارج") return "مغلقة الاكتتاب";
-  return contribution.stageAr;
-}
-
-function matchesContribution(row: { contribution: Contribution; type: string; status: string }, filters: { type: string; city: string; status: string }) {
-  return (
-    (!filters.type || row.type === filters.type) &&
-    (!filters.city || row.contribution.cityAr === filters.city) &&
-    (!filters.status || [row.status, row.contribution.stageAr].some((value) => normalized(value).includes(normalized(filters.status))))
-  );
+function contributionType(item: Contribution) {
+  const usage = item.usageType?.trim();
+  const text = usage || `${item.titleAr} ${item.excerptAr}`;
+  if (/مختلط|متعدد/.test(text)) return "متعددة الاستخدام";
+  if (/سكن/.test(text)) return "سكنية";
+  if (/صناع/.test(text)) return "صناعية";
+  if (/فندق|ضياف/.test(text)) return "ضيافة";
+  if (/تجار/.test(text)) return "تجارية";
+  if (/أرض/.test(text)) return "تطوير أرض";
+  return usage || "أخرى";
 }
 
 function SelectBox({ label, name, value, options }: { label: string; name: string; value: string; options: string[] }) {
+  const choices = [...new Set(options.filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar-SA"));
   return (
     <label className="relative min-w-0">
-      <ChevronDown className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-      <select name={name} defaultValue={value} className="h-12 w-full appearance-none rounded-md border border-line bg-white px-4 pl-10 text-xs font-extrabold text-[#1D1916] outline-none focus:border-[#A7815E]">
+      <span className="sr-only">{label}</span>
+      <ChevronDown aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" />
+      <select name={name} defaultValue={value} className="h-12 w-full appearance-none rounded-xl border border-line bg-white pr-4 pl-10 text-sm focus:border-[#896041]">
         <option value="">{label}</option>
-        <option value="">الكل</option>
-        {options.map((option) => <option key={option}>{option}</option>)}
+        {choices.map((option) => <option key={option}>{option}</option>)}
       </select>
     </label>
   );
 }
 
-function ContributionListingCard({ contribution, type, status, index }: { contribution: Contribution; type: string; status: string; index: number }) {
-  return (
-    <article className="overflow-hidden rounded-lg border border-line bg-white shadow-[0_10px_24px_rgb(29_25_22/0.035)]">
-      <div className="relative h-36 overflow-hidden bg-surface">
-        <Image src={contribution.image} alt="" fill className="object-cover grayscale-[7%] sepia-[7%]" sizes="25vw" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
-        <span className="absolute right-3 top-3 rounded bg-white/90 px-3 py-1 text-[11px] font-extrabold text-[#1D1916]">{type}</span>
-        <span className={`absolute bottom-3 right-3 rounded px-3 py-1 text-[11px] font-extrabold text-white ${index % 3 === 1 ? "bg-[#0F5F4A]" : index % 3 === 2 ? "bg-[#0E4672]" : "bg-[#A7815E]"}`}>{status}</span>
-      </div>
-      <div className="p-4 text-center">
-        <h3 className="font-display text-lg font-extrabold text-[#1D1916]">{contribution.titleAr}</h3>
-        <p className="mt-1 flex items-center justify-center gap-1 text-xs font-bold text-muted"><MapPin className="h-3.5 w-3.5 text-[#A7815E]" />{contribution.cityAr}</p>
-        <p className="mt-3 text-xs font-bold text-muted">رأس المال</p>
-        <p className="mt-1 font-display text-xl font-black text-[#A7815E]">{formatSar(contribution.capitalSar)}</p>
-        <div className="mt-4 flex items-center gap-2">
-          <InterestActionButton
-            entityType="contribution"
-            entityId={contribution.id}
-            slug={contribution.slug}
-            title={contribution.titleAr}
-            className="grid h-9 w-9 place-items-center rounded-md border border-line text-[#A7815E]"
-            icon="heart"
-            iconClassName="h-4 w-4"
-            activeIconClassName="h-4 w-4 fill-current"
-            activeLabel=""
-            inactiveLabel=""
-            ariaLabel="حفظ المساهمة"
-          />
-          <Link href={`/contributions/${contribution.slug}`} className="inline-flex h-9 flex-1 items-center justify-center rounded-md border border-[#A7815E]/45 text-xs font-extrabold text-[#8F6B4C]">عرض التفاصيل</Link>
-        </div>
-      </div>
-    </article>
+export default async function ContributionsPage({ searchParams }: { searchParams: Promise<ListingSearchParams> }) {
+  const [params, result] = await Promise.all([searchParams, getContributions()]);
+  const typeParam = firstParam(params, "type");
+  const type = typeParam === "مختلطة" ? "متعددة الاستخدام" : typeParam;
+  const city = firstParam(params, "city");
+  const status = firstParam(params, "status");
+  const hasFilters = Boolean(type || city || status);
+  // Never present the offline catalogue or database fixtures as public offerings.
+  const items = result.source === "supabase" ? result.data : [];
+  const example = items.find((item) => item.isExample);
+  const published = items.filter((item) => !item.isExample && item.publicLicenseNumber);
+  const filtered = published.filter((item) =>
+    (!type || contributionType(item) === type) &&
+    (!city || item.cityAr === city) &&
+    (!status || item.stageAr === status)
   );
-}
-
-export default async function ContributionsPage({ searchParams }: { searchParams?: Promise<ListingSearchParams> }) {
-  const resolvedSearchParams = searchParams ? await searchParams : {};
-  const type = firstParam(resolvedSearchParams, "type").trim();
-  const city = firstParam(resolvedSearchParams, "city").trim();
-  const status = firstParam(resolvedSearchParams, "status").trim();
-  const requestedPage = Number(firstParam(resolvedSearchParams, "page") || "1");
-  const page = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.floor(requestedPage) : 1;
-  const contributionsResult = await getContributions();
-  const rows = contributionsResult.data.map((contribution, index) => ({
-    contribution,
-    index,
-    type: contributionType(contribution),
-    status: contributionStatus(contribution),
-  }));
-  const filteredRows = rows.filter((row) => matchesContribution(row, { type, city, status }));
   const pageSize = 12;
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const visibleRows = filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const activeParams = { type, city, status };
+  const total = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const page = Math.max(1, Math.min(total, Math.floor(Number(firstParam(params, "page"))) || 1));
+  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const pageHref = (n: number) => `/contributions?${new URLSearchParams({ type, city, status, page: String(n) })}#projects`;
 
   return (
     <>
-      <section className="section-compact">
-        <div className="container-page">
-          <div className="relative overflow-hidden rounded-lg">
-            <Image src="/images/contribution-request-hero-sketch.png" alt="" fill priority className="object-cover" sizes="100vw" />
-            <div className="absolute inset-0 bg-gradient-to-l from-[#F6F4F1]/97 via-[#F6F4F1]/80 to-[#F6F4F1]/25" />
-            <div className="relative z-10 flex min-h-[390px] flex-col justify-center px-5 py-10 text-right md:px-10">
-              <h1 className="font-display text-[clamp(2.4rem,4.2vw,4.4rem)] font-black leading-[1.35] text-[#1D1916]">المساهمات العقارية</h1>
-              <p className="mt-4 max-w-2xl font-display text-2xl font-extrabold leading-10 text-[#A7815E]">استعرض المساهمات العقارية المنظمة والفرص الاستثمارية المطروحة عبر الجهات المرخصة.</p>
-              <p className="mt-4 max-w-xl text-sm font-bold leading-8 text-muted">تعرف على المساهمات العقارية المتاحة واطلع على تفاصيلها ومؤشرات الأداء وفرص الاستثمار.</p>
-            </div>
+      <div className="container-page text-right">
+        <header className="relative isolate mt-6 flex min-h-80 flex-col justify-end overflow-hidden rounded-2xl bg-ink px-6 py-9 text-white md:min-h-96 md:p-14">
+          <Image src="/images/district.webp" alt="" fill priority className="-z-20 object-cover" sizes="(min-width: 1400px) 1320px, 96vw" />
+          <div className="absolute inset-0 -z-10 bg-linear-to-l from-[#201911]/90 via-[#201911]/60 to-[#201911]/20" />
+          <h1 className="font-display text-[clamp(2.2rem,4.5vw,4rem)] font-bold leading-snug">المساهمات العقارية</h1>
+          <p className="mt-4 max-w-xl leading-8 text-white/95 md:text-lg md:leading-9">
+            يشترك المساهمون في تملّك عقار وتطويره ثم بيعه. تثبت شهادة المساهمة حصتك في المشروع، ولا تمنحك ملكية وحدة محددة.
+          </p>
+          <a href="#verification" className="mt-6 inline-flex min-h-12 w-fit items-center gap-3 rounded-full bg-white px-6 font-bold text-ink! transition-colors hover:bg-ivory">
+            كيف أتحقّق من الترخيص؟ <ArrowDown aria-hidden className="size-4" />
+          </a>
+        </header>
+
+        <section id="projects" className="mt-10 scroll-mt-28 md:mt-14">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-3xl font-bold">المساهمات المنشورة</h2>
+            {hasFilters && <Link href="/contributions#projects" className="font-bold text-[#896041] hover:underline">إلغاء التصفية</Link>}
           </div>
+          {published.length > 0 && (
+            <form action="/contributions#projects" key={JSON.stringify([type, city, status])} className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
+              <SelectBox label="كل الاستخدامات" name="type" value={type} options={published.map(contributionType)} />
+              <SelectBox label="كل المدن" name="city" value={city} options={published.map((item) => item.cityAr)} />
+              <SelectBox label="كل المراحل" name="status" value={status} options={published.map((item) => item.stageAr)} />
+              <button type="submit" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-ink px-8 font-bold text-white transition-colors hover:bg-[#896041]">
+                <Search aria-hidden className="size-4" /> بحث
+              </button>
+            </form>
+          )}
 
-          <form action="/contributions" className="mt-6 rounded-lg border border-line bg-white/82 p-4">
-            <div className="grid gap-3 lg:grid-cols-[1fr_1fr_150px]">
-              <SelectBox label="نوع المساهمة" name="type" value={type} options={contributionTypes.map((item) => item.label)} />
-              <SelectBox label="المدينة" name="city" value={city} options={uniqueValues(rows.map((row) => row.contribution.cityAr))} />
-              <button type="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#A7815E] text-sm font-extrabold text-white">بحث <Search className="h-4 w-4" /></button>
+          {result.error || result.source !== "supabase" ? (
+            <p role="alert" className="mt-5 text-muted">
+              تعذّر تحميل المساهمات الآن. <Link href="/contributions" className="font-bold text-[#896041] hover:underline">أعد المحاولة</Link>
+            </p>
+          ) : visible.length ? (
+            <>
+              <p className="mt-5 leading-8 text-muted">المعلومات للاطلاع فقط. حفظ المشروع لا يحجز حصة، والعوائد ورأس المال غير مضمونين.</p>
+              <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {visible.map((item) => <ContributionCard key={item.id} contribution={item} />)}
+              </div>
+              {total > 1 && (
+                <nav className="mt-8 flex items-center justify-center gap-5 text-sm font-bold" aria-label="صفحات المساهمات">
+                  {page > 1 && <Link href={pageHref(page - 1)} className="px-3 py-3 hover:underline">السابق</Link>}
+                  <span aria-current="page">صفحة {page} من {total}</span>
+                  {page < total && <Link href={pageHref(page + 1)} className="px-3 py-3 hover:underline">التالي</Link>}
+                </nav>
+              )}
+            </>
+          ) : (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-white px-6 py-6">
+              <p className="leading-8 text-muted">{published.length ? "لم نجد مساهمات تطابق خياراتك." : "لا توجد مساهمات منشورة حاليًا. يمكنك التعرّف على طريقة قراءة بيانات المشروع."}</p>
+              {!published.length && (
+                <Link href={example ? `/contributions/${example.slug}` : "/faq"} className="inline-flex min-h-11 items-center gap-3 font-bold text-[#896041] hover:underline">
+                  {example ? "استعرض مثالًا تعليميًا" : "الأسئلة الشائعة"} <ArrowLeft aria-hidden className="size-4" />
+                </Link>
+              )}
             </div>
-            <div className="mt-4 grid gap-2 md:grid-cols-4 lg:grid-cols-7">
-              {contributionTypes.map((item) => {
-                const Icon = item.icon;
-                const active = type === item.label;
-                return <Link key={item.label} href={listingHref("/contributions", { ...activeParams, type: active ? undefined : item.label, page: undefined })} className={`inline-flex h-12 items-center justify-center gap-2 rounded-md border text-xs font-extrabold ${active ? "border-[#A7815E] bg-[#F6EDE4] text-[#8F6B4C]" : "border-line bg-white text-[#1D1916]"}`}><Icon className="h-4 w-4 text-[#A7815E]" />{item.label}</Link>;
-              })}
-            </div>
-          </form>
-          {contributionsResult.error ? <p className="mt-3 rounded-lg border border-[#F0D8B8] bg-[#fff7ec] px-4 py-3 text-right text-xs font-extrabold text-[#8F6B4C]">تعذر تحميل المساهمات الحية من الخادم، وتم عرض بيانات احتياطية.</p> : null}
-
-          <div className="mt-8 grid items-center gap-3 md:grid-cols-[160px_1fr_160px]">
-            <Link href="/contributions" className="inline-flex h-10 w-max items-center rounded-md border border-line bg-white px-4 text-xs font-extrabold text-navy">عرض جميع المساهمات</Link>
-            <h2 className="justify-center text-center font-display text-3xl font-extrabold text-[#1D1916] gold-divider">المساهمات العقارية</h2>
-            <div />
-          </div>
-          <div className="mt-5 grid gap-5 md:grid-cols-3 lg:grid-cols-6">
-            {visibleRows.length === 0
-              ? <p className="rounded-lg border border-line bg-white/72 p-6 text-center text-sm font-extrabold text-muted md:col-span-3 lg:col-span-6">لا توجد مساهمات مطابقة للفلاتر الحالية.</p>
-              : visibleRows.map((row) => <ContributionListingCard key={row.contribution.id} contribution={row.contribution} type={row.type} status={row.status} index={row.index} />)}
-          </div>
-
-          <div className="mt-7 grid gap-4 rounded-lg bg-[#111820] p-5 text-white md:grid-cols-3">
-            {[
-              { title: "مساهمات مرخصة", copy: "جميع المساهمات عبر جهات مرخصة من هيئة السوق المالية.", icon: ClipboardCheck },
-              { title: "فرص استثمارية منظمة", copy: "مساهمات مدروسة بعوائد مستهدفة ومخاطر محسوبة.", icon: TrendingUp },
-              { title: "حوكمة وشفافية عالية", copy: "تطبيق أعلى معايير الحوكمة والإفصاح لحماية حقوق المساهمين.", icon: ShieldCheck },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <article key={item.title} className="grid grid-cols-[1fr_64px] items-center gap-4 border-white/10 md:border-l md:last:border-l-0">
-                  <div className="text-right">
-                    <h3 className="font-display text-xl font-extrabold text-white">{item.title}</h3>
-                    <p className="mt-2 text-xs font-bold leading-6 text-white/70">{item.copy}</p>
-                  </div>
-                  <Icon className="h-12 w-12 text-[#A7815E]" />
-                </article>
-              );
-            })}
-          </div>
-
-          <nav className="mt-7 flex flex-wrap items-center justify-center gap-2 px-2" aria-label="الصفحات">
-            <Link href={listingHref("/contributions", { ...activeParams, page: Math.max(1, currentPage - 1) })} className="h-10 rounded-md border border-line bg-white px-3 py-3 text-xs font-extrabold text-navy sm:px-4">السابق</Link>
-            {Array.from({ length: totalPages }, (_, index) => index + 1).slice(0, 5).map((item) => <Link key={item} href={listingHref("/contributions", { ...activeParams, page: item })} className={`h-10 rounded-md border px-3 py-3 text-xs font-extrabold sm:px-4 ${item === currentPage ? "border-[#A7815E] bg-[#F6EDE4] text-[#8F6B4C]" : "border-line bg-white text-navy"}`}>{item}</Link>)}
-            <Link href={listingHref("/contributions", { ...activeParams, page: Math.min(totalPages, currentPage + 1) })} className="h-10 rounded-md border border-line bg-white px-3 py-3 text-xs font-extrabold text-navy sm:px-4">التالي</Link>
-          </nav>
-
-          <section className="mt-8">
-            <h2 className="mb-5 text-center font-display text-3xl font-extrabold text-[#1D1916] gold-divider">لماذا الاستثمار عبر المساهمات العقارية؟</h2>
-            <div className="grid gap-4 md:grid-cols-3">
-              {["تنويع الفرص الاستثمارية", "إدارة احترافية للمشاريع", "حوكمة وشفافية"].map((title) => (
-                <article key={title} className="rounded-lg border border-line bg-white/72 p-5 text-center">
-                  <Users className="mx-auto h-10 w-10 text-[#A7815E]" />
-                  <h3 className="mt-3 font-display text-lg font-extrabold text-[#1D1916]">{title}</h3>
-                  <p className="mt-2 text-xs font-bold leading-7 text-muted">تمكين المستثمر من متابعة الفرصة والمخاطر والعوائد بوضوح.</p>
-                </article>
-              ))}
-            </div>
-          </section>
-
-          <section className="mt-8">
-            <h2 className="mb-5 text-center font-display text-3xl font-extrabold text-[#1D1916] gold-divider">مساهمات مميزة</h2>
-            <div className="grid gap-5 md:grid-cols-4">
-              {rows.slice(0, 4).map((row) => <ContributionListingCard key={`featured-${row.contribution.id}`} contribution={row.contribution} type={row.type} status={row.status} index={row.index} />)}
-            </div>
-          </section>
-        </div>
-      </section>
+          )}
+        </section>
+        <ContributionGuide />
+      </div>
       <FinalCTA />
     </>
   );

@@ -1,6 +1,9 @@
+import { submissionOwner, uploadPublicSubmissionDocuments, validUploadedFiles } from "@/lib/api/public-submissions";
+import { getMahabahAuthContext } from "@/lib/supabase/auth";
+import { isOfferingUrl } from "@/lib/api/offering-url";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createContributionSubmission, getContributions, supabaseRuntimeState, uploadPublicSubmissionDocument } from "@/lib/supabase/mahabah";
+import { createContributionSubmission, getContributions, supabaseRuntimeState } from "@/lib/supabase/mahabah";
 import { localizedNumber } from "@/lib/validation/localized-number";
 import { routeErrorBody } from "@/lib/api/route-errors";
 
@@ -14,16 +17,8 @@ const schema = z.object({
   capitalSar: z.preprocess(localizedNumber, z.number().positive()),
   durationMonths: z.preprocess(localizedNumber, z.number().int().positive()),
   description: z.string().min(10),
-  offeringUrl: z.string().optional(),
+  offeringUrl: z.string().trim().refine((url) => !url || isOfferingUrl(url)).optional(),
 });
-
-const allowedMimeTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
-
-function validUploadedFiles(form: FormData) {
-  const files = form.getAll("files").filter((value): value is File => value instanceof File && value.size > 0);
-  const invalid = files.find((file) => file.size > 10 * 1024 * 1024 || (file.type && !allowedMimeTypes.has(file.type)));
-  return { files, invalid };
-}
 
 export async function GET() {
   const result = await getContributions();
@@ -43,7 +38,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const submission = await createContributionSubmission(result.data);
+    const actor = await getMahabahAuthContext(request);
+    const submission = await createContributionSubmission({ ...result.data, organizationId: submissionOwner(actor).organizationId });
     if (!submission.persisted && submission.message === "contribution_not_created") {
       return NextResponse.json({ ...submission, error: "تعذر إنشاء سجل المساهمة العقارية" }, { status: 502 });
     }
@@ -51,13 +47,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...submission, error: "الاتصال بالخادم غير مكتمل، لا يمكن حفظ المساهمة العقارية حالياً" }, { status: 503 });
     }
     if (submission.id && files.length > 0) {
-      const uploads = await Promise.all(files.map((file) => uploadPublicSubmissionDocument({
+      const uploaded = await uploadPublicSubmissionDocuments(files, actor, {
         entityType: "contribution_submission",
         entityId: submission.id,
         label: "مرفق مساهمة عقارية",
-        file,
-      })));
-      if (uploads.some((upload) => !upload.persisted)) {
+      });
+      if (!uploaded) {
         return NextResponse.json({ ...submission, error: "تم حفظ المساهمة، لكن تعذر ربط بعض المرفقات في الخادم" }, { status: 502 });
       }
     }

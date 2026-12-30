@@ -1,7 +1,8 @@
+import { submissionOwner, uploadPublicSubmissionDocuments, validUploadedFiles } from "@/lib/api/public-submissions";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getMahabahAuthContext } from "@/lib/supabase/auth";
-import { createAssetSubmission, getSubmitAssetContact, uploadPublicSubmissionDocument } from "@/lib/supabase/mahabah";
+import { createAssetSubmission, getSubmitAssetContact } from "@/lib/supabase/mahabah";
 import { localizedNumber } from "@/lib/validation/localized-number";
 import { routeErrorBody } from "@/lib/api/route-errors";
 
@@ -15,7 +16,7 @@ const schema = z.object({
   assetType: z.string().min(2),
   area: z.preprocess(localizedNumber, z.number().positive()),
   deedNumber: z.string().min(1),
-  deedDate: z.string().min(1),
+  deedDate: z.string().date(),
   assetName: z.string().optional(),
   district: z.string().optional(),
   frontage: z.string().max(20).optional(),
@@ -29,14 +30,6 @@ const anonymousContactSchema = z.object({
   mobile: z.string().min(8),
   email: z.string().email(),
 });
-
-const allowedMimeTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
-
-function validUploadedFiles(form: FormData) {
-  const files = form.getAll("files").filter((value): value is File => value instanceof File && value.size > 0);
-  const invalid = files.find((file) => file.size > 10 * 1024 * 1024 || (file.type && !allowedMimeTypes.has(file.type)));
-  return { files, invalid };
-}
 
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
@@ -63,7 +56,7 @@ export async function POST(request: Request) {
       }
       contact = anonymousContact.data;
     }
-    const submission = await createAssetSubmission({ ...result.data, ...contact, city: result.data.city?.trim() || "غير محددة", ownerUserId: actor?.userId ?? null });
+    const submission = await createAssetSubmission({ ...result.data, ...contact, city: result.data.city?.trim() || "غير محددة", ...submissionOwner(actor) });
     if (!submission.persisted && submission.message === "asset_not_created") {
       return NextResponse.json({ ...submission, error: "تعذر إنشاء سجل الأصل العقاري" }, { status: 502 });
     }
@@ -71,13 +64,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...submission, error: "الاتصال بالخادم غير مكتمل، لا يمكن حفظ الأصل العقاري حالياً" }, { status: 503 });
     }
     if (submission.id && files.length > 0) {
-      const uploads = await Promise.all(files.map((file) => uploadPublicSubmissionDocument({
+      const uploaded = await uploadPublicSubmissionDocuments(files, actor, {
         entityType: "asset_submission",
         entityId: submission.id,
         label: "مرفق أصل عقاري",
-        file,
-      })));
-      if (uploads.some((upload) => !upload.persisted)) {
+      });
+      if (!uploaded) {
         return NextResponse.json({ ...submission, error: "تم حفظ الأصل، لكن تعذر ربط بعض المرفقات في الخادم" }, { status: 502 });
       }
     }

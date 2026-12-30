@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./public.css";
 import { SiteChrome } from "@/components/layout/site-chrome";
 
 export const metadata: Metadata = {
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
     default: "مهابة - إدارة المساهمات العقارية",
     template: "%s | مهابة",
   },
-  description: "منصة سعودية لتحويل الأصول العقارية إلى مساهمات عقارية ومشاريع استثمارية وفق أعلى معايير الحوكمة.",
+  description: "منصة سعودية لدراسة الأصول العقارية وإمكانات تطويرها والتعريف بمتطلبات المساهمات العقارية.",
   icons: {
     icon: [
       { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
@@ -21,12 +22,12 @@ export const metadata: Metadata = {
     url: "https://mahabah.sa",
     siteName: "مهابة",
     title: "مهابة - إدارة المساهمات العقارية",
-    description: "حيث تتحول الأصول العقارية إلى مساهمات منظمة عالية الحوكمة.",
+    description: "استكشف الأصول العقارية وخدمات الدراسة والتقييم ومراحل المساهمة العقارية في السعودية.",
     locale: "ar_SA",
     type: "website",
-    images: ["/brand/mahabah-logo-transparent.png"],
+    images: ["/images/riyadh.webp"],
   },
-  twitter: { card: "summary_large_image", images: ["/brand/mahabah-logo-transparent.png"] },
+  twitter: { card: "summary_large_image", images: ["/images/riyadh.webp"] },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

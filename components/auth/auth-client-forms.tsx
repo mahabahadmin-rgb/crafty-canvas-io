@@ -3,7 +3,7 @@
 import { type FormEvent, type MouseEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, CheckCircle2, FileText, KeyRound, Loader2, LockKeyhole, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Building2, CheckCircle2, FileText, KeyRound, Loader2, LockKeyhole, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -36,23 +36,41 @@ function isUnpersistedMutation(data: unknown) {
   return Boolean(data && typeof data === "object" && (data as { persisted?: unknown }).persisted === false);
 }
 
+function normalizeDigits(value: string) {
+  return value.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15));
+}
+
 function AuthField({ name, placeholder, icon: Icon, type = "text", required = true, defaultValue, autoComplete, hint }: { name: string; placeholder: string; icon?: AuthFieldIcon; type?: string; required?: boolean; defaultValue?: string; autoComplete?: string; hint?: string }) {
+  const [visible, setVisible] = useState(false);
+  const password = type === "password";
+  const newPassword = autoComplete === "new-password";
+  const phone = name === "phone";
+  const code = name === "code";
   return (
-    <Field>
-      <FieldLabel htmlFor={name} className="sr-only">{placeholder}</FieldLabel>
+    <Field className="gap-2">
+      <FieldLabel htmlFor={name} className="text-sm font-bold">{placeholder}{!required && " (اختياري)"}</FieldLabel>
       <div className="relative">
         <Input
           id={name}
           name={name}
           required={required}
-          type={type}
-          placeholder={placeholder}
+          type={password && visible ? "text" : phone ? "tel" : type}
           defaultValue={defaultValue}
-          autoComplete={autoComplete}
-          dir={type === "email" ? "ltr" : undefined}
-          className="h-14 border-line bg-[#fffdfa] ps-11 px-4 text-right text-sm font-bold focus-visible:ring-gold"
+          autoComplete={phone ? "tel" : autoComplete}
+          dir={type === "email" || phone || password || code ? "ltr" : undefined}
+          inputMode={code ? "numeric" : undefined}
+          minLength={newPassword || phone ? 8 : code ? 6 : undefined}
+          maxLength={newPassword ? 72 : phone ? 20 : code ? 8 : undefined}
+          pattern={code ? "[0-9٠-٩۰-۹]{6,8}" : newPassword ? "(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,72}" : undefined}
+          title={newPassword ? PASSWORD_RULES_AR : undefined}
+          className={password ? "px-12" : "pr-12 pl-4"}
         />
-        {Icon ? <Icon className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A7815E]" /> : null}
+        {Icon ? <Icon size={19} aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#896041]" /> : null}
+        {password && (
+          <button type="button" className="absolute inset-y-0 left-0 grid w-12 place-items-center text-muted" aria-label={visible ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} onClick={() => setVisible(!visible)}>
+            {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+          </button>
+        )}
       </div>
       {hint ? <FieldDescription className="text-right text-xs font-bold text-muted-foreground">{hint}</FieldDescription> : null}
     </Field>
@@ -66,7 +84,7 @@ async function postJson(url: string, payload: unknown) {
     body: JSON.stringify(payload),
   });
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new ApiRequestError(apiErrorMessage(data), (data ?? {}) as ApiBody);
+  if (!response.ok || !data) throw new ApiRequestError(apiErrorMessage(data), (data ?? {}) as ApiBody);
   if (isUnpersistedMutation(data)) throw new ApiRequestError(apiErrorMessage(data, "الخدمة غير متاحة حالياً"), (data ?? {}) as ApiBody);
   return (data ?? {}) as ApiBody;
 }
@@ -98,7 +116,7 @@ export function AuthRegisterForm({ business }: { business: boolean }) {
         phone: String(form.get("phone") || "").trim(),
         email: String(form.get("email") || "").trim(),
         password: String(form.get("password") || ""),
-        city: String(form.get("city") || "الرياض").trim(),
+        city: String(form.get("city") || "").trim(),
         acceptedTerms,
       });
       setMessage(result.message || "تم إنشاء الحساب");
@@ -115,11 +133,11 @@ export function AuthRegisterForm({ business }: { business: boolean }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-lg border border-line bg-white/72 p-6 text-right">
-      <h2 className="mb-4 flex items-center justify-end gap-2 font-display text-2xl font-extrabold text-navy">
-        {business ? "الأعمال" : "الأفراد"}
-        {business ? <Building2 className="h-6 w-6 text-[#A7815E]" /> : <UserRound className="h-6 w-6 text-[#A7815E]" />}
-      </h2>
+    <form onSubmit={onSubmit} className="text-right">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1>{business ? "إنشاء حساب أعمال" : "إنشاء حساب أفراد"}</h1>
+        <Link href="/auth/register" className="text-sm">تغيير نوع الحساب</Link>
+      </div>
       <FieldGroup className="gap-4">
         <AuthField name={business ? "organizationName" : "fullName"} placeholder={business ? "اسم المنشأة" : "الاسم الكامل"} icon={business ? Building2 : UserRound} />
         {business ? <AuthField name="commercialRegistration" placeholder="رقم السجل التجاري" icon={FileText} /> : null}
@@ -129,16 +147,17 @@ export function AuthRegisterForm({ business }: { business: boolean }) {
           <AuthField name="email" placeholder="البريد الإلكتروني" icon={Mail} type="email" autoComplete="email" />
         </div>
         <AuthField name="city" placeholder="المدينة" icon={Building2} required={false} />
-        <AuthField name="password" placeholder="كلمة المرور" icon={LockKeyhole} type="password" autoComplete="new-password" hint={`كلمة المرور: ${PASSWORD_RULES_AR}`} />
+        <AuthField name="password" placeholder="كلمة المرور" icon={LockKeyhole} type="password" autoComplete="new-password" hint={`${PASSWORD_RULES_AR}`} />
         <label className="flex items-center gap-2 text-xs font-bold text-muted">
           <input name="acceptedTerms" required type="checkbox" className="h-4 w-4 accent-gold" />
-          أوافق على الشروط والأحكام وسياسة الخصوصية
+          <span>أوافق على <Link href="/terms" target="_blank">الشروط والأحكام</Link> و<Link href="/privacy" target="_blank">سياسة الخصوصية</Link></span>
         </label>
         {message ? <FieldDescription className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-xs font-extrabold text-green-700">{message}</FieldDescription> : null}
         {error ? <FieldError className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-extrabold text-red-700">{error}</FieldError> : null}
-          <Button type="submit" disabled={loading} className="h-14 bg-gold text-sm font-extrabold text-white shadow-[0_16px_34px_rgb(167_129_94/0.20)] hover:bg-[#8F6B4C]">
+          <Button type="submit" disabled={loading}>
           {loading ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
           {loading ? "جار إنشاء الحساب..." : "إنشاء الحساب"}
+          {!loading && <ArrowLeft size={18} />}
         </Button>
       </FieldGroup>
     </form>
@@ -186,9 +205,10 @@ export function AuthLoginForm({ nextPath }: { nextPath?: string }) {
           <Link href="/auth/forgot" className="text-xs font-extrabold text-[#8F6B4C] underline underline-offset-4">نسيت كلمة المرور؟</Link>
         </div>
         {error ? <FieldError className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-extrabold text-red-700">{error}</FieldError> : null}
-        <Button type="submit" disabled={loading} className="mt-1 h-14 bg-gold text-sm font-extrabold text-white shadow-[0_16px_34px_rgb(167_129_94/0.20)] hover:bg-[#8F6B4C]">
+        <Button type="submit" disabled={loading} className="mt-1">
           {loading ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
           {loading ? "جار الدخول..." : "دخول لوحة التحكم"}
+          {!loading && <ArrowLeft size={18} />}
         </Button>
         <FieldDescription className="text-center text-sm font-extrabold">
           ليس لديك حساب؟ <Link href="/auth/register">إنشاء حساب</Link>
@@ -214,7 +234,7 @@ export function AuthVerifyForm({ email }: { email?: string }) {
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
-    const code = String(form.get("code") || "").replace(/\D/g, "");
+    const code = normalizeDigits(String(form.get("code") || ""));
     setLoading(true);
     setError("");
     setNotice("");
@@ -229,6 +249,8 @@ export function AuthVerifyForm({ email }: { email?: string }) {
   }
 
   async function onResend(event: MouseEvent<HTMLButtonElement>) {
+    const input = event.currentTarget.form?.elements.namedItem("email");
+    if (input instanceof HTMLInputElement && !input.reportValidity()) return;
     setResending(true);
     setError("");
     setNotice("");
@@ -243,10 +265,10 @@ export function AuthVerifyForm({ email }: { email?: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-lg border border-line bg-white/72 p-7 text-center shadow-card">
+    <form onSubmit={onSubmit} className="text-center">
       <ShieldCheck className="mx-auto h-16 w-16 text-[#A7815E]" />
       <h1 className="mt-4 font-display text-4xl font-extrabold text-navy">تأكيد البريد الإلكتروني</h1>
-      <p className="mt-3 text-sm font-bold leading-7 text-muted">أدخل رمز التحقق المكوّن من 6 أرقام المرسل إلى بريدك الإلكتروني.</p>
+      <p className="mt-3 text-sm font-bold leading-7 text-muted">أدخل رمز التحقق الذي أرسلناه إلى بريدك الإلكتروني.</p>
       <div className="mt-6 text-right">
         <AuthField name="email" placeholder="البريد الإلكتروني" icon={Mail} type="email" autoComplete="email" defaultValue={email} />
       </div>
@@ -255,7 +277,7 @@ export function AuthVerifyForm({ email }: { email?: string }) {
         required
         inputMode="numeric"
         autoComplete="one-time-code"
-        pattern="[0-9]{6,8}"
+        pattern="[0-9٠-٩۰-۹]{6,8}"
         minLength={6}
         maxLength={8}
         dir="ltr"
@@ -263,12 +285,13 @@ export function AuthVerifyForm({ email }: { email?: string }) {
         placeholder="••••••"
         className="mt-4 h-16 border-line bg-[#fffdfa] text-center font-mono text-3xl font-bold tracking-[0.5em] focus-visible:ring-gold"
       />
-      {notice ? <p className="mt-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-xs font-extrabold text-green-700">{notice}</p> : null}
-      {error ? <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-extrabold text-red-700">{error}</p> : null}
-      <Button type="submit" disabled={loading} className="mt-7 h-14 w-full bg-gold text-sm font-extrabold text-white shadow-[0_16px_34px_rgb(167_129_94/0.20)] hover:bg-[#8F6B4C]">
+      {notice ? <p role="status" className="mt-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-xs font-extrabold text-green-700">{notice}</p> : null}
+      {error ? <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-extrabold text-red-700">{error}</p> : null}
+      <Button type="submit" disabled={loading} className="mt-7 w-full">
         {loading ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
         {loading ? "جار التأكيد..." : "تأكيد والمتابعة"}
-      </Button>
+        {!loading && <ArrowLeft size={18} />}
+        </Button>
       <button type="button" onClick={onResend} disabled={resending} className="mt-4 text-xs font-extrabold text-[#8F6B4C] underline underline-offset-4 disabled:opacity-60">
         {resending ? "جار الإرسال..." : "لم يصلك الرمز؟ إعادة الإرسال"}
       </button>
@@ -297,16 +320,17 @@ export function AuthForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-lg border border-line bg-white/72 p-7 text-right shadow-card">
+    <form onSubmit={onSubmit} className="text-right">
       <KeyRound className="mr-0 h-14 w-14 text-[#A7815E]" />
       <h1 className="mt-4 font-display text-4xl font-extrabold text-navy">استعادة كلمة المرور</h1>
       <p className="mt-3 text-sm font-bold leading-7 text-muted">أدخل بريدك الإلكتروني وسنرسل لك رمزاً لتعيين كلمة مرور جديدة.</p>
       <FieldGroup className="mt-6 gap-4">
         <AuthField name="email" placeholder="البريد الإلكتروني" icon={Mail} type="email" autoComplete="email" />
         {error ? <FieldError className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-extrabold text-red-700">{error}</FieldError> : null}
-        <Button type="submit" disabled={loading} className="h-14 bg-gold text-sm font-extrabold text-white shadow-[0_16px_34px_rgb(167_129_94/0.20)] hover:bg-[#8F6B4C]">
+        <Button type="submit" disabled={loading}>
           {loading ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
           {loading ? "جار الإرسال..." : "إرسال الرمز"}
+          {!loading && <ArrowLeft size={18} />}
         </Button>
         <FieldDescription className="text-center text-sm font-extrabold">
           <Link href="/auth/login">العودة لتسجيل الدخول</Link>
@@ -334,7 +358,7 @@ export function AuthResetPasswordForm({ email, invite = false }: { email?: strin
     try {
       const result = await postJson("/api/auth/password/reset", {
         email: String(form.get("email") || "").trim(),
-        code: String(form.get("code") || "").replace(/\D/g, ""),
+        code: normalizeDigits(String(form.get("code") || "")),
         password,
         type: invite ? "invite" : "recovery",
       });
@@ -347,7 +371,7 @@ export function AuthResetPasswordForm({ email, invite = false }: { email?: strin
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-lg border border-line bg-white/72 p-7 text-right shadow-card">
+    <form onSubmit={onSubmit} className="text-right">
       <KeyRound className="h-14 w-14 text-[#A7815E]" />
       <h1 className="mt-4 font-display text-4xl font-extrabold text-navy">{invite ? "تفعيل حسابك" : "تعيين كلمة مرور جديدة"}</h1>
       <p className="mt-3 text-sm font-bold leading-7 text-muted">
@@ -356,12 +380,13 @@ export function AuthResetPasswordForm({ email, invite = false }: { email?: strin
       <FieldGroup className="mt-6 gap-4">
         <AuthField name="email" placeholder="البريد الإلكتروني" icon={Mail} type="email" autoComplete="email" defaultValue={email} />
         <AuthField name="code" placeholder="رمز التحقق" icon={ShieldCheck} autoComplete="one-time-code" />
-        <AuthField name="password" placeholder="كلمة المرور الجديدة" icon={LockKeyhole} type="password" autoComplete="new-password" hint={`كلمة المرور: ${PASSWORD_RULES_AR}`} />
+        <AuthField name="password" placeholder="كلمة المرور الجديدة" icon={LockKeyhole} type="password" autoComplete="new-password" hint={`${PASSWORD_RULES_AR}`} />
         <AuthField name="passwordConfirm" placeholder="تأكيد كلمة المرور" icon={LockKeyhole} type="password" autoComplete="new-password" />
         {error ? <FieldError className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-extrabold text-red-700">{error}</FieldError> : null}
-        <Button type="submit" disabled={loading} className="h-14 bg-gold text-sm font-extrabold text-white shadow-[0_16px_34px_rgb(167_129_94/0.20)] hover:bg-[#8F6B4C]">
+        <Button type="submit" disabled={loading}>
           {loading ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
           {loading ? "جار الحفظ..." : "حفظ كلمة المرور"}
+          {!loading && <ArrowLeft size={18} />}
         </Button>
       </FieldGroup>
     </form>
@@ -401,7 +426,7 @@ export function AuthOnboardingForm({ business }: { business: boolean }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-lg border border-line bg-white/72 p-8 text-right shadow-card">
+    <form onSubmit={onSubmit} className="text-right">
       <h1 className="font-display text-4xl font-extrabold text-navy">{business ? "إعداد حساب الأعمال" : "إعداد حساب الأفراد"}</h1>
       <p className="mt-3 text-sm font-bold leading-7 text-muted">أكمل البيانات الأساسية لحفظها في الحساب قبل الانتقال إلى لوحة التحكم.</p>
       <div className="mt-7 grid gap-4 md:grid-cols-2">
@@ -418,12 +443,13 @@ export function AuthOnboardingForm({ business }: { business: boolean }) {
           سيتم حفظ البيانات في ملف الحساب وتسجيل العملية في سجل النشاط.
         </div>
       </div>
-      {message ? <p className="mt-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-xs font-extrabold text-green-700">{message}</p> : null}
-      {error ? <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-extrabold text-red-700">{error}</p> : null}
-      <Button type="submit" disabled={loading} className="mt-7 h-14 w-full bg-gold text-sm font-extrabold text-white shadow-[0_16px_34px_rgb(167_129_94/0.20)] hover:bg-[#8F6B4C]">
+      {message ? <p role="status" className="mt-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-xs font-extrabold text-green-700">{message}</p> : null}
+      {error ? <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-extrabold text-red-700">{error}</p> : null}
+      <Button type="submit" disabled={loading} className="mt-7 w-full">
         {loading ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
         {loading ? "جار الحفظ..." : "إكمال الإعداد"}
-      </Button>
+        {!loading && <ArrowLeft size={18} />}
+        </Button>
     </form>
   );
 }

@@ -1,108 +1,209 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Briefcase, ChevronDown, Search } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { SoftFloat } from "@/components/ui/landing-motion";
-import { providerSpecializations } from "@/lib/data/services";
+import Link from "next/link";
+import { ArrowDown, ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
+import {
+  motion,
+  useInView,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 
-const heroEase = [0.22, 1, 0.36, 1] as const;
+const slides = [
+  { image: "riyadh", label: "مدينة الرياض" },
+  { image: "district", label: "الحي العمراني" },
+  { image: "skyline", label: "أفق الرياض" },
+];
 
-const fadeUp: Variants = {
-  hidden: { opacity: 0, y: 18, filter: "blur(8px)" },
-  visible: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.68, ease: heroEase } },
-};
-
-const heroGroup: Variants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.12,
-      delayChildren: 0.08,
-    },
-  },
-};
-
-const heroCopyGroup: Variants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
-
-const searchReveal: Variants = {
-  hidden: { opacity: 0, y: 18, scale: 0.985, filter: "blur(8px)" },
-  visible: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { delay: 0.26, duration: 0.72, ease: heroEase } },
-};
-
-function SelectBox({ label, name, icon: Icon, options }: { label: string; name: string; icon: LucideIcon; options: Array<{ label: string; value: string }> }) {
-  return (
-    <label className="relative min-w-0 flex-1">
-      <span className="sr-only">{label}</span>
-      <Icon className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A7815E]" />
-      <ChevronDown className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-      <select name={name} className="h-14 w-full appearance-none rounded-md border border-line bg-white pr-10 pl-11 text-sm font-extrabold text-navy outline-none transition focus:border-[#A7815E]">
-        <option value="">{label}</option>
-        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select>
-    </label>
-  );
-}
+const spring = { stiffness: 84, damping: 22, mass: 0.8 };
 
 export function HeroSection() {
-  const reduceMotion = useReducedMotion();
-  const initial = reduceMotion === true ? false : "hidden";
+  const [scene, setScene] = useState({ index: 0, previous: -1, direction: 1 });
+  const [paused, setPaused] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const reduce = useReducedMotion();
+  const inView = useInView(ref, { amount: 0.6 });
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], ["0%", "12%"]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1, 1.07]);
+  const lift = useTransform(scrollYProgress, [0, 0.65], [0, -42]);
+  const opacity = useTransform(scrollYProgress, [0.12, 0.56], [1, 0]);
+  const pointer = useMotionValue(0);
+  const x = useSpring(pointer, spring);
+  const { index, previous, direction } = scene;
+  const playing = !paused && !hidden && inView && !reduce;
+
+  useEffect(() => {
+    const update = () => setHidden(document.hidden);
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+
+  function move(delta: number, manual = true) {
+    if (manual) setPaused(true);
+    setScene((current) => ({
+      index: (current.index + delta + slides.length) % slides.length,
+      previous: current.index,
+      direction: Math.sign(delta),
+    }));
+  }
 
   return (
-    <section className="relative overflow-hidden py-6 sm:py-8">
-      <SoftFloat className="absolute inset-0">
-        <Image
-          src="/images/landing-hero-architecture.png"
-          alt="رسم معماري لأصل عقاري قابل للتطوير"
-          fill
-          priority
-          className="object-cover object-top"
-          sizes="100vw"
-        />
-      </SoftFloat>
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#F6F4F1]/97 via-[#F6F4F1]/78 to-[#F6F4F1]/30" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#F6F4F1] to-transparent" />
-      <div className="relative z-10 mx-auto w-full max-w-none px-3 sm:px-5 lg:px-7">
-        <motion.div initial={initial} animate="visible" variants={heroGroup} className="flex min-h-[360px] items-center py-2 md:min-h-[430px] xl:min-h-[500px]">
-          <motion.div variants={heroCopyGroup} className="landing-hero-copy pb-5 text-right">
-            <motion.h1 variants={fadeUp} className="landing-hero-title font-display text-4xl font-black leading-[1.18] text-[#1D1916]">
-              نحول الأصول العقارية إلى
-              <span className="block text-[#A7815E]">مساهمات عقارية منظمة</span>
-              وفق أعلى معايير الحوكمة والشفافية والامتثال.
-            </motion.h1>
-            <motion.p variants={fadeUp} className="mt-6 max-w-[600px] text-balance text-[15px] font-bold leading-8 text-muted">
-              منصة متخصصة في تطوير الأصول العقارية وتحويلها إلى مساهمات عقارية ذات قيمة مستدامة تحقق عوائد مجزية وتنمو عبر الزمن.
-            </motion.p>
-          </motion.div>
+    <section
+      ref={ref}
+      className="estate-hero"
+      data-direction={direction}
+      data-playing={playing}
+      aria-label="استكشف مهابة"
+      aria-roledescription="عرض شرائح"
+      onPointerMove={(event) => {
+        if (event.pointerType === "mouse" && !reduce && inView) {
+          pointer.set((0.5 - event.clientX / window.innerWidth) * 24);
+        }
+      }}
+      onPointerLeave={() => pointer.set(0)}
+      onKeyDown={(event) => {
+        if (event.altKey || event.metaKey || event.ctrlKey) return;
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        if (event.target instanceof Element && event.target.closest(".hero-script")) {
+          ref.current
+            ?.querySelector<HTMLButtonElement>(".slide-previews [aria-current]")
+            ?.focus({ preventScroll: true });
+        }
+        move(event.key === "ArrowLeft" ? 1 : -1);
+      }}
+      onFocusCapture={(event) => {
+        if (event.target.matches(":focus-visible") && !event.target.closest(".slide-play"))
+          setPaused(true);
+      }}
+      onTouchStart={({ touches }) => {
+        touch.current =
+          touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : null;
+      }}
+      onTouchCancel={() => {
+        touch.current = null;
+      }}
+      onTouchEnd={({ changedTouches }) => {
+        const start = touch.current;
+        touch.current = null;
+        if (!start) return;
+        const dx = changedTouches[0].clientX - start.x;
+        const dy = changedTouches[0].clientY - start.y;
+        if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.5) move(Math.sign(dx));
+      }}
+    >
+      <motion.div className="hero-frames" style={reduce ? undefined : { x, y, scale }}>
+        {slides.map((item, i) => (
+          <div
+            key={item.image}
+            className={`hero-frame ${i === index ? "is-current" : i === previous ? "is-leaving" : ""}`}
+          >
+            <Image
+              src={`/images/${item.image}.webp`}
+              alt=""
+              fill
+              priority={i === 0}
+              sizes="100vw"
+            />
+          </div>
+        ))}
+      </motion.div>
+      <div className="container-page hero-inner">
+        <motion.div className="hero-body" style={reduce ? undefined : { y: lift, opacity }}>
+          <div className="hero-script">
+            <p className="eyebrow">مهابة لإدارة المساهمات العقارية</p>
+            <h1>
+              <span>
+                <span>نحول الأصول العقارية إلى</span>
+              </span>{" "}
+              <span>
+                <span>مساهمات عقارية منظمة</span>
+              </span>
+            </h1>
+            <p className="hero-closing">وفق أعلى معايير الحوكمة والشفافية والامتثال.</p>
+            <p className="hero-intro">
+              منصة متخصصة في تطوير الأصول العقارية وتحويلها إلى مساهمات عقارية ذات قيمة مستدامة تحقق
+              عوائد مجزية وتنمو عبر الزمن.
+            </p>
+            <div className="hero-buttons">
+              <Link href="/assets" className="action sand">
+                استكشف الأصول
+                <span>
+                  <ArrowLeft />
+                </span>
+              </Link>
+              <Link href="/about" className="action glass">
+                تعرّف على مهابة
+              </Link>
+            </div>
+          </div>
         </motion.div>
-
-        <motion.form
-          action="/services"
-          initial={initial}
-          animate="visible"
-          variants={searchReveal}
-          className="relative z-10 mx-auto mt-8 flex w-full max-w-[min(880px,100%)] flex-col gap-3 rounded-lg border border-line bg-white p-4 shadow-[0_18px_34px_rgb(29_25_22/0.14)] md:flex-row"
-          aria-label="بحث عن مزودي الخدمات العقارية"
-        >
-          <SelectBox
-            label="الخدمة"
-            name="type"
-            icon={Briefcase}
-            options={providerSpecializations.map((specialization) => ({ label: specialization.label, value: specialization.value }))}
-          />
-          <button type="submit" className="inline-flex h-14 shrink-0 items-center justify-center gap-3 rounded-md bg-[#A7815E] px-10 text-sm font-extrabold text-white shadow-[0_12px_24px_rgb(167_129_94/0.24)] transition hover:bg-[#8F6B4C]">
-            بحث
-            <Search className="h-4 w-4" />
-          </button>
-        </motion.form>
+        <div className="hero-foot">
+          <a href="#explore" className="scroll-hint">
+            <span>
+              <ArrowDown size={17} />
+            </span>
+            مرّر للاستكشاف
+          </a>
+          <div className="slide-nav" dir="ltr" role="group" aria-label="التحكم بالشرائح">
+            <button
+              type="button"
+              className="slide-next"
+              aria-label="الشريحة التالية"
+              onClick={() => move(1)}
+            >
+              <ArrowLeft />
+            </button>
+            <button type="button" aria-label="الشريحة السابقة" onClick={() => move(-1)}>
+              <ArrowRight />
+            </button>
+            <div className="slide-previews" dir="rtl">
+              {slides.map((item, i) => (
+                <button
+                  type="button"
+                  key={item.image}
+                  aria-label={`عرض ${item.label}`}
+                  aria-current={i === index ? "true" : undefined}
+                  onClick={() => {
+                    if (i !== index) move(i - index);
+                  }}
+                >
+                  <Image src={`/images/${item.image}.webp`} fill alt="" sizes="92px" />
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="slide-play"
+              onClick={() => setPaused(!paused)}
+              aria-label={paused ? "تشغيل العرض التلقائي" : "إيقاف العرض التلقائي"}
+            >
+              <svg viewBox="0 0 44 44" aria-hidden="true" className="play-ring">
+                <circle
+                  key={index}
+                  cx="22"
+                  cy="22"
+                  r="21"
+                  pathLength="1"
+                  fill="none"
+                  onAnimationEnd={() => {
+                    if (playing) move(1, false);
+                  }}
+                />
+              </svg>
+              {paused ? <Play size={14} /> : <Pause size={14} />}
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   );

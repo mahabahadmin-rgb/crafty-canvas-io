@@ -8,5 +8,5 @@ export default async function SubmitAssetPage() {
   const requestHeaders = await headers();
   const authContext = await getMahabahAuthContextFromCookieHeader(requestHeaders.get("cookie"));
   const currentUser = authContext ? await getSubmitAssetContact(authContext.userId, authContext.email) : null;
-  return <FormPage mode="submit" currentUser={currentUser} />;
+  return <FormPage mode="submit" currentUser={currentUser} accountId={authContext?.userId} />;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, ArrowLeft } from "lucide-react";
 
 function apiErrorMessage(data: unknown, fallback: string) {
   if (!data || typeof data !== "object") return fallback;
@@ -49,14 +49,14 @@ export function NewsletterForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 md:contents">
-      <input name="email" required type="email" className="h-12 rounded-md border border-line bg-white px-4 text-sm font-bold outline-none" placeholder="أدخل بريدك الإلكتروني" />
-      <button disabled={loading} className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#A7815E] text-sm font-extrabold text-white disabled:opacity-60">
-        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+    <form onSubmit={onSubmit} className="contents">
+      <input name="email" aria-label="البريد الإلكتروني للنشرة" required type="email" className="h-12 rounded-md border border-line bg-white px-4 text-sm font-bold outline-none" placeholder="أدخل بريدك الإلكتروني" />
+      <button disabled={loading} className="action solid disabled:opacity-60">
+        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowLeft className="h-4 w-4" />}
         {loading ? "جار الاشتراك..." : "اشترك"}
       </button>
-      {message ? <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-xs font-extrabold text-green-700 md:col-span-4">{message}</p> : null}
-      {error ? <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-extrabold text-red-700 md:col-span-4">{error}</p> : null}
+      {message ? <p role="status" className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-xs font-extrabold text-green-700 md:col-span-4">{message}</p> : null}
+      {error ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-extrabold text-red-700 md:col-span-4">{error}</p> : null}
     </form>
   );
 }

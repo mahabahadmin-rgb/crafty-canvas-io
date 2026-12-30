@@ -2,6 +2,7 @@ export type AssetStatus = "قيد الدراسة" | "مؤهل" | "قيد اله�
 export type ContributionStage = "تحت الدراسة" | "قيد الهيكلة" | "تحت الطرح" | "مفتوحة" | "مغلقة" | "تخارج";
 
 export type Asset = {
+  isExample?: boolean;
   id: string;
   slug: string;
   titleAr: string;
@@ -23,6 +24,7 @@ export type Asset = {
 };
 
 export type Contribution = {
+  isExample?: boolean;
   id: string;
   slug: string;
   titleAr: string;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isOfferingUrl } from "@/lib/api/offering-url";
 import { z } from "zod";
 import { saveAdminListing } from "@/lib/supabase/admin-listings";
 import { adminAccessError, getMahabahAuthContext } from "@/lib/supabase/auth";
@@ -7,6 +8,8 @@ import { routeErrorBody } from "@/lib/api/route-errors";
 
 const empty = (value: unknown) => (typeof value === "string" && !value.trim() ? undefined : value);
 const optionalNumber = z.preprocess((value) => localizedNumber(empty(value)), z.number().finite().nonnegative().optional());
+const wholeNumber = z.number().int().nonnegative().max(2147483647);
+const optionalCount = z.preprocess((value) => localizedNumber(empty(value)), wholeNumber.optional());
 const positiveNumber = z.preprocess(localizedNumber, z.number().finite().positive());
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 
@@ -30,7 +33,7 @@ const schema = z.discriminatedUnion("kind", [
     areaSqm: positiveNumber,
     estimatedValue: optionalNumber,
     streetWidth: optionalNumber,
-    frontageCount: optionalNumber,
+    frontageCount: optionalCount,
     deedNumber: optionalText(60),
   }),
   z.object({
@@ -38,16 +41,16 @@ const schema = z.discriminatedUnion("kind", [
     kind: z.literal("contribution"),
     stage: z.string().trim().min(2).max(80),
     capitalSar: positiveNumber,
-    durationMonths: positiveNumber,
-    fundedPercent: optionalNumber,
-    investorsCount: optionalNumber,
+    durationMonths: z.preprocess(localizedNumber, wholeNumber.positive()),
+    fundedPercent: optionalCount,
+    investorsCount: optionalCount,
     expectedReturn: optionalNumber,
-    remainingDays: optionalNumber,
+    remainingDays: optionalCount,
     areaSqm: optionalNumber,
-    unitsCount: optionalNumber,
+    unitsCount: optionalCount,
     licenseNumber: optionalText(80),
     // Visitors click this link, so it must be a web address.
-    offeringUrl: z.string().trim().max(500).regex(/^(https?:\/\/\S+)?$/i).optional(),
+    offeringUrl: z.string().trim().refine((url) => !url || isOfferingUrl(url)).optional(),
     licensedEntityName: optionalText(160),
     authorizedPlatform: optionalText(160),
   }),
@@ -76,13 +79,7 @@ export async function POST(request: Request) {
     if (!actor || accessError) {
       return NextResponse.json({ error: accessError === "auth_required" ? "يجب تسجيل الدخول كمدير نظام" : "لا يملك الحساب صلاحية الإضافة" }, { status: accessError === "auth_required" ? 401 : 403 });
     }
-    const whole = (value?: number) => (value === undefined ? undefined : Math.round(value));
-    const saved = await saveAdminListing(
-      data.kind === "asset"
-        ? { ...data, frontageCount: whole(data.frontageCount) }
-        : { ...data, durationMonths: Math.round(data.durationMonths), fundedPercent: whole(data.fundedPercent), investorsCount: whole(data.investorsCount), remainingDays: whole(data.remainingDays), unitsCount: whole(data.unitsCount) },
-      actor.userId,
-    );
+    const saved = await saveAdminListing(data, actor.userId);
     if (!saved) return NextResponse.json({ error: "تعذر حفظ العنصر، ربما لم يعد موجوداً" }, { status: 404 });
     return NextResponse.json({ ok: true, ...saved });
   } catch (error) {
