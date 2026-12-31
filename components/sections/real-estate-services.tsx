@@ -58,16 +58,7 @@ export async function RealEstateServices() {
             نقدم لك حلولاً متكاملة لإدارة وتطوير أصولك العقارية باحترافية
           </p>
         </div>
-        <Link className="text-action" href="/services">
-          جميع الخدمات <ArrowLeft />
-        </Link>
       </div>
-      {error ? (
-        <p role="status" className="catalog-note">
-          نعرض نسخة محفوظة من دليل الخدمات. <Link href="/services">تحديث الدليل</Link>
-        </p>
-      ) : null}
-      <ServiceGrid illustrated services={[...featured, ...others].slice(0, 12)} />
       <form action="/services#catalog" className="service-search">
         <label htmlFor="home-service">ابحث حسب التخصص</label>
         <select name="type" id="home-service">
@@ -82,6 +73,17 @@ export async function RealEstateServices() {
           بحث <Search />
         </button>
       </form>
+      {error ? (
+        <p role="status" className="catalog-note">
+          نعرض نسخة محفوظة من دليل الخدمات. <Link href="/services">تحديث الدليل</Link>
+        </p>
+      ) : null}
+      <ServiceGrid illustrated services={[...featured, ...others].slice(0, 12)} />
+      <div className="collection-action">
+        <Link className="text-action" href="/services">
+          جميع الخدمات <ArrowLeft />
+        </Link>
+      </div>
     </section>
   );
 }

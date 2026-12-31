@@ -14,51 +14,39 @@ export async function MediaCenter() {
   ]
     .filter(Boolean)
     .slice(0, 3);
-  if (!items.length)
-    return (
-      <section id="media" className="container-page collection reading-guide">
-        <div>
-          <p className="eyebrow">دليل المساهمات العقارية</p>
-          <h2>
-            كيف تتحقّق من <em>المساهمة؟</em>
-          </h2>
-          <p className="about-intro">
-            تعرّف على مراحل المساهمة، وكيفية التحقّق من الترخيص وقراءة وثائق الطرح قبل اتخاذ قرارك.
-          </p>
-          <Link href="/contributions" className="text-action">
-            اقرأ الدليل <ArrowLeft />
-          </Link>
-        </div>
-        <div className="reading-links">
-          <Link href="/faq">
-            الأسئلة الشائعة <ArrowLeft />
-          </Link>
-          <Link href="/blog">
-            المدونة <ArrowLeft />
-          </Link>
-          <Link href="/media">
-            المركز الإعلامي <ArrowLeft />
-          </Link>
-        </div>
-      </section>
-    );
   return (
     <section id="media" className="container-page collection">
       <div className="section-lead">
         <h2>الأخبار والمقالات</h2>
+      </div>
+      {items.length ? (
+        <div className="editorial-layout">
+          {items.map((article, index) => (
+            <ArticleCard
+              key={article.id}
+              article={article}
+              illustration={["district", "studio", "courtyard"][index]}
+              kind={news.data.includes(article) ? "news" : "blog"}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="reading-links">
+          <Link href="/news">
+            الأخبار <ArrowLeft />
+          </Link>
+          <Link href="/blog">
+            المدونة <ArrowLeft />
+          </Link>
+          <Link href="/faq">
+            الأسئلة الشائعة <ArrowLeft />
+          </Link>
+        </div>
+      )}
+      <div className="collection-action">
         <Link className="text-action" href="/media">
           المركز الإعلامي <ArrowLeft />
         </Link>
-      </div>
-      <div className="editorial-layout">
-        {items.map((article, index) => (
-          <ArticleCard
-            key={article.id}
-            article={article}
-            illustration={["district", "studio", "courtyard"][index]}
-            kind={news.data.includes(article) ? "news" : "blog"}
-          />
-        ))}
       </div>
     </section>
   );

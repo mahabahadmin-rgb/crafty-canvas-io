@@ -18,6 +18,8 @@ const about = [
   "إدارة رحلة الطرح والتشغيل",
   "التنسيق مع مزودي الخدمات",
   "المتابعة حتى التخارج وتوزيع العوائد",
+];
+const trust = [
   "الثقة الرقمية",
   "النفاذ الوطني",
   "واثق",
@@ -60,6 +62,36 @@ try {
     await page.waitForTimeout(1050);
     await checkText(page.locator(".hero-script"), hero);
     await checkText(page.locator("#about"), about);
+    await checkText(page.locator("#trust"), trust);
+    const headings = await page.locator(".home-sections h2").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return {
+          title: node.textContent.trim(),
+          center: rect.x + rect.width / 2,
+          alignment: window.getComputedStyle(node).textAlign,
+          top: rect.top,
+        };
+      }),
+    );
+    assert.deepEqual(
+      headings.slice(0, 5).map((item) => item.title),
+      [
+        "الأصول العقارية",
+        "المساهمات العقارية",
+        "الخدمات العقارية",
+        "الثقة الرقمية",
+        "الأخبار والمقالات",
+      ],
+    );
+    for (const [i, item] of headings.entries()) {
+      assert.ok(Math.abs(item.center - width / 2) < 2, item.title + " centering at " + width);
+      assert.equal(item.alignment, "center");
+      if (i) assert.ok(item.top > headings[i - 1].top);
+    }
+    const search = await page.locator("#services .service-search").boundingBox();
+    const grid = await page.locator("#services .service-grid").boundingBox();
+    assert.ok(search.y + search.height <= grid.y, "Search must appear before cards");
     await checkText(page.locator("#services"), [
       "الخدمات العقارية",
       "نقدم لك حلولاً متكاملة لإدارة وتطوير أصولك العقارية باحترافية",
@@ -83,7 +115,7 @@ try {
     await page.screenshot({ path: "tmp/landing-" + width + ".jpg", quality: 92 });
     if (width === 1440) {
       await page.setViewportSize({ width, height: 1500 });
-      for (const id of ["about", "services"]) {
+      for (const id of ["assets", "contributions", "services", "trust", "media", "about"]) {
         await page
           .locator("#" + id)
           .evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -114,6 +146,17 @@ try {
   await page.getByRole("button", { name: "المرحلة التالية" }).click();
   assert.equal(await stages.first().getAttribute("aria-expanded"), "true");
   console.log("All six stages and footer navigation passed");
+  const specialty = "المقيّم العقاري المعتمد";
+  await page.locator("#home-service").selectOption({ label: specialty });
+  await page.locator(".service-search button").click();
+  await page.waitForURL(
+    (url) =>
+      url.pathname === "/services" &&
+      url.searchParams.get("type") === specialty &&
+      url.hash === "#catalog",
+  );
+  await checkText(page.locator("#catalog"), ["تقييم عقاري"]);
+  console.log("Specialty search passed");
   for (const [index, href] of links.entries()) {
     assert.ok((await page.goto(href)).ok(), href);
     const title = await page.locator("h1").innerText();

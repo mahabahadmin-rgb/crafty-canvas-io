@@ -15,9 +15,6 @@ export async function AssetsCarousel() {
           <p className="eyebrow">استكشف مهابة</p>
           <h2>الأصول العقارية</h2>
         </div>
-        <Link href="/assets" className="text-action">
-          عرض جميع الأصول <ArrowLeft />
-        </Link>
       </div>
       {assets.length ? (
         <div className="tile-grid swipe-tiles">
@@ -40,6 +37,11 @@ export async function AssetsCarousel() {
           </p>
         </div>
       )}
+      <div className="collection-action">
+        <Link href="/assets" className="text-action">
+          عرض جميع الأصول <ArrowLeft />
+        </Link>
+      </div>
     </section>
   );
 }

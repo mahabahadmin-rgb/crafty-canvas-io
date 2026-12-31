@@ -3,15 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  FileCheck2,
-  FileSearch,
-  Fingerprint,
-  Landmark,
-  Plus,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 
 const stages = [
   {
@@ -50,13 +42,6 @@ const stages = [
     label: "التخارج",
     copy: "نتابع إجراءات البيع وتسوية الالتزامات وتوزيع صافي المتحصلات بحسب وثائق المساهمة ونتائج المشروع.",
   },
-];
-
-const trust = [
-  { title: "النفاذ الوطني", icon: Fingerprint },
-  { title: "واثق", icon: FileSearch },
-  { title: "الهيئة العامة للعقار", icon: Landmark },
-  { title: "التوقيع الإلكتروني", icon: FileCheck2 },
 ];
 
 export function AboutHighlights() {
@@ -169,22 +154,6 @@ export function AboutHighlights() {
               اعرف متطلبات المساهمة <ArrowLeft />
             </Link>
           </div>
-        </div>
-      </div>
-      <div className="trust-band">
-        <div className="container-page">
-          <div>
-            <h3>الثقة الرقمية</h3>
-            <p>تحقّق من القنوات الرسمية لكل إجراء قبل مشاركة بياناتك أو توقيع أي مستند.</p>
-          </div>
-          <ul>
-            {trust.map(({ title, icon: Icon }) => (
-              <li key={title}>
-                <Icon size={38} strokeWidth={1.3} />
-                {title}
-              </li>
-            ))}
-          </ul>
         </div>
       </div>
     </section>
